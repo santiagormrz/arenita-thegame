@@ -50,12 +50,36 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - [ ] Reaparición con bolsa-paracaídas; nunca muere
 - [ ] Modo 2 jugadores con vuelta a la IA por inactividad
 - [ ] Dibujado detrás de Arenita; tests de la IA de seguimiento
+- [ ] **Evento "pelota"** (GDD §4.1): pelota rebotando que entra por un costado, Alaska la persigue, juega ~5 s, sorpresa y vuelta al seguimiento
+- [ ] Constantes de la pelota centralizadas y ajustables (duración, sorpresa, velocidad, rebote, máximo por acto, separación mínima, flag de bonus)
+- [ ] Bonus opcional: la pelota elimina enemigos al rebotar (detrás de un flag; se conecta con los enemigos en la Fase 6)
+- [ ] Trigger de pelota colocable por código en el nivel sandbox (en la Fase 7 pasa a leerse desde Tiled)
+
+**Criterios — evento pelota**
+- Al cruzar un trigger, la pelota entra rebotando desde el costado opuesto al avance; Alaska deja de seguir a Arenita y va hacia ella.
+- Alaska juega con la pelota durante la duración configurada, hace la animación de sorpresa, suelta la pelota y vuelve a reengancharse al seguimiento sin trabarse.
+- Mientras está distraída **no ataca ni ladra** (test).
+- Si se aleja más que la distancia de reaparición, reaparece con la bolsa-paracaídas y el evento termina (test).
+- Con jefe o persecución activos el trigger se ignora; si empiezan durante el evento, se cancela (test).
+- Cada trigger se dispara una sola vez; se respetan el máximo por acto y la separación mínima (test).
+- No se dispara con Alaska reapareciendo ni controlada por el jugador 2.
+- Cambiar las constantes cambia el comportamiento sin tocar otra lógica.
 
 ## Fase 5 — Objetos
 - [ ] Croquetas (y dispersión al recibir daño, recuperables por tiempo)
 - [ ] Monitores: croquetas ×10, collar escudo, pantuflas veloces, invencibilidad, vida extra
-- [ ] Resortes, aceleradores, rampas lanzadoras, checkpoints (farol), plataformas móviles, pinches
+- [ ] Resortes, aceleradores, rampas lanzadoras, plataformas móviles, pinches
 - [ ] Vidas, muerte, reaparición en checkpoint, vida extra cada 100 croquetas
+- [ ] **Checkpoint = tazón de Arenita** (GDD §5.1): se llena de croquetas con animación y evento de sonido "crunch"
+- [ ] Animación idle especial: Arenita se agacha y come cerca de un tazón activado
+
+**Criterios — tazón**
+- El tazón se activa al pasar a cualquier velocidad (probado hasta la velocidad máxima de rodar, 16 px/frame), rodando y en el aire, sin "saltearlo" (detección por barrido, test).
+- Activarlo **no cambia** la ground speed, la velocidad X/Y ni el estado de Arenita (test: valores idénticos antes y después del paso).
+- Animación de llenado + evento de sonido `crunch` (con sonido provisorio; el definitivo en la Fase 10).
+- Al morir, Arenita reaparece en el último tazón activado.
+- Quieta y sin input cerca de un tazón activado durante ~1 s → come; cualquier input la saca al instante. No da croquetas ni puntos.
+- Alaska no activa tazones, no agarra croquetas y no rompe monitores (los atraviesa sin interactuar; test).
 
 ## Fase 6 — Enemigos
 - [ ] Sistema base (pool, culling, hitbox, estado, muerte con bichito liberado)
@@ -68,11 +92,20 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - [ ] Agua: física subacuática, burbujas, ahogo
 - [ ] Actos 1 y 2
 - [ ] Santi como meta + animación de recibimiento + tabla de puntaje
+- [ ] **Llegada con tazón** (GDD §5.2): Santi espera con un tazón en la mano; Arenita come antes de la tabla de puntaje
+- [ ] Objetos de Tiled `tazon` (checkpoint) y `pelota` (trigger del evento de Alaska) leídos desde los `.tmj`
+- [ ] 1 o 2 triggers `pelota` por acto de la Costanera, en tramos tranquilos
+
+**Criterios — llegada y objetos de Tiled**
+- Al tocar la meta el cronómetro se detiene; la secuencia (Santi se agacha, apoya el tazón, Arenita come ~2 s, Alaska se sienta moviendo la cola, caricias) termina en la tabla de puntaje.
+- El botón de salto acelera la secuencia después del primer segundo.
+- Los tazones y triggers de pelota colocados en Tiled aparecen y funcionan igual que en el sandbox.
 
 ## Fase 8 — Jefes y cutscenes
 - [ ] Framework de jefes (fases, vida, invulnerabilidad, entrada, derrota)
 - [ ] Jefe Costanera: La Aspiradora en lancha con arpón
 - [ ] Sistema simple de escenas cortas entre zonas
+- [ ] Los jefes y persecuciones marcan el estado que bloquea el evento "pelota" (verificado en el jefe de la Costanera)
 
 ## Fase 9 — Interfaz y flujo
 - [ ] Título, menú, selección de zona con desbloqueos, pausa
@@ -83,6 +116,7 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 ## Fase 10 — Audio
 - [ ] Motor chiptune (secuenciador + síntesis) y efectos
 - [ ] Temas: título, cada zona, jefe, invencibilidad, game over, fin de acto
+- [ ] Efectos: crunch del tazón, rebote de la pelota, sorpresa de Alaska (además de los de siempre)
 
 ## Fase 11 — Zonas 2 a 6 (una por sesión)
 - [ ] 11a Barrancas
