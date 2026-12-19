@@ -55,3 +55,27 @@ El evento "pelota" se implementa en la **Fase 4** con triggers colocados por có
 - No se dispara si Alaska está reapareciendo o si la controla el jugador 2: la distracción es una "personalidad" de la IA, no algo que se le imponga a un jugador humano.
 - Si empieza un jefe o persecución durante el evento, se cancela y Alaska vuelve de inmediato.
 - Al terminar, Alaska suelta la pelota, que sigue rodando y desaparece fuera de cámara.
+
+## 2026-12-19 · Sensores por escaneo de píxeles sobre las height masks
+Los tiles guardan su máscara de 16×16 (generada desde height arrays o desde la geometría). Los sensores recorren esa máscara píxel a píxel (extensión hasta 32 px y regresión hasta 32 px), lo que equivale a usar height y width arrays en las cuatro direcciones, pero sin casos especiales para tiles volteados. Es barato (unos cientos de consultas por frame).
+
+## 2026-12-19 · Ángulo del suelo medido localmente, no por tile
+En lugar de guardar un ángulo fijo por tile, cada sensor mide la superficie con dos muestras laterales a ±8 px. Si una cae en un borde o en una pared, usa la otra con el centro. Si las dos fallan (superficie casi perpendicular al sensor, por ejemplo al caer sobre una curva vertical), calcula la normal por el centroide de los píxeles sólidos de una ventana de 11×11. Ventajas: los loops y curvas salen suaves sin tablas de ángulos, y en Tiled no hace falta cargar ángulos a mano. Si en el suelo el ángulo salta más de 45° en un paso, se toma el ángulo cardinal (es un borde, no una curva).
+
+## 2026-12-19 · Comportamiento de resbalar (estilo S3)
+Con |gsp| < 2.5 y ángulo entre 35° y 325°: entre 69° y 291° se despega (cae); si no, resbala ±0.5 cuesta abajo. En ambos casos 30 frames de control lock.
+
+## 2026-12-19 · Quieta en pendientes suaves
+El slope factor no se aplica estando quieta en pendientes de menos de 30° (`slopeStandStillAngle`). Con 22.5° el ángulo medido oscila entre ~20° y ~24° por el escalonado de píxeles; un umbral alejado de las pendientes de diseño evita que se mueva sola.
+
+## 2026-12-19 · Aterrizar rodando
+Al caer de un salto, se para. Si venía rodando y se cayó de un borde (sin saltar), sigue rodando al aterrizar.
+
+## 2026-12-19 · Tope de velocidad y subpíxeles
+Ground speed y xsp tienen tope de 16 px/frame (igual que el de caída) para que los sensores nunca salteen una pared. Al apoyarse en una superficie se descarta el subpíxel en el eje del suelo: el render no titila entre dos píxeles.
+
+## 2026-12-19 · Cámara
+Ventana horizontal de 16 px a la izquierda del centro (como el clásico), look-ahead de hasta 64 px a partir de 6 px/frame, punto focal vertical en y = 112. Mirar arriba/abajo empieza a los 60 frames (el clásico usa 120, se siente lento). Lag de 16 frames al soltar el spin dash.
+
+## 2026-12-19 · Nivel de pruebas generado por geometría
+El sandbox se construye rasterizando formas (perfil de suelo, rectángulos, anillo del loop) con `LevelBuilder`, que corta el resultado en tiles deduplicados. Los niveles reales vendrán de Tiled (Fase 7) y producen el mismo `TileCollisionMap`.

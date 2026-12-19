@@ -22,21 +22,27 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - Flechas/WASD y gamepad mueven el cuadrado; Z/Espacio/J lo hace "saltar" (flash); F alterna pantalla completa; F1 muestra el overlay.
 - Al hacer push a `main` el sitio queda publicado en `https://<usuario>.github.io/arenita-thegame/` (requiere Pages → Source: GitHub Actions).
 
-## Fase 2 — Motor de física
-- [ ] Constantes centralizadas (`src/physics/constants.ts`)
-- [ ] Tiles con height masks + ángulo; generación de masks
-- [ ] Sensores piso/pared/techo; modos de ángulo (piso, pared der., techo, pared izq.)
-- [ ] Ground speed, aceleración, desaceleración, fricción, slope factor
-- [ ] Salto variable, control aéreo, aterrizaje con reasignación de ground speed según ángulo
-- [ ] Caída de paredes/techo con poca velocidad, control lock
-- [ ] Rodar y spin dash
-- [ ] Capas de colisión A/B con interruptores; plataformas atravesables
-- [ ] Cámara clásica (ventana, look-ahead, retraso vertical, mirar arriba/abajo, límites, lag de spin dash)
-- [ ] Overlay debug completo (sensores, hitboxes, ángulo, velocidades) y modo vuelo libre
-- [ ] Nivel de pruebas en grises: rampas, curvas, loop, paredes, techo, pozo
-- [ ] Tests de height masks, sensores y física
+## Fase 2 — Motor de física ✅
+- [x] Constantes centralizadas (`src/physics/constants.ts`: física y cámara)
+- [x] Tiles con height masks; ángulo medido localmente sobre la máscara (`src/physics/collision/`)
+- [x] Sensores piso (A/B), techo (C/D) y pared (E/F); modos de ángulo (piso, pared der., techo, pared izq.)
+- [x] Ground speed, aceleración, desaceleración, fricción, slope factor
+- [x] Salto variable, control aéreo, rozamiento del aire, aterrizaje con ground speed según ángulo
+- [x] Caída de paredes/techo con poca velocidad, resbalar en pendientes empinadas, control lock
+- [x] Rodar y spin dash
+- [x] Capas de colisión A/B con interruptores; plataformas atravesables
+- [x] Cámara clásica (ventana, look-ahead, retraso vertical, mirar arriba/abajo, límites, lag de spin dash)
+- [x] Overlay debug completo (sensores, hitbox, ángulo, velocidades, capa, estado) y modo vuelo libre (F2)
+- [x] Nivel de pruebas en grises: loma, plataformas atravesables, bloque, pendientes 22.5°/45°, loop, túnel con techo, pozo, medio tubo
+- [x] Tests de height masks, sensores, física, cámara, interruptores y recorridos del sandbox
 
-**Criterios**: el rectángulo recorre el loop completo con velocidad, se cae de la pared si va lento, el spin dash lo lanza, salto corto/largo controlable; tests verdes. **No avanzar hasta que se sienta bien.**
+**Criterios de aceptación**
+- [x] El personaje recorre el loop completo con la velocidad de la bajada o con spin dash (test + navegador).
+- [x] Sin velocidad se cae de la pared del loop y no se traba (test).
+- [x] El spin dash lo lanza; salto corto/largo controlable (test).
+- [x] En el medio tubo sube por la pared rodando y, lento, resbala hasta el fondo (test).
+- [x] 60 FPS en el navegador; `npm run check` verde.
+- [ ] **Se siente bien al jugarlo**: pendiente de prueba del usuario. No avanzar a la Fase 3 sin su OK; los ajustes se hacen en `src/physics/constants.ts`.
 
 ## Fase 3 — Arenita
 - [ ] Pipeline de sprites por código (matriz + paleta → textura/spritesheet) con reemplazo por PNG

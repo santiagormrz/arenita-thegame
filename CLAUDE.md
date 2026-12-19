@@ -65,5 +65,8 @@ docs/              GDD, PLAN, DECISIONES
 ## Notas técnicas
 - Resolución interna 424×240, zoom entero (`src/core/scaling.ts`). `pixelArt: true`, `roundPixels: true`.
 - Input: `InputManager` produce un `ActionState` por jugador por paso fijo. Leer flancos con `pressed(action)` / `released(action)`, mantenido con `held(action)`. Bindings en `src/core/input/bindings.ts`.
-- Teclas globales: F = pantalla completa, F1 = overlay debug.
+- Teclas globales: F = pantalla completa, F1 = overlay debug, F2 = modo vuelo, R = reiniciar nivel.
+- Física (`src/physics/`): ángulos en grados antihorarios (0 piso, 90 pared der., 180 techo, 270 pared izq.). `stepPlayer(body, input, world)` avanza un paso; el estado vive en `PlayerBody` (datos puros). Los sensores (`castSensor`) devuelven distancia (0 = apoyado, negativa = adentro) y ángulo local. Mapas de colisión: `TileCollisionMap` (capas A/B + plataformas atravesables); para pruebas se generan con `LevelBuilder`.
+- Cámara: `ClassicCamera` (pura); la escena copia `x`/`y` redondeados al scroll de Phaser.
+- Para probar recorridos de física, escribir tests sobre `buildSandboxLevel()` (ver `tests/levels/sandbox.test.ts`).
 - GitHub Pages: el `base` de Vite es `/arenita-thegame/` en build. Pages debe estar configurado con *Source: GitHub Actions*.

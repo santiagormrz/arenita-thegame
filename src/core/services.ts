@@ -8,6 +8,10 @@ export interface Services {
     visible: boolean;
     /** Líneas que la escena activa publica cada frame para el overlay. */
     lines: string[];
+    /** Modo vuelo libre (F2). */
+    fly: boolean;
+    /** Pedido de reinicio del nivel (R), lo consume la escena. */
+    resetRequested: boolean;
   };
 }
 

@@ -10,7 +10,7 @@ import { SandboxScene } from './scenes/SandboxScene';
 
 setServices({
   input: InputManager.createForBrowser(),
-  debug: { visible: false, lines: [] },
+  debug: { visible: false, lines: [], fly: false, resetRequested: false },
 });
 
 const game = new Phaser.Game({
@@ -38,5 +38,12 @@ installSystemKeys({
   debug: () => {
     const { debug } = services();
     debug.visible = !debug.visible;
+  },
+  fly: () => {
+    const { debug } = services();
+    debug.fly = !debug.fly;
+  },
+  reset: () => {
+    services().debug.resetRequested = true;
   },
 });

@@ -1,0 +1,178 @@
+import { describe, expect, it } from 'vitest';
+import { PHYS } from '../../src/physics/constants';
+import { stepPlayer } from '../../src/physics/player/playerPhysics';
+import { flatWorld, input, run, standingAt } from './helpers';
+
+describe('física del jugador: suelo plano', () => {
+  it('quieta se mantiene estable', () => {
+    const w = flatWorld();
+    const p = standingAt(300);
+    run(p, w, 120, input());
+    expect(p.grounded).toBe(true);
+    expect(p.y).toBe(380);
+    expect(p.x).toBe(300);
+    expect(p.angle).toBe(0);
+  });
+
+  it('acelera hasta la velocidad máxima y no la supera', () => {
+    const w = flatWorld();
+    const p = standingAt(100);
+    run(p, w, 200, input({ right: true }));
+    expect(p.gsp).toBe(PHYS.topSpeed);
+    expect(Math.ceil(PHYS.topSpeed / PHYS.acceleration)).toBe(128); // ~2 s hasta velocidad máxima
+  });
+
+  it('frenar presionando al revés y dar vuelta a 0.5', () => {
+    const w = flatWorld();
+    const p = standingAt(100);
+    run(p, w, 200, input({ right: true }));
+    run(p, w, 12, input({ left: true }));
+    expect(p.gsp).toBe(-PHYS.turnaroundSpeed);
+    expect(p.facing).toBe(-1);
+  });
+
+  it('marca derrape al frenar rápido', () => {
+    const w = flatWorld();
+    const p = standingAt(100);
+    run(p, w, 200, input({ right: true }));
+    stepPlayer(p, input({ left: true }), w);
+    expect(p.skidding).toBe(true);
+  });
+
+  it('la fricción la detiene', () => {
+    const w = flatWorld();
+    const p = standingAt(100);
+    run(p, w, 200, input({ right: true }));
+    run(p, w, 200, input());
+    expect(p.gsp).toBe(0);
+  });
+
+  it('salto completo ≈ 6.5²/(2·0.21875) px y salto corto más bajo', () => {
+    const w = flatWorld();
+    const full = standingAt(300);
+    let top = full.y;
+    for (let f = 0; f < 100; f++) {
+      stepPlayer(full, input({ jumpPressed: f === 0, jumpHeld: true }), w);
+      top = Math.min(top, full.y);
+    }
+    const height = 380 + 5 - top; // +5: el centro baja al hacerse bolita
+    expect(height).toBeGreaterThan(90);
+    expect(height).toBeLessThan(100);
+    expect(full.grounded).toBe(true);
+    expect(full.rolling).toBe(false);
+    expect(full.y).toBe(380);
+
+    const short = standingAt(300);
+    let topShort = short.y;
+    for (let f = 0; f < 100; f++) {
+      stepPlayer(short, input({ jumpPressed: f === 0, jumpHeld: f < 3 }), w);
+      topShort = Math.min(topShort, short.y);
+    }
+    expect(380 + 5 - topShort).toBeLessThan(height * 0.6);
+  });
+
+  it('rueda con abajo en movimiento y se detiene', () => {
+    const w = flatWorld();
+    const p = standingAt(100);
+    run(p, w, 100, input({ right: true }));
+    stepPlayer(p, input({ down: true }), w);
+    expect(p.rolling).toBe(true);
+    expect(p.heightRadius).toBe(PHYS.rollHeightRadius);
+    expect(p.y).toBe(385);
+    run(p, w, 400, input());
+    expect(p.rolling).toBe(false);
+    expect(p.y).toBe(380);
+  });
+
+  it('se agacha quieta y mira arriba', () => {
+    const w = flatWorld();
+    const p = standingAt(100);
+    stepPlayer(p, input({ down: true }), w);
+    expect(p.crouching).toBe(true);
+    stepPlayer(p, input({ up: true }), w);
+    expect(p.lookingUp).toBe(true);
+    expect(p.crouching).toBe(false);
+  });
+
+  it('spin dash: cargar y soltar', () => {
+    const w = flatWorld();
+    const p = standingAt(100);
+    stepPlayer(p, input({ down: true }), w);
+    stepPlayer(p, input({ down: true, jumpPressed: true, jumpHeld: true }), w);
+    expect(p.spindashing).toBe(true);
+    for (let i = 0; i < 3; i++) {
+      stepPlayer(p, input({ down: true }), w);
+      stepPlayer(p, input({ down: true, jumpPressed: true, jumpHeld: true }), w);
+    }
+    expect(p.spinrev).toBeGreaterThan(5);
+    expect(p.x).toBe(100);
+    const ev = stepPlayer(p, input(), w);
+    expect(ev.spindashReleased).toBe(true);
+    expect(p.rolling).toBe(true);
+    expect(p.gsp).toBeGreaterThanOrEqual(PHYS.spindashBase + 2);
+    expect(p.gsp).toBeLessThanOrEqual(PHYS.spindashBase + PHYS.spindashMaxRev / 2);
+  });
+
+  it('choca contra una pared y empuja', () => {
+    const w = flatWorld((b) => b.rect(600, 300, 640, 400));
+    const p = standingAt(400);
+    run(p, w, 200, input({ right: true }));
+    expect(p.gsp).toBe(0);
+    expect(p.x).toBeLessThanOrEqual(600 - PHYS.pushRadius - 1 + 1);
+    expect(p.x).toBeGreaterThan(585);
+    expect(p.pushing).toBe(true);
+  });
+
+  it('no puede saltar con el techo pegado', () => {
+    const w = flatWorld((b) => b.rect(200, 300, 400, 358));
+    const p = standingAt(300);
+    stepPlayer(p, input(), w);
+    stepPlayer(p, input({ jumpPressed: true, jumpHeld: true }), w);
+    expect(p.grounded).toBe(true);
+  });
+
+  it('salto contra el techo: rebota y cae', () => {
+    const w = flatWorld((b) => b.rect(200, 300, 400, 330));
+    const p = standingAt(300);
+    let hit = false;
+    for (let f = 0; f < 80; f++) {
+      const ev = stepPlayer(p, input({ jumpPressed: f === 0, jumpHeld: true }), w);
+      hit ||= ev.hitCeiling;
+      expect(p.y - p.heightRadius).toBeGreaterThanOrEqual(330 - 1);
+    }
+    expect(hit).toBe(true);
+    expect(p.grounded).toBe(true);
+  });
+
+  it('cae de un borde y aterriza más abajo', () => {
+    const w = flatWorld((b) => b.rect(0, 300, 400, 400));
+    const p = standingAt(300, 300);
+    run(p, w, 120, input({ right: true }));
+    expect(p.grounded).toBe(true);
+    expect(p.y).toBe(380);
+  });
+
+  it('plataforma atravesable: se pasa desde abajo y se pisa desde arriba', () => {
+    const w = flatWorld((b) => b.rect(250, 330, 350, 338, 'top'));
+    const p = standingAt(300);
+    let wasAbove = false;
+    for (let f = 0; f < 120; f++) {
+      stepPlayer(p, input({ jumpPressed: f === 0, jumpHeld: true }), w);
+      if (p.y + p.heightRadius < 330) wasAbove = true;
+    }
+    expect(wasAbove).toBe(true);
+    expect(p.grounded).toBe(true);
+    expect(p.y + p.heightRadius).toBe(329);
+  });
+});
+
+describe('modo vuelo (debug)', () => {
+  it('se mueve libre, atraviesa paredes y queda en el aire', async () => {
+    const { flyStep } = await import('../../src/physics/player/playerPhysics');
+    const p = standingAt(300);
+    for (let i = 0; i < 10; i++) flyStep(p, input({ down: true, right: true, jumpHeld: true }));
+    expect(p.x).toBe(300 + 10 * PHYS.flyFastSpeed);
+    expect(p.y).toBe(380 + 10 * PHYS.flyFastSpeed);
+    expect(p.grounded).toBe(false);
+  });
+});
