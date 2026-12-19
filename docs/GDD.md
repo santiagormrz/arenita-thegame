@@ -53,7 +53,7 @@ Arenita (una gata) y Alaska (una perra) se alejaron de casa y terminaron en la o
 ### Estilo de arte
 - Pixel art 16 bits, paleta limitada por personaje.
 - Personajes ~32–48 px de alto. Correr: 8+ cuadros.
-- **Arte generado por código**: sprites como matrices de caracteres + paleta, convertidos a texturas/spritesheets. Pipeline de reemplazo: cualquier sprite puede sustituirse por un PNG en `public/sprites/` con el mismo nombre/clave de animación sin tocar la lógica.
+- **Arte generado por código**: sprites dibujados por código ("títeres" de primitivas sobre un raster de paleta indexada, ver `docs/SPRITES.md`), convertidos a texturas/spritesheets. Pipeline de reemplazo: cualquier sprite puede sustituirse por un PNG en `public/sprites/` con el mismo nombre/clave de animación sin tocar la lógica.
 
 ## 3. Física y control
 

@@ -86,6 +86,8 @@ export class PlayerBody {
   skidding = false;
   pushing = false;
   balancing = false;
+  /** Lado del borde al balancearse (1 = derecha, -1 = izquierda, 0 = ninguno). */
+  edgeSide: -1 | 0 | 1 = 0;
   /** Frames restantes sin control horizontal en el suelo. */
   controlLock = 0;
   facing: 1 | -1 = 1;

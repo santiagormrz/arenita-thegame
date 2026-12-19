@@ -45,9 +45,11 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - [ ] **Se siente bien al jugarlo**: pendiente de prueba del usuario. No avanzar a la Fase 3 sin su OK; los ajustes se hacen en `src/physics/constants.ts`.
 
 ## Fase 3 — Arenita
-- [ ] Pipeline de sprites por código (matriz + paleta → textura/spritesheet) con reemplazo por PNG
-- [ ] Todas las animaciones (idle y aburrimiento, caminar, correr, carrera máxima, bolita, spin dash, derrape, mirar arriba/abajo, empujar, borde, herida, muerte, festejo)
-- [ ] Máquina de animación conectada a los estados de física (velocidad de animación según ground speed, rotación según ángulo)
+- [x] Pipeline de sprites por código (matriz + paleta → textura/spritesheet) con reemplazo por PNG
+- [x] Todas las animaciones (idle y aburrimiento, caminar, correr, carrera máxima, bolita, spin dash, derrape, mirar arriba/abajo, empujar, borde, herida, muerte, festejo)
+- [x] Máquina de animación conectada a los estados de física (velocidad de animación según ground speed, rotación según ángulo)
+- [x] Visor de sprites (F3) y exportación a PNG (`npm run sprites:export`)
+- [ ] Se ve y se siente bien al jugarlo (revisión del usuario)
 
 ## Fase 4 — Alaska
 - [ ] Sprites y animaciones

@@ -6,7 +6,9 @@ import { services, setServices } from './core/services';
 import { installSystemKeys } from './core/systemKeys';
 import { BootScene } from './scenes/BootScene';
 import { DebugScene } from './scenes/DebugScene';
+import { SceneKey } from './scenes/keys';
 import { SandboxScene } from './scenes/SandboxScene';
+import { SpriteViewerScene } from './scenes/SpriteViewerScene';
 
 setServices({
   input: InputManager.createForBrowser(),
@@ -28,7 +30,7 @@ const game = new Phaser.Game({
   audio: { disableWebAudio: false },
   scale: { mode: Phaser.Scale.NONE, autoCenter: Phaser.Scale.NO_CENTER },
   fps: { target: 60, smoothStep: false },
-  scene: [BootScene, SandboxScene, DebugScene],
+  scene: [BootScene, SandboxScene, SpriteViewerScene, DebugScene],
   banner: false,
 });
 
@@ -42,6 +44,17 @@ installSystemKeys({
   fly: () => {
     const { debug } = services();
     debug.fly = !debug.fly;
+  },
+  sprites: () => {
+    const scenes = game.scene;
+    if (scenes.isActive(SceneKey.SpriteViewer)) {
+      scenes.stop(SceneKey.SpriteViewer);
+      scenes.resume(SceneKey.Sandbox);
+    } else if (scenes.isActive(SceneKey.Sandbox)) {
+      scenes.pause(SceneKey.Sandbox);
+      scenes.run(SceneKey.SpriteViewer);
+      scenes.getScene(SceneKey.Debug).scene.bringToTop();
+    }
   },
   reset: () => {
     services().debug.resetRequested = true;

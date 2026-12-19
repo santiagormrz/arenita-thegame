@@ -79,3 +79,24 @@ Ventana horizontal de 16 px a la izquierda del centro (como el clásico), look-a
 
 ## 2026-12-19 · Nivel de pruebas generado por geometría
 El sandbox se construye rasterizando formas (perfil de suelo, rectángulos, anillo del loop) con `LevelBuilder`, que corta el resultado en tiles deduplicados. Los niveles reales vendrán de Tiled (Fase 7) y producen el mismo `TileCollisionMap`.
+
+## 2026-12-19 · Arenita es cuadrúpeda: hitbox de pie más baja
+Arenita anda en cuatro patas, así que la hitbox de pie mide 29 px de alto (`standHeightRadius` 14, igual que la bolita) y no 39 como un personaje bípedo. Al hacerse bolita no cambia la altura del centro. El ancho sigue en 9.
+
+## 2026-12-19 · Sprites "títere" por código
+En lugar de matrices de caracteres escritas a mano, cada pose se arma con primitivas (elipses, segmentos gruesos, polígonos, Bézier) sobre un raster de paleta indexada, por partes con contorno propio más un contorno de silueta. Así las 47 poses salen consistentes y se ajustan cambiando parámetros (cadera, pie, cabeza, orejas, ojos). Cuadros de 48×40 con origen en (24, 22), que coincide con el centro físico; las patas de pie apoyan justo sobre el piso físico (hay un test).
+
+## 2026-12-19 · Rotación del sprite de a 45°
+Como en los 16 bits, el sprite no rota suave: se cuantiza a pasos de 45° y no rota a menos de 23° del piso (`ANIM.rotationStep`, `ANIM.rotationDeadZone`). Solo rotan caminar, trotar y correr; la bolita es simétrica.
+
+## 2026-12-19 · Animaciones según la física
+Orden de prioridad: spin dash, bolita (rodando o en el aire tras saltar), derrape, empujar, borde, agachada, mirar arriba, quieta; si no, por |gsp|: caminar (< 4), trotar (< 9), carrera máxima. En el aire sin haber saltado (cayendo de un borde) sigue la animación de carrera. Al balancearse mira hacia el borde (`edgeSide`). Aburrimiento: a los 4 s se echa, a los 7 s bosteza, a los 10 s se duerme. Herida, muerte y festejo los fija el juego (`override`), se usan desde la Fase 5.
+
+## 2026-12-19 · Reemplazo por PNG
+`public/sprites/overrides.json` mapea clave de hoja → PNG (`{ "arenita": "arenita.png" }`). Si el PNG mide lo mismo que la hoja generada, se usa en su lugar, con los mismos nombres de cuadro y animaciones; si no, se avisa por consola y se usa el generado. La plantilla se obtiene con `npm run sprites:export`.
+
+## 2026-12-19 · Comer en el tazón queda para la Fase 5
+La animación de comer del tazón (checkpoint) se dibuja junto con el objeto en la Fase 5.
+
+## 2026-12-19 · Scripts de Node
+Los scripts de `scripts/` (exportar sprites) tienen su propio `tsconfig` con tipos de Node; el código del juego no los ve.

@@ -242,6 +242,7 @@ function groundCollide(p: PlayerBody, world: PhysicsWorld, ev: StepEvents): void
   // Balanceo en el borde: quieta en piso y uno de los dos sensores sin suelo.
   const missing = (s: SensorDebug) => !s.hit || s.hit.distance > PHYS.groundStickSpeedMargin;
   p.balancing = mode === Mode.Floor && p.gsp === 0 && missing(a) !== missing(b);
+  p.edgeSide = p.balancing ? (missing(b) ? 1 : -1) : 0;
 }
 
 function ceilingClear(p: PlayerBody, world: PhysicsWorld, mode: Mode): boolean {
@@ -272,6 +273,7 @@ function leaveGround(p: PlayerBody): void {
   p.angle = 0;
   p.spindashing = false;
   p.crouching = p.lookingUp = p.skidding = p.pushing = p.balancing = false;
+  p.edgeSide = 0;
 }
 
 // ---------------------------------------------------------------------------

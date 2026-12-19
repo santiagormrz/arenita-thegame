@@ -60,7 +60,8 @@ export const PHYS = {
 
   // Hitbox (radios, en px). Total = 2r + 1.
   standWidthRadius: 9,
-  standHeightRadius: 19,
+  /** Arenita es cuadrúpeda: de pie mide lo mismo que hecha bolita (ver DECISIONES). */
+  standHeightRadius: 14,
   rollWidthRadius: 7,
   rollHeightRadius: 14,
   pushRadius: 10,
