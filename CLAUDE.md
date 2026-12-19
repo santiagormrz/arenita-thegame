@@ -1,0 +1,69 @@
+# CLAUDE.md — Arenita: Vuelta a Casa
+
+Plataformas 2D de alta velocidad (inspirado en los clásicos de 16 bits) para navegador de PC, publicado en GitHub Pages.
+
+## Cómo retomar el trabajo
+1. Leé `docs/PLAN.md`: la primera fase con casillas `[ ]` es la actual.
+2. Leé `docs/GDD.md` para el diseño y `docs/DECISIONES.md` para lo ya resuelto.
+3. Trabajá **una fase por vez**. Al cerrar una fase: `npm run check` verde, el juego corre, commit `fase-N: …`, actualizar `docs/PLAN.md`, dejar resumen de qué probar. **Esperar OK del usuario antes de la siguiente fase.**
+4. Decisiones de diseño no explícitas: elegir lo razonable, anotarlo en `docs/DECISIONES.md` y seguir.
+
+## Stack
+- Vite + TypeScript (strict) + Phaser 3.90 (render, escenas, cámara, audio).
+- **Física propia** (no Arcade/Matter de Phaser), paso fijo 60 Hz.
+- Vitest para lógica pura, ESLint (typescript-eslint).
+- Deploy: `.github/workflows/deploy.yml` → GitHub Pages en push a `main`.
+
+## Comandos
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo (http://localhost:5173) |
+| `npm run build` | Typecheck + build de producción en `dist/` |
+| `npm run preview` | Sirve `dist/` (con el `base` de Pages) |
+| `npm test` | Vitest una vez |
+| `npm run test:watch` | Vitest en modo watch |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm run check` | typecheck + lint + test + build (correr antes de cada commit de fase) |
+
+## Estructura
+```
+src/
+  main.ts          punto de entrada: crea el Phaser.Game
+  config.ts        resolución interna, FPS de simulación, flags globales
+  core/            loop de paso fijo, input (acciones, teclado, gamepad), escalado, cámara
+  physics/         constantes, height masks, sensores, movimiento del jugador
+  entities/        player, companion (Alaska), enemies, bosses
+  objects/         croquetas, monitores, resortes, checkpoints, plataformas
+  levels/          carga de Tiled, datos de niveles
+  scenes/          escenas de Phaser (Boot, Title, Game, ...)
+  ui/              HUD, menús, overlay de debug
+  audio/           síntesis, secuenciador, temas
+  art/             sprites definidos por código + paletas
+public/
+  levels/          mapas .tmj de Tiled
+  sprites/         PNG que reemplazan sprites generados (opcional)
+tests/             tests de Vitest (*.test.ts), espejo de src/
+docs/              GDD, PLAN, DECISIONES
+```
+
+## Reglas de estilo
+- TypeScript strict, sin `any` (usar `unknown` + narrowing). Sin `// @ts-ignore`.
+- Módulos chicos y con una sola responsabilidad. La **lógica de juego pura** (física, IA, puntaje, input) no importa Phaser, así se testea con Vitest. Phaser queda en `scenes/`, `ui/`, y adaptadores finos.
+- **Constantes de física y gameplay centralizadas** (`src/physics/constants.ts`, `src/config.ts`); nada de números mágicos sueltos.
+- Unidades: píxeles y frames (1 frame = 1/60 s). Velocidades en px/frame.
+- Toda la simulación avanza en `step()` de paso fijo; `render()` solo dibuja.
+- Nombres de código en inglés; textos del juego en español rioplatense; docs en español.
+- Imports relativos; exportaciones con nombre (no `default`, salvo configs).
+- Tests para toda la lógica pura nueva.
+- Commits: `fase-N: descripción` al cerrar una fase; mensajes cortos y claros para commits intermedios.
+
+## Propiedad intelectual y privacidad
+- **Inspirado en**, no copia: prohibido usar sprites, música, sonidos, logos, nombres o personajes de SEGA. Todo original. Replicar el *comportamiento* de la física está permitido.
+- Repo público: nada de direcciones, calles ni fotos reales. Solo "barrio Vicoer, Paraná, Entre Ríos".
+
+## Notas técnicas
+- Resolución interna 424×240, zoom entero (`src/core/scaling.ts`). `pixelArt: true`, `roundPixels: true`.
+- Input: `InputManager` produce un `ActionState` por jugador por paso fijo. Leer flancos con `pressed(action)` / `released(action)`, mantenido con `held(action)`. Bindings en `src/core/input/bindings.ts`.
+- Teclas globales: F = pantalla completa, F1 = overlay debug.
+- GitHub Pages: el `base` de Vite es `/arenita-thegame/` en build. Pages debe estar configurado con *Source: GitHub Actions*.
