@@ -1,0 +1,105 @@
+import type { Action } from './actions';
+
+/** Botones del mapeo "standard" de la Gamepad API (Xbox / PlayStation). */
+export const PadButton = {
+  South: 0, // A / Cruz
+  East: 1, // B / Círculo
+  West: 2, // X / Cuadrado
+  North: 3, // Y / Triángulo
+  Select: 8,
+  Start: 9,
+  DpadUp: 12,
+  DpadDown: 13,
+  DpadLeft: 14,
+  DpadRight: 15,
+} as const;
+
+/** Dirección de un eje analógico que dispara una acción. */
+export interface AxisBinding {
+  axis: number;
+  sign: -1 | 1;
+}
+
+export interface PadBindings {
+  buttons: Record<Action, number[]>;
+  axes: Partial<Record<Action, AxisBinding[]>>;
+  deadzone: number;
+}
+
+export interface PlayerBindings {
+  /** Códigos `KeyboardEvent.code` (independientes del layout del teclado). */
+  keys: Record<Action, string[]>;
+  /** Índice del gamepad asignado, o null para ninguno. */
+  padIndex: number | null;
+  pad: PadBindings;
+}
+
+/** Teclas globales que no pertenecen a un jugador. */
+export const SYSTEM_KEYS = {
+  fullscreen: ['KeyF'],
+  debug: ['F1'],
+} as const satisfies Record<string, readonly string[]>;
+
+export type SystemKey = keyof typeof SYSTEM_KEYS;
+
+const DEFAULT_PAD: PadBindings = {
+  buttons: {
+    left: [PadButton.DpadLeft],
+    right: [PadButton.DpadRight],
+    up: [PadButton.DpadUp],
+    down: [PadButton.DpadDown],
+    jump: [PadButton.South, PadButton.East, PadButton.West],
+    pause: [PadButton.Start],
+  },
+  axes: {
+    left: [{ axis: 0, sign: -1 }],
+    right: [{ axis: 0, sign: 1 }],
+    up: [{ axis: 1, sign: -1 }],
+    down: [{ axis: 1, sign: 1 }],
+  },
+  deadzone: 0.5,
+};
+
+export function defaultBindings(player: 0 | 1): PlayerBindings {
+  if (player === 0) {
+    return {
+      keys: {
+        left: ['ArrowLeft', 'KeyA'],
+        right: ['ArrowRight', 'KeyD'],
+        up: ['ArrowUp', 'KeyW'],
+        down: ['ArrowDown', 'KeyS'],
+        jump: ['KeyZ', 'Space', 'KeyJ'],
+        pause: ['Enter', 'Escape'],
+      },
+      padIndex: 0,
+      pad: clonePad(DEFAULT_PAD),
+    };
+  }
+  // Jugador 2 (Alaska): gamepad 2 o el teclado numérico.
+  return {
+    keys: {
+      left: ['Numpad4'],
+      right: ['Numpad6'],
+      up: ['Numpad8'],
+      down: ['Numpad5', 'Numpad2'],
+      jump: ['Numpad0', 'NumpadEnter'],
+      pause: [],
+    },
+    padIndex: 1,
+    pad: clonePad(DEFAULT_PAD),
+  };
+}
+
+function clonePad(pad: PadBindings): PadBindings {
+  return structuredClone(pad);
+}
+
+/** Reasigna una acción a una sola tecla, sacándola de cualquier otra acción del mismo jugador. */
+export function rebindKey(bindings: PlayerBindings, action: Action, code: string): PlayerBindings {
+  const keys = structuredClone(bindings.keys);
+  for (const a of Object.keys(keys) as Action[]) {
+    keys[a] = keys[a].filter((k) => k !== code);
+  }
+  keys[action] = [code];
+  return { ...bindings, keys };
+}
