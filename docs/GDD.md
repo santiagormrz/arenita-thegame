@@ -27,20 +27,20 @@ Arenita (una gata) y Alaska (una perra) se alejaron de casa y terminaron en la o
 - Hocico, mentón y pecho blancos. Cuatro patas blancas ("medias").
 - Ojos grandes verde amarillento. Nariz rosa durazno.
 - Cuerpo redondito, panza blanca con manchas, cola gris oscura.
-- Personalidad: fiaca cuando está quieta (idle: se echa, bosteza, panza arriba), explosiva cuando corre.
-- Animaciones: idle (+ variantes de aburrimiento), caminar, correr, carrera a velocidad máxima (pose distinta), salto/bolita, rodar, spin dash (agazapada moviendo la cola), derrape, mirar arriba/abajo, empujar, balanceo en el borde, herida, muerte, festejo.
+- Personalidad: fiaca cuando está quieta (idle: se echa, bosteza, panza arriba), explosiva cuando corre. **Le encanta comer** (ver §5.1, el tazón).
+- Animaciones: idle (+ variantes de aburrimiento), caminar, correr, carrera a velocidad máxima (pose distinta), salto/bolita, rodar, spin dash (agazapada moviendo la cola), derrape, mirar arriba/abajo, empujar, balanceo en el borde, herida, muerte, festejo, **comer del tazón** (agachada, con la cola moviéndose).
 
 ### Alaska — compañera (IA)
 - Perra negra de pelo largo y esponjoso, mediana, tipo pastor (ovejero belga / mestiza).
 - Orejas semi-erguidas con puntas que caen, cola larga muy peluda, ojos marrones dulces, melena en el pecho.
-- Fiel, buenísima, un poco torpe. Comportamiento detallado en §4.
+- Fiel, buenísima, un poco torpe. **Le encanta jugar con la pelota** (ver §4.1). Comportamiento detallado en §4.
 
 ### Santi — meta de cada acto (no jugable)
 - Pelo largo ondulado castaño oscuro, por debajo de los hombros.
 - Anteojos redondos de marco oscuro, bigote y barba tupidos, sonrisa grande.
 - Expansor negro en la oreja.
 - Buzo verde oliva tipo waffle (alternativa: remera negra o blanca).
-- Al llegar Arenita: se agacha, abre la puerta, las acaricia → tabla de puntaje.
+- Espera en la puerta **con un tazón de comida en la mano**. Al llegar Arenita: se agacha, apoya el tazón, Arenita come, las acaricia → tabla de puntaje (ver §5.2).
 - Frases: "¡Ahí están mis chicas!", "¡Adentro, que hace calor!", "¡Llegaste!".
 
 ### Villanos
@@ -107,10 +107,40 @@ Física **propia** al estilo de los clásicos de 16 bits (referencia: *Sonic Phy
 - Correcciones: si está lejos acelera hacia Arenita; si hay una pared delante, salta.
 - **Ataca**: su salto/giro daña enemigos y jefes; los puntos suman a la partida.
 - **Nunca muere**. Si recibe daño, rebota y sigue. Si cae a un pozo, queda muy lejos o se traba: desaparece y **vuelve a entrar** desde el borde de pantalla, bajando desde arriba colgada de una bolsa de supermercado como paracaídas.
-- Croquetas y monitores: ver DECISIONES.
+- **No agarra croquetas ni rompe monitores**: se porta bien. Los objetos son todos para Arenita.
 - **Ladrido**: si Arenita se queda quieta un rato o hay un enemigo débil cerca, ladra y aturde enemigos débiles en un radio chico. Cooldown largo.
 - **Modo 2 jugadores**: el jugador 2 toma a Alaska (gamepad 2 o sector del teclado). Sin input unos segundos → vuelve la IA.
 - Se dibuja **detrás** de Arenita.
+
+### 4.1 Evento "pelota"
+
+A Alaska le encanta la pelota, y a veces se olvida de todo lo demás.
+
+- **Disparo**: objetos `pelota` colocados en Tiled (zonas de disparo). **1 o 2 por acto**, siempre en tramos tranquilos. Cada trigger se dispara una sola vez por acto.
+- **Secuencia**:
+  1. Desde un costado de la pantalla (el opuesto al sentido de avance) entra una pelota rebotando.
+  2. Alaska **deja de seguir a Arenita** y corre a buscarla.
+  3. Juega durante ~5 segundos: la persigue, la muerde, la revolea, mueve la cola.
+  4. "Se da cuenta": se queda dura, signo de exclamación, **animación de sorpresa**.
+  5. Suelta la pelota (que sigue rodando y desaparece fuera de cámara) y **vuelve corriendo** para reengancharse al seguimiento normal con el buffer de inputs.
+- **Mientras está distraída no ataca ni ladra**: el jugador tiene que notar que la extraña.
+- Si se aleja demasiado, se aplica la **regla de reaparición de siempre** (bolsa-paracaídas), y el evento termina.
+- **Nunca durante jefes ni persecuciones**: si hay un jefe o persecución activos, el trigger se ignora; si empieza uno durante el evento, el evento se cancela y Alaska vuelve de inmediato.
+- No se dispara si Alaska está reapareciendo ni si la controla el jugador 2 (ver DECISIONES).
+- **Bonus opcional**: si la pelota golpea a un enemigo mientras rebota, lo elimina (puntos como si lo hubiera eliminado Alaska).
+- **Constantes ajustables** (`src/entities/companion/ballConstants.ts`), valores iniciales:
+
+| Constante | Valor inicial |
+|---|---|
+| Duración del juego con la pelota | 300 frames (5 s) |
+| Duración de la animación de sorpresa | 40 frames |
+| Velocidad horizontal de la pelota | 2.5 px/frame |
+| Velocidad del rebote inicial | 4 px/frame |
+| Gravedad de la pelota | 0.21875 px/frame² |
+| Restitución del rebote | 0.75 |
+| Máximo de eventos por acto | 2 |
+| Separación mínima entre eventos | 1800 frames (30 s) |
+| Pelota mata enemigos (bonus) | sí (flag) |
 
 ## 5. Objetos y sistemas
 
@@ -121,12 +151,32 @@ Física **propia** al estilo de los clásicos de 16 bits (referencia: *Sonic Phy
   - Pantuflas veloces (velocidad aumentada temporal)
   - Invencibilidad (brillo + música especial)
   - Vida extra (cara de Arenita)
-- **Checkpoint**: farol de la calle que se enciende.
+- **Checkpoint**: **tazón de comida para gatos** que se llena de croquetas (ver §5.1).
 - **Puntaje**: enemigos (combo encadenado sin tocar el piso: 100, 200, 500, 1000…), bonus de tiempo, bonus de croquetas, bonus de combos.
 - Vidas, continues, game over. Límite de 10 minutos por acto.
 - Enemigo eliminado → se libera un bichito (mariposa, pajarito).
-- **Fin de acto**: Arenita llega a Santi → recibimiento → tabla de puntaje.
+- **Fin de acto**: Arenita llega a Santi → recibimiento con tazón → Arenita come → tabla de puntaje (ver §5.2).
 - **Etapa especial** (fase tardía): llegar a la meta con 50+ croquetas → globo aerostático para juntar **7 ovillos de lana**. Los 7 desbloquean el final verdadero.
+
+### 5.1 El tazón de Arenita (checkpoint)
+
+Los checkpoints son un **tazón de comida balanceada para gatos**.
+
+- **Activación**: al pasar, el tazón se llena de croquetas con una animación (las croquetas caen y se apilan) y un sonido de **"crunch"**. Queda lleno para el resto del acto y marca el punto de reaparición.
+- **No frena**: se activa a cualquier velocidad, incluso rodando o en el aire, **sin modificar la velocidad ni el estado de Arenita**. La detección es por barrido entre el paso anterior y el actual, para que a velocidad máxima no se lo "saltee".
+- **Comer**: si Arenita está quieta, sin input, cerca de un tazón ya activado durante un rato (~1 s), se agacha y come (idle especial). Cualquier input la saca de la animación al instante. Es puramente cosmético: no da croquetas ni puntos.
+- Alaska no activa tazones (como no agarra croquetas).
+
+### 5.2 Llegada a Santi
+
+Al final de cada acto Santi espera en la puerta **con un tazón en la mano**.
+
+1. Arenita toca la zona de meta → el cronómetro se detiene en ese instante (la animación no afecta el bonus de tiempo).
+2. Arenita frena y se acerca sola (control tomado por el juego). Santi se agacha y apoya el tazón: "¡Ahí están mis chicas!".
+3. Arenita **come** (~2 s, con crunch); Alaska se sienta al lado moviendo la cola.
+4. Santi las acaricia y aparece la **tabla de puntaje**.
+
+Saltar con el botón de salto acelera la secuencia después del primer segundo.
 
 ## 6. Zonas
 
