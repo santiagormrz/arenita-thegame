@@ -1,0 +1,14 @@
+import type { LayerSwitcher } from '../objects/LayerSwitcher';
+import type { TileCollisionMap } from '../physics/collision/TileCollisionMap';
+
+/** Datos de un nivel ya cargado, independientes de Phaser. */
+export interface Level {
+  name: string;
+  map: TileCollisionMap;
+  start: { x: number; y: number };
+  switchers: LayerSwitcher[];
+  /** Límites de la cámara. */
+  bounds: { left: number; top: number; right: number; bottom: number };
+  /** Caer debajo de esta Y es morir. */
+  deathY: number;
+}
