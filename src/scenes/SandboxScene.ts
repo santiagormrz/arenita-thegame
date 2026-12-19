@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { arenitaSheet } from '../art/sprites/arenita';
+import { PlayerAnimator, type AnimView } from '../entities/player/animator';
 import { BACKGROUND_COLOR, GAME_HEIGHT, GAME_WIDTH, MAX_STEPS_PER_FRAME, SIM_HZ } from '../config';
 import { ClassicCamera } from '../core/camera/ClassicCamera';
 import { FixedStepLoop } from '../core/FixedStepLoop';
@@ -7,7 +9,6 @@ import { services } from '../core/services';
 import type { Level } from '../levels/Level';
 import { buildSandboxLevel } from '../levels/sandbox';
 import { modeFromAngle } from '../physics/angles';
-import { PHYS } from '../physics/constants';
 import { NO_INPUT, PlayerBody } from '../physics/player/PlayerBody';
 import { flyStep, stepPlayer, type PhysicsWorld } from '../physics/player/playerPhysics';
 import { renderCollisionMap } from '../ui/levelRenderer';
@@ -17,16 +18,7 @@ import { SceneKey } from './keys';
 
 const MODE_NAMES = ['PISO', 'PARED DER', 'TECHO', 'PARED IZQ'] as const;
 
-/** Placeholder visual de la Fase 2 (la reemplaza el sprite de Arenita en la Fase 3). */
-const PLACEHOLDER_COLORS = {
-  body: 0xe8b98a,
-  outline: 0x8a94a8,
-  ball: 0xd9a070,
-  spindash: 0xffd39a,
-  eye: 0x2a2a3a,
-} as const;
-
-/** Nivel de pruebas de la Fase 2: motor de física con un personaje placeholder. */
+/** Nivel de pruebas: motor de física con Arenita. */
 export class SandboxScene extends Phaser.Scene {
   private loop!: FixedStepLoop;
   private level!: Level;
@@ -35,10 +27,9 @@ export class SandboxScene extends Phaser.Scene {
   private cam!: ClassicCamera;
   private paused = false;
 
-  private avatar!: Phaser.GameObjects.Container;
-  private standShape!: Phaser.GameObjects.Rectangle;
-  private ballShape!: Phaser.GameObjects.Arc;
-  private eye!: Phaser.GameObjects.Rectangle;
+  private animator!: PlayerAnimator;
+  private view!: AnimView;
+  private sprite!: Phaser.GameObjects.Image;
   private debugGfx!: Phaser.GameObjects.Graphics;
   private backdrop!: Phaser.GameObjects.TileSprite;
   private pauseText!: Phaser.GameObjects.BitmapText;
@@ -59,18 +50,16 @@ export class SandboxScene extends Phaser.Scene {
     this.backdrop = this.createBackdrop();
     renderCollisionMap(this, this.level.map, 'sandbox-tiles');
 
-    this.standShape = this.add
-      .rectangle(0, 0, PHYS.standWidthRadius * 2 + 1, PHYS.standHeightRadius * 2 + 1, PLACEHOLDER_COLORS.body)
-      .setStrokeStyle(1, PLACEHOLDER_COLORS.outline);
-    this.ballShape = this.add
-      .circle(0, 0, PHYS.rollHeightRadius, PLACEHOLDER_COLORS.ball)
-      .setStrokeStyle(1, PLACEHOLDER_COLORS.outline);
-    this.eye = this.add.rectangle(4, -12, 3, 3, PLACEHOLDER_COLORS.eye);
-    this.avatar = this.add.container(0, 0, [this.standShape, this.ballShape, this.eye]);
+    const sheet = arenitaSheet();
+    this.animator = new PlayerAnimator(sheet.animations);
+    this.view = this.animator.step(this.body);
+    this.sprite = this.add
+      .image(0, 0, sheet.key, this.view.frame)
+      .setOrigin(sheet.originX / sheet.frameWidth, sheet.originY / sheet.frameHeight);
     this.debugGfx = this.add.graphics().setDepth(10);
 
-    pixelText(this, 4, 4, 'Fase 2 · motor de física', 0xffd39a).setScrollFactor(0);
-    pixelText(this, 4, 14, 'F1 debug  F2 vuelo  R reiniciar', 0x8899bb).setScrollFactor(0);
+    pixelText(this, 4, 4, 'Fase 3 · Arenita', 0xffd39a).setScrollFactor(0);
+    pixelText(this, 4, 14, 'F1 debug  F2 vuelo  F3 sprites  R reiniciar', 0x8899bb).setScrollFactor(0);
     this.pauseText = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, '¡Pausa!').setOrigin(0.5).setScrollFactor(0);
     this.flyText = pixelText(this, 4, GAME_HEIGHT - 12, 'Modo vuelo (salto = rápido)', 0x9cff9c).setScrollFactor(0);
 
@@ -106,6 +95,7 @@ export class SandboxScene extends Phaser.Scene {
 
     if (this.body.y > this.level.deathY) this.respawn();
     this.cam.update(this.body);
+    this.view = this.animator.step(this.body);
   }
 
   private respawn(): void {
@@ -122,14 +112,13 @@ export class SandboxScene extends Phaser.Scene {
     this.cameras.main.setScroll(camX, camY);
     this.backdrop.setTilePosition(Math.floor(camX * 0.25), Math.floor(camY * 0.25));
 
-    this.avatar.setPosition(Math.floor(p.x) + 0.5, Math.floor(p.y) + 0.5);
-    this.avatar.setRotation((-p.visualAngle * Math.PI) / 180);
-    this.standShape.setVisible(!p.rolling);
-    this.ballShape.setVisible(p.rolling);
-    this.ballShape.setFillStyle(p.spindashing ? PLACEHOLDER_COLORS.spindash : PLACEHOLDER_COLORS.ball);
-    this.ballShape.setScale(p.spindashing ? 1 + Math.min(p.spinrev, 8) * 0.02 : 1);
-    const eyeY = p.rolling ? -6 : p.crouching ? 2 : p.lookingUp ? -16 : -12;
-    this.eye.setPosition(p.facing * (p.rolling ? 6 : 4), eyeY);
+    const v = this.view;
+    // Al espejar, el píxel de origen cae un lugar a la izquierda: se compensa con +1.
+    this.sprite
+      .setFrame(v.frame)
+      .setFlipX(v.flipX)
+      .setPosition(Math.floor(p.x) + (v.flipX ? 1 : 0), Math.floor(p.y))
+      .setRotation((-v.rotation * Math.PI) / 180);
 
     this.pauseText.setVisible(this.paused);
     this.flyText.setVisible(debug.fly);
@@ -166,6 +155,7 @@ export class SandboxScene extends Phaser.Scene {
       `XSP ${p.xsp.toFixed(2)} YSP ${p.ysp.toFixed(2)}`,
       `ANG ${p.angle.toFixed(1)} ${p.grounded ? MODE_NAMES[modeFromAngle(p.angle)] : ''}`,
       `CAPA ${p.layer === 0 ? 'A' : 'B'}  LOCK ${p.controlLock}`,
+      `ANIM ${v.animation} ${v.frame}`,
       p.spindashing ? `CARGA ${p.spinrev.toFixed(2)}` : `TICK ${this.loop.ticks}`,
     ];
   }

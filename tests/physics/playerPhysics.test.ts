@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { PHYS } from '../../src/physics/constants';
 import { stepPlayer } from '../../src/physics/player/playerPhysics';
-import { flatWorld, input, run, standingAt } from './helpers';
+import { flatWorld, input, restY, run, standingAt } from './helpers';
+
+const REST = restY();
+/** Cuánto baja el centro al hacerse bolita. */
+const BALL_DROP = PHYS.standHeightRadius - PHYS.rollHeightRadius;
 
 describe('física del jugador: suelo plano', () => {
   it('quieta se mantiene estable', () => {
@@ -9,7 +13,7 @@ describe('física del jugador: suelo plano', () => {
     const p = standingAt(300);
     run(p, w, 120, input());
     expect(p.grounded).toBe(true);
-    expect(p.y).toBe(380);
+    expect(p.y).toBe(REST);
     expect(p.x).toBe(300);
     expect(p.angle).toBe(0);
   });
@@ -55,12 +59,12 @@ describe('física del jugador: suelo plano', () => {
       stepPlayer(full, input({ jumpPressed: f === 0, jumpHeld: true }), w);
       top = Math.min(top, full.y);
     }
-    const height = 380 + 5 - top; // +5: el centro baja al hacerse bolita
+    const height = REST + BALL_DROP - top;
     expect(height).toBeGreaterThan(90);
     expect(height).toBeLessThan(100);
     expect(full.grounded).toBe(true);
     expect(full.rolling).toBe(false);
-    expect(full.y).toBe(380);
+    expect(full.y).toBe(REST);
 
     const short = standingAt(300);
     let topShort = short.y;
@@ -68,7 +72,7 @@ describe('física del jugador: suelo plano', () => {
       stepPlayer(short, input({ jumpPressed: f === 0, jumpHeld: f < 3 }), w);
       topShort = Math.min(topShort, short.y);
     }
-    expect(380 + 5 - topShort).toBeLessThan(height * 0.6);
+    expect(REST + BALL_DROP - topShort).toBeLessThan(height * 0.6);
   });
 
   it('rueda con abajo en movimiento y se detiene', () => {
@@ -78,10 +82,10 @@ describe('física del jugador: suelo plano', () => {
     stepPlayer(p, input({ down: true }), w);
     expect(p.rolling).toBe(true);
     expect(p.heightRadius).toBe(PHYS.rollHeightRadius);
-    expect(p.y).toBe(385);
+    expect(p.y).toBe(REST + BALL_DROP);
     run(p, w, 400, input());
     expect(p.rolling).toBe(false);
-    expect(p.y).toBe(380);
+    expect(p.y).toBe(REST);
   });
 
   it('se agacha quieta y mira arriba', () => {
@@ -124,7 +128,7 @@ describe('física del jugador: suelo plano', () => {
   });
 
   it('no puede saltar con el techo pegado', () => {
-    const w = flatWorld((b) => b.rect(200, 300, 400, 358));
+    const w = flatWorld((b) => b.rect(200, 300, 400, REST - PHYS.standHeightRadius - 2));
     const p = standingAt(300);
     stepPlayer(p, input(), w);
     stepPlayer(p, input({ jumpPressed: true, jumpHeld: true }), w);
@@ -149,7 +153,7 @@ describe('física del jugador: suelo plano', () => {
     const p = standingAt(300, 300);
     run(p, w, 120, input({ right: true }));
     expect(p.grounded).toBe(true);
-    expect(p.y).toBe(380);
+    expect(p.y).toBe(REST);
   });
 
   it('plataforma atravesable: se pasa desde abajo y se pisa desde arriba', () => {
@@ -172,7 +176,17 @@ describe('modo vuelo (debug)', () => {
     const p = standingAt(300);
     for (let i = 0; i < 10; i++) flyStep(p, input({ down: true, right: true, jumpHeld: true }));
     expect(p.x).toBe(300 + 10 * PHYS.flyFastSpeed);
-    expect(p.y).toBe(380 + 10 * PHYS.flyFastSpeed);
+    expect(p.y).toBe(REST + 10 * PHYS.flyFastSpeed);
     expect(p.grounded).toBe(false);
+  });
+});
+
+describe('balanceo en el borde', () => {
+  it('detecta el borde y de qué lado está', () => {
+    const w = flatWorld((b) => b.clear(500, 0, 2048, 512));
+    const right = standingAt(495);
+    run(right, w, 3, input());
+    expect(right.balancing).toBe(true);
+    expect(right.edgeSide).toBe(1);
   });
 });

@@ -1,4 +1,5 @@
 import { LevelBuilder } from '../../src/levels/LevelBuilder';
+import { PHYS } from '../../src/physics/constants';
 import { NO_INPUT, PlayerBody, type PhysicsInput } from '../../src/physics/player/PlayerBody';
 import { stepPlayer, type PhysicsWorld } from '../../src/physics/player/playerPhysics';
 
@@ -13,7 +14,12 @@ export function flatWorld(extra?: (b: LevelBuilder) => void): PhysicsWorld {
 
 /** Jugadora parada sobre el piso plano en x. */
 export function standingAt(x: number, floorY = 400): PlayerBody {
-  return new PlayerBody(x, floorY - 1 - 19);
+  return new PlayerBody(x, restY(floorY));
+}
+
+/** Y del centro de la jugadora parada sobre un piso en floorY. */
+export function restY(floorY = 400): number {
+  return floorY - 1 - PHYS.standHeightRadius;
 }
 
 export function run(p: PlayerBody, world: PhysicsWorld, frames: number, inp: PhysicsInput | ((frame: number) => PhysicsInput)) {

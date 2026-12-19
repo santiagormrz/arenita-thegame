@@ -1,4 +1,5 @@
 import { Layer } from '../physics/collision/types';
+import { PHYS } from '../physics/constants';
 import type { Level } from './Level';
 import { LevelBuilder } from './LevelBuilder';
 
@@ -11,7 +12,7 @@ export const SANDBOX = {
   height: 1280,
   groundHigh: 800,
   groundLow: 1000,
-  start: { x: 100, y: 780 },
+  start: { x: 100, y: 800 - 1 - PHYS.standHeightRadius },
   wallBlock: { x0: 1040, x1: 1072, top: 752 },
   platforms: [
     { x0: 760, x1: 860, y: 720 },

@@ -39,6 +39,7 @@ export const SYSTEM_KEYS = {
   fullscreen: ['KeyF'],
   debug: ['F1'],
   fly: ['F2'],
+  sprites: ['F3'],
   reset: ['KeyR'],
 } as const satisfies Record<string, readonly string[]>;
 

@@ -1,15 +1,33 @@
 import Phaser from 'phaser';
+import { OVERRIDES_DIR, OVERRIDES_MANIFEST, overrideTextureKey, parseOverrides } from '../art/overrides';
 import { registerPixelFont } from '../art/registerFont';
+import { registerSheet } from '../art/registerSheet';
+import { arenitaSheet } from '../art/sprites/arenita';
 import { SceneKey } from './keys';
 
-/** Genera los recursos por código y arranca el juego. */
+const MANIFEST_KEY = 'sprite-overrides';
+
+/** Genera los recursos por código (o carga sus PNG de reemplazo) y arranca el juego. */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super(SceneKey.Boot);
   }
 
+  preload(): void {
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
+      console.warn(`No se pudo cargar ${file.src}; uso el arte generado.`);
+    });
+    this.load.json(MANIFEST_KEY, OVERRIDES_MANIFEST);
+    this.load.once(`filecomplete-json-${MANIFEST_KEY}`, (_key: string, _type: string, data: unknown) => {
+      for (const [sheet, file] of parseOverrides(data, (m) => console.warn(m))) {
+        this.load.image(overrideTextureKey(sheet), OVERRIDES_DIR + file);
+      }
+    });
+  }
+
   create(): void {
     registerPixelFont(this);
+    registerSheet(this, arenitaSheet());
     this.scene.launch(SceneKey.Debug);
     this.scene.start(SceneKey.Sandbox);
   }
