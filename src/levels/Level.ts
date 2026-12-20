@@ -11,4 +11,6 @@ export interface Level {
   bounds: { left: number; top: number; right: number; bottom: number };
   /** Caer debajo de esta Y es morir. */
   deathY: number;
+  /** X de las zonas que disparan el evento "pelota" de Alaska (en la Fase 7 vienen de Tiled). */
+  ballTriggers: number[];
 }

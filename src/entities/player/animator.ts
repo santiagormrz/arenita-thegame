@@ -31,8 +31,11 @@ export interface AnimView {
   rotation: number;
 }
 
-/** Animaciones que la física no decide (daño, muerte, festejo): las fija el juego. */
-export type AnimOverride = 'hurt' | 'death' | 'celebrate';
+/**
+ * Animación que la física no decide y fija el juego (daño, muerte, festejo; en Alaska también
+ * ladrar, sorpresa y colgada de la bolsa). Tiene que existir en la hoja.
+ */
+export type AnimOverride = string;
 
 /** Ángulo visual objetivo: el de la superficie, salvo casi en el piso, donde queda derecho. */
 export function targetRotation(angle: number): number {
@@ -97,7 +100,7 @@ export function selectAnimation(p: AnimSource, idleFrames: number): string {
   return moveAnimation(speed);
 }
 
-/** Máquina de estados de animación de Arenita, conectada a la física. */
+/** Máquina de estados de animación de un personaje (Arenita o Alaska), conectada a la física. */
 export class PlayerAnimator {
   private current = '';
   private index = 0;

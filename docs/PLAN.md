@@ -52,16 +52,16 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - [ ] Se ve y se siente bien al jugarlo (revisión del usuario)
 
 ## Fase 4 — Alaska
-- [ ] Sprites y animaciones
-- [ ] IA: buffer de 16 frames, correcciones de distancia y paredes
-- [ ] Ataque con salto/giro; ladrido con cooldown
-- [ ] Reaparición con bolsa-paracaídas; nunca muere
-- [ ] Modo 2 jugadores con vuelta a la IA por inactividad
-- [ ] Dibujado detrás de Arenita; tests de la IA de seguimiento
-- [ ] **Evento "pelota"** (GDD §4.1): pelota rebotando que entra por un costado, Alaska la persigue, juega ~5 s, sorpresa y vuelta al seguimiento
-- [ ] Constantes de la pelota centralizadas y ajustables (duración, sorpresa, velocidad, rebote, máximo por acto, separación mínima, flag de bonus)
-- [ ] Bonus opcional: la pelota elimina enemigos al rebotar (detrás de un flag; se conecta con los enemigos en la Fase 6)
-- [ ] Trigger de pelota colocable por código en el nivel sandbox (en la Fase 7 pasa a leerse desde Tiled)
+- [x] Sprites y animaciones
+- [x] IA: buffer de 16 frames, correcciones de distancia y paredes
+- [x] Ataque con salto/giro (`canAttack`; el daño se conecta en la Fase 6); ladrido con cooldown
+- [x] Reaparición con bolsa-paracaídas; nunca muere
+- [x] Modo 2 jugadores con vuelta a la IA por inactividad
+- [x] Dibujado detrás de Arenita; tests de la IA de seguimiento
+- [x] **Evento "pelota"** (GDD §4.1): pelota rebotando que entra por un costado, Alaska la persigue, juega ~5 s, sorpresa y vuelta al seguimiento
+- [x] Constantes de la pelota centralizadas y ajustables (duración, sorpresa, velocidad, rebote, máximo por acto, separación mínima, flag de bonus)
+- [x] Bonus opcional: la pelota elimina enemigos al rebotar (detrás de un flag; se conecta con los enemigos en la Fase 6)
+- [x] Trigger de pelota colocable por código en el nivel sandbox (en la Fase 7 pasa a leerse desde Tiled)
 
 **Criterios — evento pelota**
 - Al cruzar un trigger, la pelota entra rebotando desde el costado opuesto al avance; Alaska deja de seguir a Arenita y va hacia ella.

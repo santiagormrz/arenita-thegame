@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
+import { alaskaSheet } from '../art/sprites/alaska';
 import { arenitaSheet } from '../art/sprites/arenita';
+import { propsSheet } from '../art/sprites/props';
 import type { AnimationDef, SheetSpec } from '../art/spritesheet';
 import { GAME_HEIGHT, GAME_WIDTH, MAX_STEPS_PER_FRAME, SIM_HZ } from '../config';
 import { FixedStepLoop } from '../core/FixedStepLoop';
@@ -7,6 +9,13 @@ import { services } from '../core/services';
 import { frameDuration } from '../entities/player/animator';
 import { pixelText } from '../ui/text';
 import { SceneKey } from './keys';
+
+/** Hojas que muestra el visor, en orden (↑/↓ cambia). */
+const SHEETS: readonly { title: string; make: () => SheetSpec }[] = [
+  { title: 'Arenita', make: arenitaSheet },
+  { title: 'Alaska', make: alaskaSheet },
+  { title: 'Objetos', make: propsSheet },
+];
 
 const VIEWER = {
   columns: 6,
@@ -30,22 +39,32 @@ interface Cell {
   hold: number;
 }
 
-/** Visor de sprites (F3): todas las animaciones de Arenita en bucle. ←/→ espeja. */
+/** Visor de sprites (F3): todas las animaciones de una hoja en bucle. ←/→ espeja, ↑/↓ cambia de hoja. */
 export class SpriteViewerScene extends Phaser.Scene {
   private cells: Cell[] = [];
   private loop!: FixedStepLoop;
   private flip = false;
+  private sheetIndex = 0;
 
   constructor() {
     super(SceneKey.SpriteViewer);
   }
 
   create(): void {
-    const sheet: SheetSpec = arenitaSheet();
+    this.loop = new FixedStepLoop(SIM_HZ, MAX_STEPS_PER_FRAME, () => this.step());
+    this.build();
+  }
+
+  /** Arma la grilla de la hoja actual. */
+  private build(): void {
+    this.children.removeAll(true);
+    const entry = SHEETS[this.sheetIndex] ?? SHEETS[0];
+    if (!entry) return;
+    const sheet: SheetSpec = entry.make();
     this.cells = [];
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, VIEWER.background).setOrigin(0, 0);
-    pixelText(this, 4, 4, 'Visor de sprites · Arenita', VIEWER.label);
-    pixelText(this, 4, 12, 'F3 volver  ←/→ espejar', 0x8899bb);
+    pixelText(this, 4, 4, `Visor de sprites · ${entry.title}`, VIEWER.label);
+    pixelText(this, 4, 12, 'F3 volver  ←/→ espejar  ↑/↓ hoja', 0x8899bb);
 
     const names = Object.keys(sheet.animations);
     const rows = Math.ceil(names.length / VIEWER.columns);
@@ -63,8 +82,6 @@ export class SpriteViewerScene extends Phaser.Scene {
       pixelText(this, x + cw / 2, y + ch - 10, name, 0xc8d0e8).setOrigin(0.5, 0);
       this.cells.push({ name, def, image, index: 0, timer: 0, hold: 0 });
     });
-
-    this.loop = new FixedStepLoop(SIM_HZ, MAX_STEPS_PER_FRAME, () => this.step());
   }
 
   override update(_time: number, delta: number): void {
@@ -81,6 +98,12 @@ export class SpriteViewerScene extends Phaser.Scene {
     const p1 = input.player(0);
     if (p1.pressed('left')) this.flip = true;
     if (p1.pressed('right')) this.flip = false;
+    if (p1.pressed('up') || p1.pressed('down')) {
+      const n = SHEETS.length;
+      this.sheetIndex = (this.sheetIndex + (p1.pressed('up') ? n - 1 : 1)) % n;
+      this.build();
+      return;
+    }
 
     for (const c of this.cells) {
       if (c.hold > 0) {

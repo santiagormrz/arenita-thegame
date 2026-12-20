@@ -22,6 +22,8 @@ export const SANDBOX = {
   tunnel: { x0: 2300, x1: 2600, ceilingBottom: 936 },
   pit: { x0: 2650, x1: 2780 },
   halfPipe: { x0: 2900, x1: 3500, radius: 160, bottom: 1160 },
+  /** Tramos tranquilos donde aparece la pelota de Alaska. */
+  ballTriggers: [450, 3700],
 } as const;
 
 const TAN_22 = Math.tan((22.5 * Math.PI) / 180);
@@ -74,5 +76,6 @@ export function buildSandboxLevel(): Level {
     ],
     bounds: { left: 0, top: 0, right: s.width, bottom: s.height },
     deathY: s.height + 64,
+    ballTriggers: [...s.ballTriggers],
   };
 }

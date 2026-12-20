@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { OVERRIDES_DIR, OVERRIDES_MANIFEST, overrideTextureKey, parseOverrides } from '../art/overrides';
 import { registerPixelFont } from '../art/registerFont';
 import { registerSheet } from '../art/registerSheet';
+import { alaskaSheet } from '../art/sprites/alaska';
 import { arenitaSheet } from '../art/sprites/arenita';
+import { propsSheet } from '../art/sprites/props';
 import { SceneKey } from './keys';
 
 const MANIFEST_KEY = 'sprite-overrides';
@@ -28,6 +30,8 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     registerPixelFont(this);
     registerSheet(this, arenitaSheet());
+    registerSheet(this, alaskaSheet());
+    registerSheet(this, propsSheet());
     this.scene.launch(SceneKey.Debug);
     this.scene.start(SceneKey.Sandbox);
   }
