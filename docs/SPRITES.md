@@ -4,8 +4,8 @@ Todo el arte del juego se genera por código; cualquier hoja se puede reemplazar
 
 ## Cómo está hecho
 - `src/art/pixel/Raster.ts`: raster de paleta indexada con primitivas (elipse, segmento grueso, polígono, Bézier) y `compose`, que pinta partes con contorno propio y un contorno de silueta.
-- `src/art/sprites/cat.ts`: el "títere" de gata (paleta, cabeza, cuerpo, patas, bolita) parametrizado por una pose.
-- `src/art/sprites/arenita.ts`: las poses de Arenita (47 cuadros) y la tabla de animaciones.
+- `src/art/sprites/cat.ts`: el "títere" de gata (paleta, manchas calicó, cabeza, cuerpo, patas, cola, bolita) parametrizado por una pose. Sigue la hoja de referencia del personaje.
+- `src/art/sprites/arenita.ts`: las poses de Arenita (54 cuadros) y la tabla de animaciones.
 - `src/art/spritesheet.ts`: `SheetSpec`, `packSheet` (grilla de 8 columnas → RGBA) y `validateSheet`.
 - `src/art/registerSheet.ts`: sube la hoja a Phaser con un cuadro con nombre por pose.
 

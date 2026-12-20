@@ -1,11 +1,12 @@
 import type { AnimationDef } from '../../art/spritesheet';
-import { normalizeAngle } from '../../physics/angles';
+import { angleDelta, normalizeAngle } from '../../physics/angles';
 import { ANIM } from './animConstants';
 
 /** Lo que el animador necesita saber del cuerpo físico (subconjunto de `PlayerBody`). */
 export interface AnimSource {
   gsp: number;
   xsp: number;
+  ysp: number;
   grounded: boolean;
   rolling: boolean;
   jumping: boolean;
@@ -26,19 +27,24 @@ export interface AnimView {
   frame: string;
   /** El sprite está dibujado mirando a la derecha. */
   flipX: boolean;
-  /** Rotación en grados antihorarios, ya cuantizada. */
+  /** Rotación en grados antihorarios (sigue la superficie, suavizada). */
   rotation: number;
 }
 
 /** Animaciones que la física no decide (daño, muerte, festejo): las fija el juego. */
 export type AnimOverride = 'hurt' | 'death' | 'celebrate';
 
-/** Ángulo visual cuantizado al paso clásico; cerca del piso queda en 0. */
-export function snapRotation(angle: number, step: number = ANIM.rotationStep): number {
+/** Ángulo visual objetivo: el de la superficie, salvo casi en el piso, donde queda derecho. */
+export function targetRotation(angle: number): number {
   const a = normalizeAngle(angle);
-  const fromFloor = Math.min(a, 360 - a);
-  if (fromFloor < ANIM.rotationDeadZone) return 0;
-  return normalizeAngle(Math.round(a / step) * step);
+  return Math.min(a, 360 - a) < ANIM.rotationDeadZone ? 0 : a;
+}
+
+/** Un paso de suavizado hacia `target` por el camino más corto. */
+export function smoothRotation(current: number, target: number): number {
+  const d = angleDelta(current, target);
+  if (Math.abs(d) < 0.5) return target;
+  return normalizeAngle(current + d * ANIM.rotationSmoothing);
 }
 
 /** Duración del cuadro `index` de `def` a la velocidad `speed`. */
@@ -50,13 +56,32 @@ export function frameDuration(def: AnimationDef, index: number, speed: number): 
   return Math.max(t.min, Math.floor(t.base - Math.abs(speed)));
 }
 
-const ROTATING = new Set(['walk', 'run', 'sprint']);
+/** Animaciones que no rotan con la superficie (la bolita gira por su cuenta). */
+const UPRIGHT = new Set(['ball']);
+
+function jumpPhase(ysp: number): string {
+  if (ysp < -ANIM.jumpApexSpeed) return 'jumpUp';
+  if (ysp > ANIM.jumpApexSpeed) return 'jumpFall';
+  return 'jumpApex';
+}
+
+function moveAnimation(speed: number): string {
+  if (speed < ANIM.walkMaxSpeed) return 'walk';
+  if (speed < ANIM.runMaxSpeed) return 'run';
+  return 'sprint';
+}
 
 /** Elige animación según el estado físico (lógica pura, sin reloj). */
 export function selectAnimation(p: AnimSource, idleFrames: number): string {
   if (p.spindashing) return 'spindash';
-  if (p.rolling || (!p.grounded && p.jumping)) return 'ball';
-  if (!p.grounded) return Math.abs(p.xsp) >= ANIM.runMaxSpeed ? 'sprint' : 'run';
+  if (!p.grounded) {
+    // Salta como una gata, no hecha bolita; solo rueda en el aire si venía rodando.
+    if (p.jumping) return jumpPhase(p.ysp);
+    if (p.rolling) return 'ball';
+    if (p.ysp > ANIM.jumpApexSpeed) return 'jumpFall';
+    return moveAnimation(Math.hypot(p.xsp, p.ysp));
+  }
+  if (p.rolling) return 'ball';
   if (p.skidding) return 'skid';
   if (p.pushing) return 'push';
   if (p.balancing) return 'balance';
@@ -69,9 +94,7 @@ export function selectAnimation(p: AnimSource, idleFrames: number): string {
     if (idleFrames >= ANIM.lieAfter) return 'lie';
     return 'idle';
   }
-  if (speed < ANIM.walkMaxSpeed) return 'walk';
-  if (speed < ANIM.runMaxSpeed) return 'run';
-  return 'sprint';
+  return moveAnimation(speed);
 }
 
 /** Máquina de estados de animación de Arenita, conectada a la física. */
@@ -80,6 +103,7 @@ export class PlayerAnimator {
   private index = 0;
   private timer = 0;
   private idleFrames = 0;
+  private angle = 0;
   override: AnimOverride | null = null;
 
   constructor(private readonly animations: Readonly<Record<string, AnimationDef>>) {}
@@ -93,6 +117,7 @@ export class PlayerAnimator {
     const idle = p.grounded && p.gsp === 0 && !p.rolling && !p.spindashing && !p.crouching && !p.lookingUp
       && !p.balancing && !p.pushing && !p.skidding;
     this.idleFrames = idle ? this.idleFrames + 1 : 0;
+    this.angle = smoothRotation(this.angle, targetRotation(p.visualAngle));
 
     const name = this.override ?? selectAnimation(p, this.idleFrames);
     const def = this.animations[name];
@@ -112,7 +137,7 @@ export class PlayerAnimator {
       animation: name,
       frame,
       flipX: facing < 0,
-      rotation: ROTATING.has(name) && p.grounded ? snapRotation(p.visualAngle) : 0,
+      rotation: UPRIGHT.has(name) ? 0 : this.angle,
     };
   }
 

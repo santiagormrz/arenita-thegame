@@ -83,14 +83,17 @@ El sandbox se construye rasterizando formas (perfil de suelo, rectángulos, anil
 ## 2026-12-19 · Arenita es cuadrúpeda: hitbox de pie más baja
 Arenita anda en cuatro patas, así que la hitbox de pie mide 29 px de alto (`standHeightRadius` 14, igual que la bolita) y no 39 como un personaje bípedo. Al hacerse bolita no cambia la altura del centro. El ancho sigue en 9.
 
-## 2026-12-19 · Sprites "títere" por código
-En lugar de matrices de caracteres escritas a mano, cada pose se arma con primitivas (elipses, segmentos gruesos, polígonos, Bézier) sobre un raster de paleta indexada, por partes con contorno propio más un contorno de silueta. Así las 47 poses salen consistentes y se ajustan cambiando parámetros (cadera, pie, cabeza, orejas, ojos). Cuadros de 48×40 con origen en (24, 22), que coincide con el centro físico; las patas de pie apoyan justo sobre el piso físico (hay un test).
+## 2026-12-19 · Sprites "títere" por código, fieles a la referencia
+Cada pose se arma con primitivas (elipses, segmentos gruesos, polígonos, Bézier) sobre un raster de paleta indexada, por partes con contorno propio más un contorno de silueta. El aspecto sigue la hoja de referencia de Arenita que dio el usuario: proporciones de gata real, pelaje calicó moteado (ruido de valor determinista en coordenadas locales del cuerpo, así cada mancha acompaña al cuerpo en todas las poses), babero y medias blancas, cola anillada. El usuario pidió pixel art, no ilustración: las referencias son guía, no se usan como sprites. Cuadros de 48×40 con origen en (24, 22), que coincide con el centro físico; las patas de pie apoyan justo sobre el piso físico (hay un test).
 
-## 2026-12-19 · Rotación del sprite de a 45°
-Como en los 16 bits, el sprite no rota suave: se cuantiza a pasos de 45° y no rota a menos de 23° del piso (`ANIM.rotationStep`, `ANIM.rotationDeadZone`). Solo rotan caminar, trotar y correr; la bolita es simétrica.
+## 2026-12-20 · Rotación suave del sprite
+El sprite rota siguiendo el ángulo de la superficie, con un suavizado (`ANIM.rotationSmoothing`) que absorbe el ruido del ángulo medido en rampas escalonadas; a menos de 3° del piso queda derecho. En el aire sigue el ángulo visual de la física, que vuelve a 0 de a poco: al salir despedida de una pared o de un loop no se endereza de golpe. Antes se cuantizaba a 45° (estilo clásico), pero el usuario prefirió que siga la forma. La bolita no rota con la superficie (gira por su cuenta).
+
+## 2026-12-20 · Salto de gata, no bolita
+Al saltar Arenita no se hace bolita: impulso (manos recogidas), punto alto (estirada) y caída (manos adelante), según la velocidad vertical. En la física el salto sigue siendo el mismo estado (y en la Fase 6 seguirá dañando enemigos como el salto clásico). Rodar y el spin dash siguen siendo hecha bolita; caer de un borde rodando también.
 
 ## 2026-12-19 · Animaciones según la física
-Orden de prioridad: spin dash, bolita (rodando o en el aire tras saltar), derrape, empujar, borde, agachada, mirar arriba, quieta; si no, por |gsp|: caminar (< 4), trotar (< 9), carrera máxima. En el aire sin haber saltado (cayendo de un borde) sigue la animación de carrera. Al balancearse mira hacia el borde (`edgeSide`). Aburrimiento: a los 4 s se echa, a los 7 s bosteza, a los 10 s se duerme. Herida, muerte y festejo los fija el juego (`override`), se usan desde la Fase 5.
+Orden de prioridad: spin dash; en el aire salto (impulso, punto alto, caída) o bolita si venía rodando; en el suelo bolita (rodando), derrape, empujar, borde, agachada, mirar arriba, quieta; si no, por |gsp|: caminar (< 4), trotar (< 9), carrera máxima. En el aire sin haber saltado (cayendo de un borde) sigue la animación de carrera. Al balancearse mira hacia el borde (`edgeSide`). Aburrimiento: a los 4 s se echa, a los 7 s bosteza, a los 10 s se duerme. Herida, muerte y festejo los fija el juego (`override`), se usan desde la Fase 5.
 
 ## 2026-12-19 · Reemplazo por PNG
 `public/sprites/overrides.json` mapea clave de hoja → PNG (`{ "arenita": "arenita.png" }`). Si el PNG mide lo mismo que la hoja generada, se usa en su lugar, con los mismos nombres de cuadro y animaciones; si no, se avisa por consola y se usa el generado. La plantilla se obtiene con `npm run sprites:export`.
