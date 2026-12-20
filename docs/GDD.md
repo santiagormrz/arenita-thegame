@@ -110,7 +110,7 @@ Física **propia** al estilo de los clásicos de 16 bits (referencia: *Sonic Phy
 - **Nunca muere**. Si recibe daño, rebota y sigue. Si cae a un pozo, queda muy lejos o se traba: desaparece y **vuelve a entrar** desde el borde de pantalla, bajando desde arriba colgada de una bolsa de supermercado como paracaídas.
 - **No agarra croquetas ni rompe monitores**: se porta bien. Los objetos son todos para Arenita.
 - **Ladrido**: si Arenita se queda quieta un rato o hay un enemigo débil cerca, ladra y aturde enemigos débiles en un radio chico. Cooldown largo.
-- **Modo 2 jugadores**: el jugador 2 toma a Alaska (gamepad 2 o sector del teclado). Sin input unos segundos → vuelve la IA.
+- **Modo 2 jugadores**: el jugador 2 toma a Alaska (gamepad 2 o teclado numérico: 4/6/8/5 y 0 para saltar). Sin input 5 segundos → vuelve la IA.
 - Se dibuja **detrás** de Arenita.
 
 ### 4.1 Evento "pelota"

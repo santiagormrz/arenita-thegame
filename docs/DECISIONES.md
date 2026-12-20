@@ -103,3 +103,23 @@ La animación de comer del tazón (checkpoint) se dibuja junto con el objeto en 
 
 ## 2026-12-19 · Scripts de Node
 Los scripts de `scripts/` (exportar sprites) tienen su propio `tsconfig` con tipos de Node; el código del juego no los ve.
+
+## 2026-12-20 · Alaska usa la misma física y animador que Arenita
+Alaska es otro `PlayerBody` con la misma hitbox y `stepPlayer`, y el mismo `PlayerAnimator` con su propia hoja (`alaska`, con todas las animaciones de Arenita más ladrido, sorpresa y paracaídas). Así hereda loops, rampas y capas sin código aparte. Sus estados propios (bolsa, sorpresa, ladrido) entran como `override` del animador (`companionOverride`).
+
+## 2026-12-20 · Reglas de seguimiento de Alaska
+- Repite las entradas de Arenita con 16 frames de retraso; si la posición retrasada queda a más de 26 px en x, camina hacia ella (con 16 px se encimaba con Arenita y casi no se la veía).
+- Salta si está empujando una pared lejos de Arenita, o si Arenita está más de 32 px arriba (con cooldown).
+- Alcance: a más de 96 px, en piso plano y yendo hacia Arenita, acelera hasta 9 px/frame.
+- Reaparece con la bolsa si cae debajo del nivel, si pasa 2 s fuera de cámara, o si en modo IA lleva 3 s sin moverse estando a más de 64 px de Arenita ("trabada").
+- La bolsa baja desde arriba de la cámara, detrás de Arenita, y la suelta a 40 px por encima de ella **solo con Arenita en el piso**: si Arenita está en el aire (o volando en el modo debug) Alaska espera colgada, así no vuelve a caer en el mismo pozo.
+- Si el jugador 2 la manejaba antes de reaparecer, al soltarse vuelve a ser suya.
+
+## 2026-12-20 · Evento pelota: detalles
+- Los triggers se consumen al cruzarlos aunque estén bloqueados (jefe, persecución, Alaska no disponible, máximo o separación): no quedan "pendientes" para dispararse en un momento raro.
+- Alaska revolea la pelota hacia Arenita (no hacia adelante): si no, la pelota y Alaska se iban de cámara y el evento terminaba casi siempre con la bolsa.
+- La toma del jugador 2 durante el evento lo termina (la pelota queda suelta).
+- En el sandbox hay triggers en x = 450 y x = 3700.
+
+## 2026-12-20 · Paleta de Alaska
+Pelaje negro con reflejos gris azulado (ruido de baja frecuencia): un negro plano no se lee sobre fondos oscuros ni muestra el pelo largo. Formas utilitarias del ruido (`valueNoise`, `rotatedEllipse`) pasaron a `src/art/pixel/shapes.ts` para compartirlas entre gata y perra.

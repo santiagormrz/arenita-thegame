@@ -1,4 +1,5 @@
 import { compose, Raster, type Point } from '../pixel/Raster';
+import { rotatedEllipse, valueNoise } from '../pixel/shapes';
 
 /**
  * "Títere" de gata dibujado por código, fiel a la referencia de Arenita: calicó diluida de
@@ -98,24 +99,6 @@ const SOCK_LENGTH = 3.2;
 // Manchas: ruido de valor determinista en coordenadas locales del cuerpo, así cada
 // mancha acompaña al cuerpo en todas las poses.
 
-function hash(ix: number, iy: number): number {
-  let h = (ix * 374761393 + iy * 668265263) | 0;
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-}
-
-function valueNoise(x: number, y: number): number {
-  const ix = Math.floor(x);
-  const iy = Math.floor(y);
-  const fx = x - ix;
-  const fy = y - iy;
-  const sx = fx * fx * (3 - 2 * fx);
-  const sy = fy * fy * (3 - 2 * fy);
-  const top = hash(ix, iy) + (hash(ix + 1, iy) - hash(ix, iy)) * sx;
-  const bottom = hash(ix, iy + 1) + (hash(ix + 1, iy + 1) - hash(ix, iy + 1)) * sx;
-  return top + (bottom - top) * sy;
-}
-
 /** Color del pelaje calicó en un punto local: manchas grandes durazno y gris oscuro sobre gris. */
 function calico(lx: number, ly: number, seed = 0): number {
   const n = valueNoise(lx / 3.4 + 11 + seed, ly / 2.6 + 5) * 0.75 + valueNoise(lx / 1.6 + 40 + seed, ly / 1.6) * 0.25;
@@ -141,26 +124,6 @@ function bodyColor(pose: CatPose['body']) {
     if (lx > rx * 0.55 && ly > -ry * 0.55) return C.white; // pecho (babero)
     return calico(lx, ly);
   };
-}
-
-function rotatedEllipse(r: Raster, cx: number, cy: number, rx: number, ry: number, rot: number, color: (x: number, y: number) => number): void {
-  const cos = Math.cos(-rot);
-  const sin = Math.sin(-rot);
-  const m = Math.max(rx, ry) + 1;
-  r.fill(
-    cx - m,
-    cy - m,
-    cx + m,
-    cy + m,
-    (x, y) => {
-      const dx = x - cx;
-      const dy = y - cy;
-      const lx = dx * cos - dy * sin;
-      const ly = dx * sin + dy * cos;
-      return (lx / rx) ** 2 + (ly / ry) ** 2 <= 1;
-    },
-    color,
-  );
 }
 
 // ---------------------------------------------------------------------------
