@@ -68,7 +68,7 @@ docs/              GDD, PLAN, DECISIONES
 - Teclas globales: F = pantalla completa, F1 = overlay debug, F2 = modo vuelo, F3 = visor de sprites, R = reiniciar nivel.
 - Física (`src/physics/`): ángulos en grados antihorarios (0 piso, 90 pared der., 180 techo, 270 pared izq.). `stepPlayer(body, input, world)` avanza un paso; el estado vive en `PlayerBody` (datos puros). Los sensores (`castSensor`) devuelven distancia (0 = apoyado, negativa = adentro) y ángulo local. Mapas de colisión: `TileCollisionMap` (capas A/B + plataformas atravesables); para pruebas se generan con `LevelBuilder`.
 - Arte: sprites por código en `src/art/sprites/` (raster de paleta + `compose`), hoja = `SheetSpec` (cuadros + animaciones). `registerSheet` la sube a Phaser con cuadros con nombre (o usa el PNG de `public/sprites/overrides.json`). Ver `docs/SPRITES.md`. `npm run sprites:export [-- --scale 6]` escribe PNG/JSON en `sprites-export/`.
-- Animación: `PlayerAnimator` (puro, `src/entities/player/animator.ts`) traduce el `PlayerBody` a animación/cuadro/flip/rotación cada paso. Constantes en `animConstants.ts`. F3 = visor de sprites.
+- Animación: `PlayerAnimator` (puro, `src/entities/player/animator.ts`) traduce el `PlayerBody` a animación/cuadro/flip/rotación (suave, sigue la superficie) cada paso; el salto es de gata, la bolita es solo para rodar/spin dash. Constantes en `animConstants.ts`. F3 = visor de sprites.
 - Cámara: `ClassicCamera` (pura); la escena copia `x`/`y` redondeados al scroll de Phaser.
 - Para probar recorridos de física, escribir tests sobre `buildSandboxLevel()` (ver `tests/levels/sandbox.test.ts`).
 - GitHub Pages: el `base` de Vite es `/arenita-thegame/` en build. Pages debe estar configurado con *Source: GitHub Actions*.

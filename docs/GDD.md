@@ -22,13 +22,13 @@ Arenita (una gata) y Alaska (una perra) se alejaron de casa y terminaron en la o
 ## 2. Personajes
 
 ### Arenita — protagonista (jugable)
-- Gata **calicó/tricolor diluida**: manchas gris azulado, crema/anaranjado suave y blanco.
-- Cara partida: un lado crema-anaranjado, el otro gris; franja crema entre los ojos hasta la nariz.
-- Hocico, mentón y pecho blancos. Cuatro patas blancas ("medias").
-- Ojos grandes verde amarillento. Nariz rosa durazno.
-- Cuerpo redondito, panza blanca con manchas, cola gris oscura.
+- Gata **calicó/tricolor diluida** de proporciones reales (no chibi): pelaje moteado con manchas grandes gris cálido, gris oscuro y durazno apagado.
+- Cabeza gris con una franja durazno entre los ojos y una mancha durazno en la mejilla; orejas grandes grises con interior rosa.
+- Hocico, mentón y un babero grande blancos que bajan al pecho. Cuatro patas con "medias" blancas (arriba durazno o gris).
+- Ojos verdes almendrados. Nariz rosa.
+- Cuerpo robusto, panza blanca, cola mediana anillada (gris y durazno) con la punta gris oscura; de pie la cola cuelga y se curva.
 - Personalidad: fiaca cuando está quieta (idle: se echa, bosteza, panza arriba), explosiva cuando corre. **Le encanta comer** (ver §5.1, el tazón).
-- Animaciones: idle (+ variantes de aburrimiento), caminar, correr, carrera a velocidad máxima (pose distinta), salto/bolita, rodar, spin dash (agazapada moviendo la cola), derrape, mirar arriba/abajo, empujar, balanceo en el borde, herida, muerte, festejo, **comer del tazón** (agachada, con la cola moviéndose).
+- Animaciones: idle (+ variantes de aburrimiento), caminar, correr, carrera a velocidad máxima (pose distinta), salto de gata (impulso con las manos recogidas, vuelo estirada, caída con las manos adelante; **no** se hace bolita al saltar), rodar hecha bolita, spin dash (agazapada moviendo la cola), derrape, mirar arriba/abajo, empujar, balanceo en el borde, herida, muerte, festejo, **comer del tazón** (agachada, con la cola moviéndose).
 
 ### Alaska — compañera (IA)
 - Perra negra de pelo largo y esponjoso, mediana, tipo pastor (ovejero belga / mestiza).
@@ -51,7 +51,8 @@ Arenita (una gata) y Alaska (una perra) se alejaron de casa y terminaron en la o
   - En el final, la banda se da vuelta y ayuda (ver DECISIONES).
 
 ### Estilo de arte
-- Pixel art 16 bits, paleta limitada por personaje.
+- Pixel art 16 bits, paleta limitada por personaje. Los personajes respetan las hojas de referencia que dio el usuario (aspecto, colores, proporciones), adaptadas a pixel art; no se usan ilustraciones en el juego.
+- Los sprites rotan suave siguiendo la superficie (rampas, loops, paredes).
 - Personajes ~32–48 px de alto. Correr: 8+ cuadros.
 - **Arte generado por código**: sprites dibujados por código ("títeres" de primitivas sobre un raster de paleta indexada, ver `docs/SPRITES.md`), convertidos a texturas/spritesheets. Pipeline de reemplazo: cualquier sprite puede sustituirse por un PNG en `public/sprites/` con el mismo nombre/clave de animación sin tocar la lógica.
 

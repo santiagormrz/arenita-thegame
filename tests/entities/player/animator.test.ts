@@ -5,13 +5,14 @@ import {
   frameDuration,
   PlayerAnimator,
   selectAnimation,
-  snapRotation,
+  smoothRotation,
+  targetRotation,
   type AnimSource,
 } from '../../../src/entities/player/animator';
 
 function src(over: Partial<AnimSource> = {}): AnimSource {
   return {
-    gsp: 0, xsp: 0, grounded: true, rolling: false, jumping: false, spindashing: false,
+    gsp: 0, xsp: 0, ysp: 0, grounded: true, rolling: false, jumping: false, spindashing: false,
     skidding: false, pushing: false, balancing: false, edgeSide: 0, crouching: false,
     lookingUp: false, facing: 1, visualAngle: 0, ...over,
   };
@@ -27,8 +28,8 @@ describe('selectAnimation', () => {
   it('prioriza estados especiales', () => {
     expect(selectAnimation(src({ spindashing: true, rolling: true }), 0)).toBe('spindash');
     expect(selectAnimation(src({ rolling: true, gsp: 5 }), 0)).toBe('ball');
-    expect(selectAnimation(src({ grounded: false, jumping: true }), 0)).toBe('ball');
-    expect(selectAnimation(src({ grounded: false, xsp: 3 }), 0)).toBe('run');
+    expect(selectAnimation(src({ grounded: false, xsp: 3 }), 0)).toBe('walk');
+    expect(selectAnimation(src({ grounded: false, rolling: true }), 0)).toBe('ball');
     expect(selectAnimation(src({ skidding: true, gsp: 3 }), 0)).toBe('skid');
     expect(selectAnimation(src({ pushing: true }), 0)).toBe('push');
     expect(selectAnimation(src({ balancing: true }), 0)).toBe('balance');
@@ -58,14 +59,29 @@ describe('frameDuration', () => {
   });
 });
 
-describe('snapRotation', () => {
-  it('cuantiza a 45° con zona muerta cerca del piso', () => {
-    expect(snapRotation(10)).toBe(0);
-    expect(snapRotation(350)).toBe(0);
-    expect(snapRotation(30)).toBe(45);
-    expect(snapRotation(80)).toBe(90);
-    expect(snapRotation(170)).toBe(180);
-    expect(snapRotation(300)).toBe(315);
+describe('salto de gata', () => {
+  it('impulso, punto alto y caída según la velocidad vertical, aunque la física la marque rodando', () => {
+    const air = { grounded: false, jumping: true, rolling: true };
+    expect(selectAnimation(src({ ...air, ysp: -6 }), 0)).toBe('jumpUp');
+    expect(selectAnimation(src({ ...air, ysp: 0.5 }), 0)).toBe('jumpApex');
+    expect(selectAnimation(src({ ...air, ysp: 4 }), 0)).toBe('jumpFall');
+  });
+  it('cayendo de un borde usa la caída', () => {
+    expect(selectAnimation(src({ grounded: false, ysp: 3 }), 0)).toBe('jumpFall');
+  });
+});
+
+describe('rotación', () => {
+  it('sigue la superficie y queda derecha casi en el piso', () => {
+    expect(targetRotation(2)).toBe(0);
+    expect(targetRotation(358)).toBe(0);
+    expect(targetRotation(22.5)).toBe(22.5);
+    expect(targetRotation(90)).toBe(90);
+  });
+  it('se suaviza por el camino más corto', () => {
+    expect(smoothRotation(0, 90)).toBe(45);
+    expect(smoothRotation(350, 10)).toBe(0);
+    expect(smoothRotation(10, 10.2)).toBe(10.2);
   });
 });
 
@@ -104,10 +120,18 @@ describe('PlayerAnimator', () => {
     expect(a.step(src({ facing: -1 })).flipX).toBe(true);
     expect(a.step(src({ facing: -1, balancing: true, edgeSide: 1 })).flipX).toBe(false);
   });
-  it('rota solo al caminar o correr', () => {
+  it('rota con la superficie (suave) salvo hecha bolita', () => {
     const a = new PlayerAnimator(ARENITA_ANIMATIONS);
-    expect(a.step(src({ gsp: 6, visualAngle: 88 })).rotation).toBe(90);
+    let v = a.step(src({ gsp: 6, visualAngle: 88 }));
+    for (let i = 0; i < 20; i++) v = a.step(src({ gsp: 6, visualAngle: 88 }));
+    expect(v.rotation).toBeCloseTo(88);
     expect(a.step(src({ gsp: 6, rolling: true, visualAngle: 88 })).rotation).toBe(0);
+  });
+  it('en el aire se endereza de a poco siguiendo el ángulo visual', () => {
+    const a = new PlayerAnimator(ARENITA_ANIMATIONS);
+    for (let i = 0; i < 20; i++) a.step(src({ gsp: 8, visualAngle: 90 }));
+    const v = a.step(src({ grounded: false, ysp: -8, visualAngle: 80 }));
+    expect(v.rotation).toBeGreaterThan(70);
   });
   it('los overrides pisan la física', () => {
     const a = new PlayerAnimator(ARENITA_ANIMATIONS);

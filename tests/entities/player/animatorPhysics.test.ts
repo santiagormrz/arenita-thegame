@@ -48,19 +48,19 @@ describe('animador conectado a la física (sandbox)', () => {
     expect(seen).toContain('ball');
   });
 
-  it('en el loop corriendo rota de a 45°', () => {
+  it('en el loop corriendo rota siguiendo la curva', () => {
     const p = standing(1100);
     const { seen, rotations } = play(p, 400, () => input({ right: true }));
     expect(seen).toContain('sprint');
-    expect([...rotations].every((r) => r % 45 === 0)).toBe(true);
-    expect(rotations).toContain(90);
-    expect(rotations).toContain(180);
+    const near = (deg: number) => [...rotations].some((r) => Math.abs(r - deg) < 6);
+    expect(near(45) && near(90) && near(180) && near(270)).toBe(true);
   });
 
-  it('salta en bola y empuja contra la pared', () => {
+  it('salta como gata (sin bolita) y empuja contra la pared', () => {
     const p = standing(900);
     const { seen } = play(p, 260, (f) => input({ right: true, jumpPressed: f === 250, jumpHeld: f >= 250 }));
     expect(seen).toContain('push');
-    expect(seen).toContain('ball');
+    expect(seen).toContain('jumpUp');
+    expect(seen).not.toContain('ball');
   });
 });
