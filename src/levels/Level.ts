@@ -2,6 +2,7 @@ import type { EnemySpec } from '../entities/enemies/types';
 import type { LayerSwitcher } from '../objects/LayerSwitcher';
 import type { ObjectSpec } from '../objects/specs';
 import type { TileCollisionMap } from '../physics/collision/TileCollisionMap';
+import type { WaterZone } from '../physics/player/water';
 
 /** Datos de un nivel ya cargado, independientes de Phaser. */
 export interface Level {
@@ -19,4 +20,27 @@ export interface Level {
   objects: ObjectSpec[];
   /** Enemigos (en la Fase 7 vienen de Tiled). */
   enemies: EnemySpec[];
+  /** Zonas de agua (la parte de arriba es la superficie). */
+  water: WaterZone[];
+  /** Dónde espera Santi: (x, piso). Al tocarlo termina el acto. */
+  goal?: { x: number; y: number } | null;
+  /** Arte del nivel (solo los niveles de Tiled; el sandbox se dibuja con la colisión). */
+  art?: LevelArt | null;
+}
+
+/** Una capa de tiles de decoración tal como viene de Tiled (GIDs con bits de espejado). */
+export interface DecoLayer {
+  name: string;
+  depth: 'back' | 'front';
+  gids: Uint32Array;
+  cols: number;
+  rows: number;
+}
+
+export interface LevelArt {
+  /** Zona (paleta, fondo y tileset): por ahora solo 'costanera'. */
+  zone: string;
+  layers: DecoLayer[];
+  /** Tileset de decoración (el primero que no es el de colisión). */
+  tileset: { name: string; firstgid: number; columns: number; tilecount: number } | null;
 }

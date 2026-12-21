@@ -16,6 +16,26 @@ export class Raster {
     this.data = new Uint8Array(width * height);
   }
 
+  /** Píxeles reales por unidad de dibujo (1 en un Raster común). */
+  get scale(): number {
+    return 1;
+  }
+
+  /** Un lienzo vacío del mismo tipo y tamaño. */
+  blank(): Raster {
+    return new Raster(this.width, this.height);
+  }
+
+  /** Pinta una unidad de dibujo (en un lienzo escalado, un bloque de scale×scale). */
+  dot(x: number, y: number, color: number): void {
+    this.set(x, y, color);
+  }
+
+  /** Color en una unidad de dibujo. */
+  peek(x: number, y: number): number {
+    return this.get(x, y);
+  }
+
   get(x: number, y: number): number {
     if (x < 0 || y < 0 || x >= this.width || y >= this.height) return 0;
     return this.data[y * this.width + x] ?? 0;
@@ -154,7 +174,8 @@ export function bezierPoint(p: readonly [Point, Point, Point, Point], t: number)
  * contornea toda la silueta.
  */
 export function compose(width: number, height: number, parts: readonly { layer: Raster; outline: boolean }[], outlineColor: number): Raster {
-  const out = new Raster(width, height);
+  // Con capas escaladas, la salida es del mismo tipo (y el contorno queda de 1 píxel real).
+  const out = parts[0]?.layer.blank() ?? new Raster(width, height);
   for (const { layer, outline } of parts) {
     if (outline) {
       const ring = layer.ring();

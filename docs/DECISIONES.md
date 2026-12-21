@@ -165,3 +165,23 @@ Colgada de la bolsa, Alaska se desplaza lo que se movió Arenita además de su d
 - **Pescado robot**: escondido abajo (no choca) y cada ~2 s salta derecho a 10 px/frame.
 - **Paloma**: posada; si Arenita pasa por abajo a menos de 112 px, se esponja 0,6 s (aviso), se tira en picada a donde estaba Arenita y se va volando para siempre.
 - Sonido provisorio "pop" al reventar un enemigo.
+
+## 2026-12-21 · Agua sin ahogo: antiparras y snorkel (Fase 7)
+A pedido: bajo el agua **no hay medidor de aire ni ahogo** (era desesperante). Para que tenga sentido, Arenita y Alaska se ponen antiparras y snorkel al sumergirse (accesorio dibujado sobre la cabeza de cada cuadro). La física subacuática es la del clásico: velocidad máxima 3, aceleración y fricción a la mitad, gravedad 0,0625, salto 3,5; al entrar al agua la velocidad se reduce (x a la mitad, y a un cuarto) y al salir subiendo se duplica (con tope). Las burbujas son decorativas.
+
+## 2026-12-21 · Render a 2× (Fase 7)
+A pedido, para llegar al nivel de detalle de la referencia de personajes: el canvas es de 848×480 y la cámara dibuja con zoom 2 desde la esquina. **El mundo y la física no cambian** (se siguen viendo 424×240 px del mundo; el escenario se ve igual). Arenita, Alaska y Santi se dibujan con el doble de píxeles (`ScaledRaster`: mismas poses, formas más suaves y contorno de 1 píxel real) y se muestran a escala 0,5. La escala de la ventana sigue siendo entera en píxeles del mundo (en 1280×720 el canvas queda a 1,5×: el escenario sigue nítido; los detalles de los personajes pueden quedar apenas desparejos). Phaser recorta mal los tiles con cámara de origen (0, 0) y zoom; se compensa con margen de recorte (`fixTileCulling`).
+
+## 2026-12-21 · Niveles en Tiled generados por código (Fase 7)
+Los actos se diseñan en TypeScript (`scripts/levels/costanera1.ts`, `costanera2.ts`, con piezas en `kit.ts`) y `npm run levels:build` los escribe como `.tmj` de Tiled en `public/levels/`, con un tileset de colisión propio de cada mapa (cada tile lleva su máscara de altura en la propiedad `mask`) y el tileset de decoración de la zona. Se pueden abrir y retocar en Tiled; regenerarlos pisa esos cambios. El formato está en `docs/NIVELES.md`. Un test hace correr un bot simple de principio a fin de cada acto.
+
+## 2026-12-21 · Arte de la Costanera (Fase 7)
+El suelo se dibuja a partir del mapa de colisión: borde de vereda clara siguiendo la superficie, ladrillo abajo y madera en las plataformas atravesables. La decoración (barandas, faroles, bancos, lapachos, lanchas, muelle) son tiles de Tiled en las capas `fondo` y `frente`. Fondo con parallax al atardecer (cielo con tramado, sol, nubes, islas, río y barranca). El agua es un fondo azul opaco detrás del suelo más un velo translúcido delante de los personajes, con la superficie ondulando.
+
+## 2026-12-21 · Llegada a Santi (Fase 7)
+- A 160 px de Santi se corta el control y el reloj se detiene. Arenita camina sola hasta 40 px de él (Alaska, 30 px detrás); Santi se agacha, dice "¡Ahí están mis chicas!" y apoya el tazón; Arenita come 2 s, Alaska se sienta moviendo la cola, Santi las acaricia y aparece la tabla.
+- Tabla: bonus por tiempo (≤30 s 50000, ≤45 s 10000, ≤60 s 5000, ≤90 s 4000, ≤2 min 3000, ≤3 min 2000, ≤4 min 1000, ≤5 min 500) y 100 por croqueta; se cuentan de a 100 por frame.
+- Saltar después del primer segundo salta a la tabla, completa la cuenta y pasa al acto siguiente (si no, pasa sola a los 5 s). Puntaje y vidas siguen al acto siguiente; las croquetas vuelven a 0.
+- Límite de 10 minutos por acto: al llegar, muere (y el reloj vuelve a 0). En el último minuto el reloj titila.
+- Hasta la Fase 8 (jefe), al terminar el acto 2 se vuelve al acto 1.
+- Atajos de prueba (hasta el menú de la Fase 9): 1 y 2 = actos, 0 = sandbox.

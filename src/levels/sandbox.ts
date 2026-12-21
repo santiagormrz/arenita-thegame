@@ -174,5 +174,6 @@ export function buildSandboxLevel(): Level {
     ballTriggers: [...s.ballTriggers],
     objects: sandboxObjects(),
     enemies: sandboxEnemies(),
+    water: [],
   };
 }

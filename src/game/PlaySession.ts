@@ -15,8 +15,10 @@ import { ObjectWorld, prevState, type ObjectEvent } from '../objects/ObjectWorld
 import { PHYS } from '../physics/constants';
 import { NO_INPUT, PlayerBody, type PhysicsInput } from '../physics/player/PlayerBody';
 import { flyStep, hurtPlayer, killPlayer, stepPlayer, type PhysicsWorld } from '../physics/player/playerPhysics';
+import { updateWater, waterSurfaceAt } from '../physics/player/water';
+import { ARRIVAL, Arrival, type ArrivalEvent } from './arrival';
 import { EatTracker } from './eating';
-import { GAME } from './gameConstants';
+import { GAME, TALLY } from './gameConstants';
 import { PlayerStats } from './PlayerStats';
 
 /** Lo que pasó en un paso de juego (para sonido, efectos y textos). */
@@ -32,13 +34,40 @@ export type GameEvent =
   | { type: 'jump' }
   /** Un enemigo eliminado, por quién y cuántos puntos dio. */
   | { type: 'enemy'; x: number; y: number; points: number; by: 'arenita' | 'alaska' | 'ball' }
-  | { type: 'bark'; stunned: number };
+  | { type: 'bark'; stunned: number }
+  /** Alguien entró o salió del agua: salpicadura en la superficie. */
+  | { type: 'splash'; x: number; y: number }
+  /** Llegó a Santi (se corta el control) y lo que pasa durante la llegada. */
+  | { type: 'goal' }
+  | { type: 'arrival'; what: ArrivalEvent }
+  | { type: 'timeOver' };
 
 export interface SessionInput {
   p1: PhysicsInput;
   p2: PhysicsInput;
   /** Modo vuelo (debug): sin colisiones ni objetos. */
   fly: boolean;
+}
+
+/** Llegada: velocidad máxima al acomodarse, cuánto tira hacia el lugar y cuánto frena (px/frame). */
+const ARRIVAL_WALK = 2.5;
+const ARRIVAL_PULL = 0.06;
+const ARRIVAL_BRAKE = 0.35;
+
+/** Lleva a un personaje caminando hasta `x` y lo deja quieto mirando a la derecha. Devuelve si llegó. */
+function walkTo(p: PlayerBody, x: number): boolean {
+  if (!p.grounded) return false;
+  p.rolling = false;
+  const dx = x - p.x;
+  const target = Math.max(-ARRIVAL_WALK, Math.min(ARRIVAL_WALK, dx * ARRIVAL_PULL));
+  p.gsp += Math.max(-ARRIVAL_BRAKE, Math.min(ARRIVAL_BRAKE, target - p.gsp));
+  if (Math.abs(dx) < 2 && Math.abs(p.gsp) < 0.2) {
+    p.gsp = 0;
+    p.facing = 1;
+    return true;
+  }
+  if (Math.abs(p.gsp) > 0.05) p.facing = p.gsp > 0 ? 1 : -1;
+  return false;
 }
 
 /** Alaska arranca un poco detrás de Arenita. */
@@ -68,9 +97,14 @@ export class PlaySession {
   /** Frames que quedan de "fin del juego" (null = no). */
   gameOverTimer: number | null = null;
   lastCompanionEvents: CompanionEvents = { barked: false, respawned: false, ballEnded: false };
+  /** Tiempo del acto (frames). Se frena al llegar a Santi. */
+  elapsed = 0;
+  /** La llegada a Santi (null mientras se juega). */
+  arrival: Arrival | null = null;
+  private timeOver = false;
 
   constructor(readonly level: Level) {
-    this.objects = new ObjectWorld(level.map, level.objects);
+    this.objects = new ObjectWorld(level.map, level.objects, level.water);
     this.enemies = new EnemyWorld(level.enemies);
     this.world = { map: this.objects.map, switchers: level.switchers };
     this.body = new PlayerBody(level.start.x, level.start.y);
@@ -85,7 +119,7 @@ export class PlaySession {
   }
 
   get eating(): boolean {
-    return this.eat.eating;
+    return this.eat.eating || this.arrival?.phase === 'eat';
   }
 
   step(input: SessionInput): GameEvent[] {
@@ -95,6 +129,8 @@ export class PlaySession {
       if (--this.gameOverTimer <= 0) this.restart(out);
       return out;
     }
+
+    if (this.arrival) return this.stepArrival(this.arrival, input, out);
 
     const p = this.body;
     this.stats.tick();
@@ -111,6 +147,7 @@ export class PlaySession {
       const ev = stepPlayer(p, input.p1, this.world);
       if (ev.spindashReleased) this.cam.lag();
       if (ev.jumped) out.push({ type: 'jump' });
+      this.splash(p, out);
       for (const e of this.objects.interactLeader(p, prev, ev)) this.applyObjectEvent(e, out);
       if (!p.dead && p.y > this.level.deathY) this.kill(out);
     }
@@ -127,7 +164,59 @@ export class PlaySession {
     this.cam.update(p);
     this.stepCompanion(input, prevX, out);
     this.eat.step(p, input.p1, this.objects.bowls);
+    if (!input.fly) this.checkClock(out);
     return out;
+  }
+
+  /** Corre el reloj, mata al pasarse del límite y detecta la llegada a Santi. */
+  private checkClock(out: GameEvent[]): void {
+    const p = this.body;
+    const goal = this.level.goal;
+    if (goal && p.x >= goal.x - ARRIVAL.reach && !p.hurt) {
+      this.arrival = new Arrival(goal.x, goal.y, this.elapsed, this.stats.croquetas);
+      this.stats.invincible = this.stats.shoes = 0;
+      this.eat.reset();
+      out.push({ type: 'goal' });
+      return;
+    }
+    this.elapsed++;
+    if (this.elapsed >= TALLY.timeLimitFrames) {
+      this.timeOver = true;
+      out.push({ type: 'timeOver' });
+      this.kill(out);
+    }
+  }
+
+  /** Durante la llegada: Arenita camina sola hasta su lugar, Alaska la sigue y se cuenta la tabla. */
+  private stepArrival(a: Arrival, input: SessionInput, out: GameEvent[]): GameEvent[] {
+    const p = this.body;
+    const prevX = p.x;
+    this.objects.stepPlatforms([p, this.companion.body]);
+    this.objects.focusLeader(p);
+    const stopped = walkTo(p, a.stopX);
+    stepPlayer(p, NO_INPUT, this.world);
+    this.objects.step();
+    this.enemies.step({ map: this.level.map, target: p }, this.view);
+    this.cam.update(p);
+    // Alaska se acomoda al lado de Arenita (si está cayendo en la bolsa, que termine de bajar).
+    const c = this.companion;
+    if (c.mode === 'respawn') this.stepCompanion({ ...input, p1: NO_INPUT, p2: NO_INPUT }, prevX, out);
+    else {
+      this.objects.focusCompanion(c.body);
+      walkTo(c.body, a.stopX - ARRIVAL.companionGap);
+      stepPlayer(c.body, NO_INPUT, this.world);
+    }
+
+    const r = a.step(stopped || (a.phase !== 'brake' && p.grounded), input.p1.jumpPressed);
+    this.stats.score += r.points;
+    for (const what of r.events) out.push({ type: 'arrival', what });
+    return out;
+  }
+
+  /** Entrar o salir del agua cambia la física y salpica. */
+  private splash(p: PlayerBody, out: GameEvent[]): void {
+    if (updateWater(p, this.level.water) === null) return;
+    out.push({ type: 'splash', x: p.x, y: waterSurfaceAt(this.level.water, p.x) ?? p.y });
   }
 
   /** Daño a Arenita desde x (pinches; en la Fase 6, enemigos). */
@@ -211,6 +300,10 @@ export class PlaySession {
 
   private loseLife(out: GameEvent[]): void {
     this.deathTimer = null;
+    if (this.timeOver) {
+      this.timeOver = false;
+      this.elapsed = 0;
+    }
     this.stats.lives--;
     if (this.stats.lives <= 0) {
       this.gameOverTimer = GAME.gameOverFrames;
@@ -231,8 +324,11 @@ export class PlaySession {
   restart(out: GameEvent[] = []): void {
     this.gameOverTimer = null;
     this.deathTimer = null;
+    this.elapsed = 0;
+    this.arrival = null;
+    this.timeOver = false;
     this.stats = new PlayerStats();
-    this.objects = new ObjectWorld(this.level.map, this.level.objects);
+    this.objects = new ObjectWorld(this.level.map, this.level.objects, this.level.water);
     this.enemies = new EnemyWorld(this.level.enemies);
     this.chain = 0;
     this.world = { map: this.objects.map, switchers: this.level.switchers };
@@ -266,6 +362,7 @@ export class PlaySession {
     this.objects.focusCompanion(a);
     this.lastCompanionEvents = this.companion.step(this.body, input.p1, input.p2, ctx, this.world);
     if (this.companion.mode !== 'respawn') {
+      this.splash(a, out);
       this.objects.interactCompanion(a, prev, { ...noStepEvents, hitWall: a.pushing });
     }
     this.companionVsEnemies(out);

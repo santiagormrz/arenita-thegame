@@ -6,12 +6,26 @@ import { propsSheet } from '../art/sprites/props';
 import { Sfx, type SfxName } from '../audio/sfx';
 import { BACKGROUND_COLOR, GAME_HEIGHT, GAME_WIDTH, MAX_STEPS_PER_FRAME, SIM_HZ } from '../config';
 import { FixedStepLoop } from '../core/FixedStepLoop';
+import { useWorldCamera } from '../core/scaling';
 import { toPhysicsInput } from '../core/input/physicsInput';
 import { services } from '../core/services';
 import type { Ball } from '../entities/companion/Ball';
 import { companionOverride } from '../entities/companion/companionAnim';
 import { PlaySession, type GameEvent } from '../game/PlaySession';
+import type { ArrivalEvent } from '../game/arrival';
+import { FIRST_LEVEL, levelEntry, SANDBOX_LEVEL } from '../levels/catalog';
+import type { Level } from '../levels/Level';
 import { buildSandboxLevel } from '../levels/sandbox';
+import { loadTiledLevel } from '../levels/tiled/loadTiled';
+import { zoneArt } from '../art/tiles/zones';
+import { renderDeco } from '../ui/decoRenderer';
+import { ParallaxBackground } from '../ui/parallax';
+import { renderTerrain } from '../ui/terrainRenderer';
+import { WaterRenderer } from '../ui/waterRenderer';
+import { SantiView } from '../ui/santiView';
+import { TallyPanel } from '../ui/tallyPanel';
+import { TALLY } from '../game/gameConstants';
+import { nextLevel } from '../levels/catalog';
 import { modeFromAngle } from '../physics/angles';
 import { CharacterSprite } from '../ui/characterSprite';
 import { Hud } from '../ui/hud';
@@ -40,6 +54,21 @@ const FX = {
   half: 16,
 } as const;
 
+/** Cuánto se ven el nombre del nivel y la ayuda de teclas (frames). */
+const TITLE_FRAMES = 180;
+const HELP_FRAMES = 600;
+
+/** Fundido a negro al pasar de acto (ms). */
+const LEAVE_FADE_MS = 600;
+
+/** Sonidos de la llegada a Santi. */
+const ARRIVAL_SFX: Readonly<Partial<Record<ArrivalEvent, SfxName>>> = {
+  serve: 'monitor',
+  crunch: 'crunch',
+  tallyTick: 'croqueta',
+  tallyDone: 'lifeUp',
+};
+
 /** Qué sonido provisorio suena para cada evento. */
 const EVENT_SFX: Readonly<Partial<Record<GameEvent['type'], SfxName>>> = {
   croqueta: 'croqueta',
@@ -52,10 +81,23 @@ const EVENT_SFX: Readonly<Partial<Record<GameEvent['type'], SfxName>>> = {
   lifeUp: 'lifeUp',
   shieldLost: 'shieldLost',
   enemy: 'pop',
+  goal: 'lifeUp',
 };
 
-/** Nivel de pruebas: física, Alaska y objetos. */
-export class SandboxScene extends Phaser.Scene {
+/** Datos con los que arranca la escena. */
+export interface GameSceneData {
+  level?: string;
+  /** Puntaje y vidas que vienen del acto anterior. */
+  carry?: { score: number; lives: number };
+}
+
+/** Un nivel jugable: un acto de Tiled o el sandbox de pruebas. */
+export class GameScene extends Phaser.Scene {
+  private levelId = FIRST_LEVEL;
+  private carry: GameSceneData['carry'] = undefined;
+  private santi: SantiView | null = null;
+  private tally!: TallyPanel;
+  private leaving = false;
   private loop!: FixedStepLoop;
   private session!: PlaySession;
   private paused = false;
@@ -73,29 +115,58 @@ export class SandboxScene extends Phaser.Scene {
   private shieldSprite!: Phaser.GameObjects.Image;
   private stars: Phaser.GameObjects.Image[] = [];
   private debugGfx!: Phaser.GameObjects.Graphics;
-  private backdrop!: Phaser.GameObjects.TileSprite;
+  private backdrop: Phaser.GameObjects.TileSprite | null = null;
+  private parallax: ParallaxBackground | null = null;
+  private water: WaterRenderer | null = null;
   private pauseText!: Phaser.GameObjects.BitmapText;
   private flyText!: Phaser.GameObjects.BitmapText;
   private gameOverText!: Phaser.GameObjects.BitmapText;
+  private levelTitle!: Phaser.GameObjects.BitmapText;
+  private helpText!: Phaser.GameObjects.BitmapText;
 
   constructor() {
-    super(SceneKey.Sandbox);
+    super(SceneKey.Game);
+  }
+
+  init(data: GameSceneData): void {
+    this.levelId = levelEntry(data.level ?? FIRST_LEVEL).id;
+    this.carry = data.carry;
+    this.santi = null;
+    this.leaving = false;
+    this.paused = false;
+    this.backdrop = null;
+    this.parallax = null;
+    this.water = null;
+    this.stars = [];
   }
 
   create(): void {
-    const level = buildSandboxLevel();
+    const level = this.loadLevel();
     this.session = new PlaySession(level);
+    if (this.carry) {
+      this.session.stats.score = this.carry.score;
+      this.session.stats.lives = this.carry.lives;
+    }
     this.sfx = new Sfx(this.sound instanceof Phaser.Sound.WebAudioSoundManager ? this.sound.context : null);
 
-    this.cameras.main.setBackgroundColor(BACKGROUND_COLOR);
-    this.backdrop = this.createBackdrop();
-    renderCollisionMap(this, level.map, 'sandbox-tiles');
+    useWorldCamera(this).setBackgroundColor(BACKGROUND_COLOR);
+    if (level.art) {
+      const art = zoneArt(level.art.zone);
+      this.parallax = new ParallaxBackground(this, level.start.y - GAME_HEIGHT * 0.6);
+      renderTerrain(this, level.map, `terrain-${this.levelId}`, art.ground).setDepth(-2);
+      renderDeco(this, level.art, art.tileset());
+      if (level.water.length > 0) this.water = new WaterRenderer(this, level.water);
+    } else {
+      this.backdrop = this.createBackdrop();
+      renderCollisionMap(this, level.map, 'sandbox-tiles');
+    }
 
+    if (level.goal) this.santi = new SantiView(this, level.goal.x, level.goal.y);
     this.objectsView = new ObjectRenderer(this);
     this.enemiesView = new EnemyRenderer(this);
     // Alaska va detrás de Arenita.
-    this.alaska = new CharacterSprite(this, alaskaSheet(), this.session.companion.body);
-    this.arenita = new CharacterSprite(this, arenitaSheet(), this.session.body);
+    this.alaska = new CharacterSprite(this, alaskaSheet(), this.session.companion.body, 'dog');
+    this.arenita = new CharacterSprite(this, arenitaSheet(), this.session.body, 'cat');
     this.alaska.image.setDepth(1);
     this.arenita.image.setDepth(2);
 
@@ -123,8 +194,11 @@ export class SandboxScene extends Phaser.Scene {
     this.debugGfx = this.add.graphics().setDepth(10);
 
     this.hud = new Hud(this);
-    pixelText(this, 4, GAME_HEIGHT - 32, 'Fase 6 · Enemigos', 0xffd39a).setScrollFactor(0).setDepth(20);
-    pixelText(this, 4, GAME_HEIGHT - 22, 'F1 debug  F2 vuelo  F3 sprites  R reiniciar', 0x8899bb).setScrollFactor(0).setDepth(20);
+    this.tally = new TallyPanel(this, level.name);
+    this.levelTitle = pixelText(this, GAME_WIDTH / 2, 40, level.name, 0xffd39a).setOrigin(0.5).setScrollFactor(0).setDepth(20);
+    this.helpText = pixelText(this, 4, GAME_HEIGHT - 22, '1 2 actos  0 sandbox  F1 debug  F2 vuelo  R reiniciar', 0x8899bb)
+      .setScrollFactor(0)
+      .setDepth(20);
     this.pauseText = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, '¡Pausa!').setOrigin(0.5).setScrollFactor(0).setDepth(20);
     this.gameOverText = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, '¡Fin del juego!', 0xff8a7a)
       .setOrigin(0.5)
@@ -134,6 +208,35 @@ export class SandboxScene extends Phaser.Scene {
 
     this.loop = new FixedStepLoop(SIM_HZ, MAX_STEPS_PER_FRAME, () => this.step());
     this.renderState();
+  }
+
+  /** Después de comer, Arenita y Alaska festejan quietas al lado de Santi. */
+  private celebrating(body: { grounded: boolean; gsp: number }): boolean {
+    const a = this.session.arrival;
+    return a !== null && (a.phase === 'pet' || a.phase === 'tally' || a.phase === 'done') && body.grounded && Math.abs(body.gsp) < 0.1;
+  }
+
+  /** Terminó la tabla: al acto siguiente con el puntaje y las vidas (o de vuelta al primero). */
+  private leaveLevel(): void {
+    if (this.leaving) return;
+    this.leaving = true;
+    const { score, lives } = this.session.stats;
+    const data: GameSceneData = { level: nextLevel(this.levelId) ?? FIRST_LEVEL, carry: { score, lives } };
+    this.cameras.main.fadeOut(LEAVE_FADE_MS, 0, 0, 0);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.restart(data));
+  }
+
+  /** El nivel del catálogo: el sandbox se arma por código; los actos vienen del .tmj precargado. */
+  private loadLevel(): Level {
+    if (this.levelId === SANDBOX_LEVEL) return buildSandboxLevel();
+    const data: unknown = this.cache.json.get(this.levelId);
+    if (data === undefined) {
+      console.warn(`No se cargó ${this.levelId}; uso el sandbox.`);
+      return buildSandboxLevel();
+    }
+    const { level, warnings } = loadTiledLevel(data, levelEntry(this.levelId).title);
+    for (const w of warnings) console.warn(`${this.levelId}: ${w}`);
+    return level;
   }
 
   override update(_time: number, delta: number): void {
@@ -159,10 +262,17 @@ export class SandboxScene extends Phaser.Scene {
       const name = EVENT_SFX[e.type];
       if (name) this.sfx.play(name);
       if (e.type === 'croqueta') this.objectsView.sparkle(e.x, e.y);
+      if (e.type === 'arrival') {
+        const name = ARRIVAL_SFX[e.what];
+        if (name) this.sfx.play(name);
+        if (e.what === 'finished') this.leaveLevel();
+      }
     }
 
-    this.arenita.step(s.body, s.eating ? 'eat' : null);
-    this.alaska.step(s.companion.body, companionOverride(s.companion));
+    this.arenita.step(s.body, s.eating ? 'eat' : this.celebrating(s.body) ? 'celebrate' : null);
+    // Alaska se sienta moviendo la cola mientras Arenita come, y después festeja.
+    const alaskaSits = s.arrival?.phase === 'eat' && s.companion.body.grounded && Math.abs(s.companion.body.gsp) < 0.1;
+    this.alaska.step(s.companion.body, companionOverride(s.companion) ?? (alaskaSits ? 'eat' : this.celebrating(s.companion.body) ? 'celebrate' : null));
   }
 
   private renderState(): void {
@@ -172,16 +282,23 @@ export class SandboxScene extends Phaser.Scene {
     const camX = Math.round(s.cam.x);
     const camY = Math.round(s.cam.y);
     this.cameras.main.setScroll(camX, camY);
-    this.backdrop.setTilePosition(Math.floor(camX * 0.25), Math.floor(camY * 0.25));
+    this.backdrop?.setTilePosition(Math.floor(camX * 0.25), Math.floor(camY * 0.25));
+    this.parallax?.update(camX, camY);
+    this.water?.render(s.objects, s.ticks, { x: camX, y: camY, width: GAME_WIDTH, height: GAME_HEIGHT });
+    // El nombre del nivel se ve unos segundos al arrancar.
+    this.levelTitle.setVisible(s.ticks < TITLE_FRAMES);
+    this.helpText.setVisible(s.ticks < HELP_FRAMES || debug.visible);
 
     this.objectsView.render(s.objects, s.ticks);
     this.enemiesView.render(s.enemies, s.ticks);
-    this.arenita.render(p.x, p.y);
     const blink = s.stats.invulnerable > 0 && Math.floor(s.ticks / FX.blinkFrames) % 2 === 0;
     this.arenita.image.setVisible(!blink && s.gameOverTimer === null);
+    this.arenita.render(p.x, p.y, p.underwater);
     this.renderEffects();
     this.renderCompanion();
-    this.hud.render(s.stats, s.ticks);
+    this.hud.render(s.stats, s.ticks, s.elapsed, TALLY.timeWarnFrames);
+    this.santi?.render(s.arrival, p.x, s.ticks);
+    this.tally.render(s.arrival, s.stats.score, s.ticks);
 
     this.pauseText.setVisible(this.paused);
     this.gameOverText.setVisible(s.gameOverTimer !== null);
@@ -246,7 +363,7 @@ export class SandboxScene extends Phaser.Scene {
   private renderCompanion(): void {
     const c = this.session.companion;
     const a = c.body;
-    this.alaska.render(a.x, a.y);
+    this.alaska.render(a.x, a.y, a.underwater);
     const ax = Math.floor(a.x);
     const ay = Math.floor(a.y);
 

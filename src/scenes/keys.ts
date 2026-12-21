@@ -1,7 +1,7 @@
 /** Claves de escena centralizadas. */
 export const SceneKey = {
   Boot: 'Boot',
-  Sandbox: 'Sandbox',
+  Game: 'Game',
   Debug: 'Debug',
   SpriteViewer: 'SpriteViewer',
 } as const;

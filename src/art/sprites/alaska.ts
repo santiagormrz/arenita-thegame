@@ -1,4 +1,5 @@
 import type { Point, Raster } from '../pixel/Raster';
+import { CHARACTER_DENSITY } from './density';
 import type { AnimationDef, SheetSpec, SpriteFrame } from '../spritesheet';
 import {
   ALASKA_PALETTE,
@@ -141,7 +142,7 @@ function speedLines(r: Raster, y0: number): void {
     [y0 + 8, 5],
     [y0 + 14, 3],
   ] as const) {
-    for (let x = 0; x < len; x++) if (r.get(x, y) === D.clear) r.set(x, y, D.furLight);
+    for (let x = 0; x < len; x++) if (r.peek(x, y) === D.clear) r.dot(x, y, D.furLight);
   }
 }
 
@@ -229,7 +230,7 @@ function spindashPose(i: number): DogPose {
     extra: (r) => {
       const dust: Point[] = i === 1 ? [[6, 41], [9, 40], [12, 41]] : [[7, 41], [11, 40]];
       for (const [x, y] of dust) {
-        if (r.get(x, y) === D.clear) r.set(x, y, D.furLight);
+        if (r.peek(x, y) === D.clear) r.dot(x, y, D.furLight);
       }
     },
   };
@@ -419,7 +420,7 @@ function liePose(eyes: 'open' | 'closed', mouth: 'closed' | 'open' = 'closed', b
 }
 
 function frame(name: string, pose: DogPose): SpriteFrame {
-  return { name, raster: drawDog(pose) };
+  return { name, raster: drawDog(pose), head: [pose.head.x, pose.head.y] };
 }
 
 function buildFrames(): SpriteFrame[] {
@@ -507,10 +508,11 @@ let cached: SheetSpec | null = null;
 export function alaskaSheet(): SheetSpec {
   cached ??= {
     key: 'alaska',
-    frameWidth: DOG_FRAME_W,
-    frameHeight: DOG_FRAME_H,
-    originX: DOG_ORIGIN_X,
-    originY: DOG_ORIGIN_Y,
+    frameWidth: DOG_FRAME_W * CHARACTER_DENSITY,
+    frameHeight: DOG_FRAME_H * CHARACTER_DENSITY,
+    originX: DOG_ORIGIN_X * CHARACTER_DENSITY,
+    originY: DOG_ORIGIN_Y * CHARACTER_DENSITY,
+    density: CHARACTER_DENSITY,
     palette: ALASKA_PALETTE,
     frames: buildFrames(),
     animations: ALASKA_ANIMATIONS,

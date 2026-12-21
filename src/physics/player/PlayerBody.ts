@@ -101,6 +101,8 @@ export class PlayerBody {
   sprung = false;
   /** Pantuflas veloces activas. */
   speedShoes = false;
+  /** Bajo el agua: física lenta y flotante (ver `water.ts`). */
+  underwater = false;
   facing: 1 | -1 = 1;
   layer: Layer = Layer.A;
 

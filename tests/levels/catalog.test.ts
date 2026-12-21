@@ -1,0 +1,15 @@
+import { describe, expect, it } from 'vitest';
+import { FIRST_LEVEL, LEVELS, levelEntry, nextLevel, SANDBOX_LEVEL } from '../../src/levels/catalog';
+
+describe('catálogo de niveles', () => {
+  it('los actos van en orden y el último no tiene siguiente', () => {
+    expect(FIRST_LEVEL).toBe('costanera-1');
+    expect(nextLevel('costanera-1')).toBe('costanera-2');
+    expect(nextLevel('costanera-2')).toBeNull();
+    expect(nextLevel(SANDBOX_LEVEL)).toBeNull();
+  });
+  it('un id desconocido cae en el primer acto', () => {
+    expect(levelEntry('nada').id).toBe(FIRST_LEVEL);
+    expect(LEVELS.filter((l) => l.file === null).map((l) => l.id)).toEqual([SANDBOX_LEVEL]);
+  });
+});

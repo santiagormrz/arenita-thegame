@@ -26,24 +26,41 @@ export interface PhysicsWorld {
 
 const FLOOR_DOWN: Vec = { x: 0, y: 1 };
 
-/** Valores que cambian con las pantuflas veloces. */
+/** Valores que cambian con las pantuflas veloces y bajo el agua. */
 interface Tuning {
   topSpeed: number;
   acceleration: number;
+  deceleration: number;
   friction: number;
   airAcceleration: number;
   rollFriction: number;
+  rollDeceleration: number;
+  gravity: number;
+  jumpForce: number;
+  jumpReleaseSpeed: number;
+  hurtGravity: number;
+  hurtXSpeed: number;
+  hurtYSpeed: number;
 }
 
 const NORMAL: Tuning = {
   topSpeed: PHYS.topSpeed,
   acceleration: PHYS.acceleration,
+  deceleration: PHYS.deceleration,
   friction: PHYS.friction,
   airAcceleration: PHYS.airAcceleration,
   rollFriction: PHYS.rollFriction,
+  rollDeceleration: PHYS.rollDeceleration,
+  gravity: PHYS.gravity,
+  jumpForce: PHYS.jumpForce,
+  jumpReleaseSpeed: PHYS.jumpReleaseSpeed,
+  hurtGravity: PHYS.hurtGravity,
+  hurtXSpeed: PHYS.hurtXSpeed,
+  hurtYSpeed: PHYS.hurtYSpeed,
 };
 
 const SHOES: Tuning = {
+  ...NORMAL,
   topSpeed: PHYS.shoesTopSpeed,
   acceleration: PHYS.shoesAcceleration,
   friction: PHYS.shoesFriction,
@@ -51,8 +68,25 @@ const SHOES: Tuning = {
   rollFriction: PHYS.shoesRollFriction,
 };
 
+/** Bajo el agua manda el agua (aunque tenga pantuflas). */
+const WATER: Tuning = {
+  topSpeed: PHYS.waterTopSpeed,
+  acceleration: PHYS.waterAcceleration,
+  deceleration: PHYS.waterDeceleration,
+  friction: PHYS.waterFriction,
+  airAcceleration: PHYS.waterAirAcceleration,
+  rollFriction: PHYS.waterRollFriction,
+  rollDeceleration: PHYS.waterRollDeceleration,
+  gravity: PHYS.waterGravity,
+  jumpForce: PHYS.waterJumpForce,
+  jumpReleaseSpeed: PHYS.waterJumpReleaseSpeed,
+  hurtGravity: PHYS.waterHurtGravity,
+  hurtXSpeed: PHYS.waterHurtXSpeed,
+  hurtYSpeed: PHYS.waterHurtYSpeed,
+};
+
 function tuning(p: PlayerBody): Tuning {
-  return p.speedShoes ? SHOES : NORMAL;
+  return p.underwater ? WATER : p.speedShoes ? SHOES : NORMAL;
 }
 
 /**
@@ -85,7 +119,7 @@ export function stepPlayer(p: PlayerBody, input: PhysicsInput, world: PhysicsWor
 /** Muerta: sube y cae atravesando todo. */
 function deadStep(p: PlayerBody): void {
   p.y += p.ysp;
-  p.ysp = Math.min(p.ysp + PHYS.gravity, PHYS.maxFallSpeed);
+  p.ysp = Math.min(p.ysp + tuning(p).gravity, PHYS.maxFallSpeed);
 }
 
 /**
@@ -101,8 +135,9 @@ export function hurtPlayer(p: PlayerBody, fromX: number): void {
   p.sprung = false;
   p.airLocked = false;
   p.controlLock = 0;
-  p.xsp = away * PHYS.hurtXSpeed;
-  p.ysp = -PHYS.hurtYSpeed;
+  const k = tuning(p);
+  p.xsp = away * k.hurtXSpeed;
+  p.ysp = -k.hurtYSpeed;
   p.gsp = 0;
 }
 
@@ -225,14 +260,14 @@ function groundStep(p: PlayerBody, input: PhysicsInput, world: PhysicsWorld, ev:
   const locked = p.controlLock > 0;
   if (p.rolling) {
     if (!locked && dir !== 0 && p.gsp * dir < 0) {
-      p.gsp += dir * PHYS.rollDeceleration;
+      p.gsp += dir * k.rollDeceleration;
       if (p.gsp * dir > 0) p.gsp = 0;
     }
     p.gsp -= Math.min(Math.abs(p.gsp), k.rollFriction) * Math.sign(p.gsp);
   } else if (!locked && dir !== 0) {
     if (p.gsp * dir < 0) {
       if (Math.abs(p.gsp) >= 4 && mode === Mode.Floor) p.skidding = true;
-      p.gsp += dir * PHYS.deceleration;
+      p.gsp += dir * k.deceleration;
       if (p.gsp * dir >= 0) p.gsp = dir * PHYS.turnaroundSpeed;
     } else if (Math.abs(p.gsp) < k.topSpeed) {
       p.gsp += dir * k.acceleration;
@@ -354,8 +389,9 @@ function ceilingClear(p: PlayerBody, world: PhysicsWorld, mode: Mode): boolean {
 function jump(p: PlayerBody, mode: Mode, ev: StepEvents): void {
   const s = sinDeg(p.angle);
   const c = cosDeg(p.angle);
-  p.xsp = p.gsp * c - PHYS.jumpForce * s;
-  p.ysp = -p.gsp * s - PHYS.jumpForce * c;
+  const force = tuning(p).jumpForce;
+  p.xsp = p.gsp * c - force * s;
+  p.ysp = -p.gsp * s - force * c;
   p.airLocked = PHYS.rollJumpLock && p.rolling;
   if (!p.rolling) setBall(p, true, MODE_DOWN[mode] ?? FLOOR_DOWN);
   p.grounded = false;
@@ -379,11 +415,11 @@ function leaveGround(p: PlayerBody): void {
 
 function airStep(p: PlayerBody, input: PhysicsInput, world: PhysicsWorld, ev: StepEvents): void {
   // Salto variable.
-  if (p.jumping && !input.jumpHeld && p.ysp < -PHYS.jumpReleaseSpeed) p.ysp = -PHYS.jumpReleaseSpeed;
+  const k = tuning(p);
+  if (p.jumping && !input.jumpHeld && p.ysp < -k.jumpReleaseSpeed) p.ysp = -k.jumpReleaseSpeed;
 
   // Herida: sin control ni rozamiento del aire.
   const dir = p.hurt ? 0 : horizontalInput(input);
-  const k = tuning(p);
   if (!p.airLocked && dir !== 0) {
     if (p.xsp * dir < k.topSpeed) {
       p.xsp += dir * k.airAcceleration;
@@ -396,7 +432,7 @@ function airStep(p: PlayerBody, input: PhysicsInput, world: PhysicsWorld, ev: St
 
   p.x += p.xsp;
   p.y += p.ysp;
-  p.ysp = Math.min(p.ysp + (p.hurt ? PHYS.hurtGravity : PHYS.gravity), PHYS.maxFallSpeed);
+  p.ysp = Math.min(p.ysp + (p.hurt ? k.hurtGravity : k.gravity), PHYS.maxFallSpeed);
 
   airCollide(p, input, world, ev);
 }

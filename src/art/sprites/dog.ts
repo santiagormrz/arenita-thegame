@@ -1,4 +1,6 @@
-import { compose, Raster, type Point } from '../pixel/Raster';
+import { compose, type Raster, type Point } from '../pixel/Raster';
+import { ScaledRaster } from '../pixel/ScaledRaster';
+import { CHARACTER_DENSITY } from './density';
 import { rotatedEllipse, valueNoise } from '../pixel/shapes';
 
 /**
@@ -89,7 +91,7 @@ function furColor(cy: number, ry: number, seed: number) {
 
 function drawBody(r: Raster, pose: DogPose): void {
   const b = pose.body;
-  rotatedEllipse(r, b.x, b.y, b.rx, b.ry, b.rot ?? 0, furColor(b.y, b.ry, 3), 0.14, 2);
+  rotatedEllipse(r, b.x, b.y, b.rx, b.ry * 1.08, b.rot ?? 0, furColor(b.y, b.ry, 3), 0.22, 2);
   // Melena del pecho y el cuello: más esponjosa.
   const rot = b.rot ?? 0;
   const mx = b.x + Math.cos(rot) * b.rx * 0.72 + 1;
@@ -100,13 +102,12 @@ function drawBody(r: Raster, pose: DogPose): void {
 function drawHead(r: Raster, pose: DogPose): void {
   const { x: hx, y: hy } = pose.head;
   const back = pose.ears === 'back';
-  // Orejas semi-erguidas con la punta doblada hacia adelante.
-  const ear = (base0: Point, mid: Point, tip: Point, base1: Point) => r.polygon([base0, mid, tip, base1], D.fur);
+  // Orejas caídas y peludas, como en la referencia (al correr se vuelan hacia atrás).
+  const earColor = (x: number, y: number) => (valueNoise(x * 0.7 + 31, y * 0.7) > 0.6 ? D.furMid : D.fur);
   if (back) {
-    ear([hx - 5, hy - 2], [hx - 8, hy - 5], [hx - 10, hy - 4], [hx - 2, hy - 4.5]);
+    r.bezier([[hx - 2, hy - 4], [hx - 5, hy - 6], [hx - 8, hy - 5], [hx - 10, hy - 3]], 2.2, 1.6, earColor);
   } else {
-    ear([hx - 5.5, hy - 2], [hx - 4.5, hy - 8.5], [hx - 1.5, hy - 7.5], [hx - 1, hy - 4]);
-    ear([hx - 1, hy - 4.5], [hx + 1, hy - 9], [hx + 3.5, hy - 7.5], [hx + 2.5, hy - 3.5]);
+    r.bezier([[hx - 1.5, hy - 4.5], [hx - 4, hy - 5], [hx - 5.5, hy - 1], [hx - 5, hy + 3]], 2.4, 2, earColor);
   }
 
   const color = furColor(hy, 5, 13);
@@ -126,51 +127,51 @@ function drawHead(r: Raster, pose: DogPose): void {
   const cx = Math.round(hx);
   const cy = Math.round(hy);
   // Nariz.
-  r.set(cx + 9, cy + 1, D.nose);
-  r.set(cx + 9, cy, D.nose);
-  r.set(cx + 8, cy, D.nose);
+  r.dot(cx + 9, cy + 1, D.nose);
+  r.dot(cx + 9, cy, D.nose);
+  r.dot(cx + 8, cy, D.nose);
 
   // Ojo (de perfil se ve uno).
   const ex = cx + 1;
   const ey = cy - 1;
   switch (pose.eyes ?? 'open') {
     case 'open':
-      r.set(ex, ey, D.eye);
-      r.set(ex + 1, ey, D.eyeSpark);
-      r.set(ex, ey + 1, D.eye);
-      r.set(ex + 1, ey + 1, D.eye);
+      r.dot(ex, ey, D.eye);
+      r.dot(ex + 1, ey, D.eyeSpark);
+      r.dot(ex, ey + 1, D.eye);
+      r.dot(ex + 1, ey + 1, D.eye);
       break;
     case 'up':
-      r.set(ex, ey - 1, D.eyeSpark);
-      r.set(ex + 1, ey - 1, D.eye);
-      r.set(ex, ey, D.eye);
-      r.set(ex + 1, ey, D.eye);
+      r.dot(ex, ey - 1, D.eyeSpark);
+      r.dot(ex + 1, ey - 1, D.eye);
+      r.dot(ex, ey, D.eye);
+      r.dot(ex + 1, ey, D.eye);
       break;
     case 'wide':
       // Ojo grande y redondo, con la ceja arriba.
-      r.set(ex - 1, ey - 2, D.furLight);
-      r.set(ex, ey - 2, D.furLight);
-      r.set(ex, ey - 1, D.eyeSpark);
-      r.set(ex + 1, ey - 1, D.eye);
-      r.set(ex, ey, D.eye);
-      r.set(ex + 1, ey, D.eye);
-      r.set(ex, ey + 1, D.eye);
-      r.set(ex + 1, ey + 1, D.eye);
+      r.dot(ex - 1, ey - 2, D.furLight);
+      r.dot(ex, ey - 2, D.furLight);
+      r.dot(ex, ey - 1, D.eyeSpark);
+      r.dot(ex + 1, ey - 1, D.eye);
+      r.dot(ex, ey, D.eye);
+      r.dot(ex + 1, ey, D.eye);
+      r.dot(ex, ey + 1, D.eye);
+      r.dot(ex + 1, ey + 1, D.eye);
       break;
     case 'closed':
-      r.set(ex - 1, ey + 1, D.furLight);
-      r.set(ex, ey + 1, D.furLight);
-      r.set(ex + 1, ey + 1, D.furLight);
+      r.dot(ex - 1, ey + 1, D.furLight);
+      r.dot(ex, ey + 1, D.furLight);
+      r.dot(ex + 1, ey + 1, D.furLight);
       break;
     case 'happy':
-      r.set(ex - 1, ey + 1, D.furLight);
-      r.set(ex, ey, D.furLight);
-      r.set(ex + 1, ey + 1, D.furLight);
+      r.dot(ex - 1, ey + 1, D.furLight);
+      r.dot(ex, ey, D.furLight);
+      r.dot(ex + 1, ey + 1, D.furLight);
       break;
     case 'hurt':
-      r.set(ex - 1, ey - 1, D.furLight);
-      r.set(ex, ey, D.furLight);
-      r.set(ex - 1, ey + 1, D.furLight);
+      r.dot(ex - 1, ey - 1, D.furLight);
+      r.dot(ex, ey, D.furLight);
+      r.dot(ex - 1, ey + 1, D.furLight);
       break;
   }
 
@@ -179,27 +180,27 @@ function drawHead(r: Raster, pose: DogPose): void {
   const my = cy + 3;
   switch (pose.mouth ?? 'closed') {
     case 'closed':
-      r.set(mx, my, D.furShade);
-      r.set(mx + 1, my, D.furShade);
+      r.dot(mx, my, D.furShade);
+      r.dot(mx + 1, my, D.furShade);
       break;
     case 'pant':
-      r.set(mx, my, D.mouth);
-      r.set(mx + 1, my, D.mouth);
-      r.set(mx + 2, my, D.mouth);
-      r.set(mx + 1, my + 1, D.tongue);
-      r.set(mx + 2, my + 1, D.tongue);
-      r.set(mx + 1, my + 2, D.tongue);
+      r.dot(mx, my, D.mouth);
+      r.dot(mx + 1, my, D.mouth);
+      r.dot(mx + 2, my, D.mouth);
+      r.dot(mx + 1, my + 1, D.tongue);
+      r.dot(mx + 2, my + 1, D.tongue);
+      r.dot(mx + 1, my + 2, D.tongue);
       break;
     case 'open':
     case 'bark':
-      for (let x = mx - 1; x <= mx + 4; x++) r.set(x, my, D.mouth);
-      for (let x = mx - 1; x <= mx + 3; x++) r.set(x, my + 1, D.mouth);
-      r.set(mx + 4, my - 1, D.tooth);
-      r.set(mx, my + 1, D.tongue);
-      r.set(mx + 1, my + 1, D.tongue);
+      for (let x = mx - 1; x <= mx + 4; x++) r.dot(x, my, D.mouth);
+      for (let x = mx - 1; x <= mx + 3; x++) r.dot(x, my + 1, D.mouth);
+      r.dot(mx + 4, my - 1, D.tooth);
+      r.dot(mx, my + 1, D.tongue);
+      r.dot(mx + 1, my + 1, D.tongue);
       if (pose.mouth === 'bark') {
-        for (let x = mx; x <= mx + 3; x++) r.set(x, my + 2, D.mouth);
-        r.set(mx + 1, my + 2, D.tongue);
+        for (let x = mx; x <= mx + 3; x++) r.dot(x, my + 2, D.mouth);
+        r.dot(mx + 1, my + 2, D.tongue);
       }
       break;
   }
@@ -222,12 +223,12 @@ function drawLeg(r: Raster, leg: DogLeg): void {
   if (!leg.far) {
     // Fleco de pelo atrás de la pata.
     const back: Point = leg.knee ?? [(leg.hip[0] + paw[0]) / 2, (leg.hip[1] + paw[1]) / 2];
-    r.set(Math.round(back[0]) - 2, Math.round(back[1]), D.furMid);
+    r.dot(Math.round(back[0]) - 2, Math.round(back[1]), D.furMid);
   }
 }
 
 function drawTail(r: Raster, pose: DogPose): void {
-  const [r0, r1] = pose.tailRadius ?? [3, 3.6];
+  const [r0, r1] = pose.tailRadius ?? [3.2, 4.2];
   // Cola muy peluda: más gruesa hacia la punta, con mechones.
   r.bezier(pose.tail, r0, r1, (x, y) => (valueNoise(x * 0.4 + 21, y * 0.4) > 0.62 ? D.furMid : D.fur));
   const tip = pose.tail[3];
@@ -235,7 +236,7 @@ function drawTail(r: Raster, pose: DogPose): void {
   for (const k of [0.25, 0.5]) {
     const x = Math.round(before[0] + (tip[0] - before[0]) * k + 2);
     const y = Math.round(before[1] + (tip[1] - before[1]) * k);
-    r.set(x, y, D.furMid);
+    r.dot(x, y, D.furMid);
   }
 }
 
@@ -243,21 +244,21 @@ function drawTail(r: Raster, pose: DogPose): void {
 export function drawDog(pose: DogPose): Raster {
   const W = DOG_FRAME_W;
   const H = DOG_FRAME_H;
-  const farLegs = new Raster(W, H);
-  const nearLegs = new Raster(W, H);
+  const farLegs = new ScaledRaster(W, H, CHARACTER_DENSITY);
+  const nearLegs = new ScaledRaster(W, H, CHARACTER_DENSITY);
   for (const leg of pose.legs) drawLeg(leg.far ? farLegs : nearLegs, leg);
   farLegs.shadeBottom(SHADE);
   nearLegs.shadeBottom(SHADE);
 
-  const tail = new Raster(W, H);
+  const tail = new ScaledRaster(W, H, CHARACTER_DENSITY);
   drawTail(tail, pose);
   tail.shadeBottom(SHADE);
 
-  const body = new Raster(W, H);
+  const body = new ScaledRaster(W, H, CHARACTER_DENSITY);
   drawBody(body, pose);
   body.shadeBottom(SHADE);
 
-  const head = new Raster(W, H);
+  const head = new ScaledRaster(W, H, CHARACTER_DENSITY);
   drawHead(head, pose);
 
   const out = compose(
@@ -278,7 +279,7 @@ export function drawDog(pose: DogPose): Raster {
 
 /** Alaska enroscada (rodar, spin dash): una bola de pelo negro, rotada `turn` octavos. */
 export function drawDogBall(turn: number): Raster {
-  const r = new Raster(DOG_FRAME_W, DOG_FRAME_H);
+  const r = new ScaledRaster(DOG_FRAME_W, DOG_FRAME_H, CHARACTER_DENSITY);
   const cx = DOG_ORIGIN_X + 0.5;
   const cy = DOG_ORIGIN_Y + 0.5;
   const a = (-turn * Math.PI) / 4;
@@ -305,7 +306,7 @@ export function drawDogBall(turn: number): Raster {
   r.shadeBottom(SHADE);
   // Nariz y ojo asomando.
   const spot = (u: number, v: number, color: number) =>
-    r.set(Math.floor(cx + u * cos + v * sin), Math.floor(cy - u * sin + v * cos), color);
+    r.dot(Math.floor(cx + u * cos + v * sin), Math.floor(cy - u * sin + v * cos), color);
   spot(9, -1, D.nose);
   spot(10, -1, D.nose);
   spot(6, -3, D.eye);

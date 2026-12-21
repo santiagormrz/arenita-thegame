@@ -97,6 +97,26 @@ export const PHYS = {
   shoesAirAcceleration: 0.1875,
   shoesRollFriction: 0.046875,
 
+  // Bajo el agua (como el clásico: todo más lento y flotando)
+  waterTopSpeed: 3,
+  waterAcceleration: 0.0234375,
+  waterDeceleration: 0.25,
+  waterFriction: 0.0234375,
+  waterAirAcceleration: 0.046875,
+  waterRollFriction: 0.01171875,
+  waterRollDeceleration: 0.0625,
+  waterGravity: 0.0625,
+  waterJumpForce: 3.5,
+  waterJumpReleaseSpeed: 2,
+  waterHurtGravity: 0.0625,
+  waterHurtXSpeed: 1,
+  waterHurtYSpeed: 2,
+  /** Al entrar al agua: xsp se multiplica por esto e ysp por `waterEntryYFactor`. */
+  waterEntryXFactor: 0.5,
+  waterEntryYFactor: 0.25,
+  /** Al salir del agua subiendo, ysp se multiplica por esto (salta fuera). */
+  waterExitYFactor: 2,
+
   // Visual
   /** Grados por frame con que la rotación visual vuelve a 0 en el aire. */
   airRotationReturn: 2.8125,
