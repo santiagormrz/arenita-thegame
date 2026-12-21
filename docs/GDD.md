@@ -156,7 +156,7 @@ A Alaska le encanta la pelota, y a veces se olvida de todo lo demás.
 - **Checkpoint**: **tazón de comida para gatos** que se llena de croquetas (ver §5.1).
 - **Puntaje**: enemigos (combo encadenado sin tocar el piso: 100, 200, 500, 1000…), bonus de tiempo, bonus de croquetas, bonus de combos.
 - Vidas, continues, game over. Límite de 10 minutos por acto.
-- Enemigo eliminado → se libera un bichito (mariposa, pajarito).
+- Enemigo eliminado → nubecita y se libera un bichito (mariposa, pajarito) que se va volando; los puntos suben donde estaba. Rodando, saltando, con spin dash o invencible se los elimina (y cayendo encima se rebota); si no, lastiman. Los aturdidos por el ladrido de Alaska no lastiman. Alaska y la pelota también los eliminan (100 puntos cada uno, fuera del combo).
 - **Fin de acto**: Arenita llega a Santi → recibimiento con tazón → Arenita come → tabla de puntaje (ver §5.2).
 - **Etapa especial** (fase tardía): llegar a la meta con 50+ croquetas → globo aerostático para juntar **7 ovillos de lana**. Los 7 desbloquean el final verdadero.
 

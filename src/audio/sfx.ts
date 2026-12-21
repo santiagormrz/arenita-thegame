@@ -2,7 +2,7 @@
  * Efectos de sonido PROVISORIOS sintetizados con WebAudio (el motor de audio de verdad llega
  * en la Fase 10). Un tono o ráfaga de ruido corta por evento, a volumen bajo.
  */
-export type SfxName = 'croqueta' | 'monitor' | 'spring' | 'crunch' | 'hurt' | 'death' | 'lifeUp' | 'shieldLost';
+export type SfxName = 'croqueta' | 'monitor' | 'spring' | 'crunch' | 'hurt' | 'death' | 'lifeUp' | 'shieldLost' | 'pop';
 
 const VOLUME = 0.12;
 
@@ -22,6 +22,8 @@ const TONES: Readonly<Partial<Record<SfxName, Tone>>> = {
   death: { notes: [523, 392, 294, 196, 131], step: 0.09, wave: 'square' },
   lifeUp: { notes: [523, 659, 784, 1047, 784, 1047], step: 0.08, wave: 'square' },
   shieldLost: { notes: [880, 440], step: 0.05, wave: 'triangle' },
+  /** Enemigo reventado. */
+  pop: { notes: [196, 392, 784], step: 0.035, wave: 'square' },
 };
 
 export class Sfx {

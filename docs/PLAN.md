@@ -90,9 +90,9 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - Alaska no activa tazones, no agarra croquetas y no rompe monitores (los atraviesa sin interactuar; test).
 
 ## Fase 6 — Enemigos
-- [ ] Sistema base (pool, culling, hitbox, estado, muerte con bichito liberado)
-- [ ] Enemigos de la Zona Costanera (mini aspiradora, mosquito, pescado robot, paloma)
-- [ ] Puntos y combos encadenados en el aire
+- [x] Sistema base (pool, culling, hitbox, estado, muerte con bichito liberado)
+- [x] Enemigos de la Zona Costanera (mini aspiradora, mosquito, pescado robot, paloma)
+- [x] Puntos y combos encadenados en el aire
 
 ## Fase 7 — Pipeline de niveles + Zona Costanera
 - [ ] Carga de `.tmj` de Tiled (capas de colisión A/B, decoración, objetos)

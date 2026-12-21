@@ -1,3 +1,4 @@
+import type { EnemySpec } from '../entities/enemies/types';
 import type { LayerSwitcher } from '../objects/LayerSwitcher';
 import type { ObjectSpec } from '../objects/specs';
 import type { TileCollisionMap } from '../physics/collision/TileCollisionMap';
@@ -16,4 +17,6 @@ export interface Level {
   ballTriggers: number[];
   /** Croquetas, monitores, resortes, tazones, etc. (en la Fase 7 vienen de Tiled). */
   objects: ObjectSpec[];
+  /** Enemigos (en la Fase 7 vienen de Tiled). */
+  enemies: EnemySpec[];
 }

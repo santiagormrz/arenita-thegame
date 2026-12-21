@@ -1,3 +1,4 @@
+import type { EnemySpec } from '../../src/entities/enemies/types';
 import type { Level } from '../../src/levels/Level';
 import { LevelBuilder } from '../../src/levels/LevelBuilder';
 import { ObjectWorld, prevState, type ObjectEvent } from '../../src/objects/ObjectWorld';
@@ -51,7 +52,7 @@ export class ObjTestWorld {
 }
 
 /** Nivel plano chico para probar la sesión de juego. */
-export function testLevel(objects: ObjectSpec[], extra?: (b: LevelBuilder) => void): Level {
+export function testLevel(objects: ObjectSpec[], extra?: (b: LevelBuilder) => void, enemies: EnemySpec[] = []): Level {
   const b = new LevelBuilder(2048, 512).rect(0, FLOOR, 2048, 512);
   extra?.(b);
   return {
@@ -63,5 +64,6 @@ export function testLevel(objects: ObjectSpec[], extra?: (b: LevelBuilder) => vo
     deathY: 600,
     ballTriggers: [],
     objects,
+    enemies,
   };
 }

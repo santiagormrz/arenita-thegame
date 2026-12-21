@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { alaskaSheet } from '../art/sprites/alaska';
 import { arenitaSheet } from '../art/sprites/arenita';
+import { enemiesSheet } from '../art/sprites/enemies';
 import { objectsSheet } from '../art/sprites/objects';
 import { propsSheet } from '../art/sprites/props';
 import type { AnimationDef, SheetSpec } from '../art/spritesheet';
@@ -17,6 +18,7 @@ const SHEETS: readonly { title: string; make: () => SheetSpec }[] = [
   { title: 'Alaska', make: alaskaSheet },
   { title: 'Alaska: pelota y bolsa', make: propsSheet },
   { title: 'Objetos del nivel', make: objectsSheet },
+  { title: 'Enemigos y bichitos', make: enemiesSheet },
 ];
 
 const VIEWER = {

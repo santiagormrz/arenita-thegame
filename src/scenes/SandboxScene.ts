@@ -16,6 +16,7 @@ import { modeFromAngle } from '../physics/angles';
 import { CharacterSprite } from '../ui/characterSprite';
 import { Hud } from '../ui/hud';
 import { renderCollisionMap } from '../ui/levelRenderer';
+import { EnemyRenderer } from '../ui/enemyRenderer';
 import { ObjectRenderer } from '../ui/objectRenderer';
 import { drawPhysicsDebug } from '../ui/physicsDebugDraw';
 import { pixelText } from '../ui/text';
@@ -50,6 +51,7 @@ const EVENT_SFX: Readonly<Partial<Record<GameEvent['type'], SfxName>>> = {
   death: 'death',
   lifeUp: 'lifeUp',
   shieldLost: 'shieldLost',
+  enemy: 'pop',
 };
 
 /** Nivel de pruebas: física, Alaska y objetos. */
@@ -62,6 +64,7 @@ export class SandboxScene extends Phaser.Scene {
   private arenita!: CharacterSprite;
   private alaska!: CharacterSprite;
   private objectsView!: ObjectRenderer;
+  private enemiesView!: EnemyRenderer;
   private hud!: Hud;
   private ballSprite!: Phaser.GameObjects.Image;
   private bagSprite!: Phaser.GameObjects.Image;
@@ -89,6 +92,7 @@ export class SandboxScene extends Phaser.Scene {
     renderCollisionMap(this, level.map, 'sandbox-tiles');
 
     this.objectsView = new ObjectRenderer(this);
+    this.enemiesView = new EnemyRenderer(this);
     // Alaska va detrás de Arenita.
     this.alaska = new CharacterSprite(this, alaskaSheet(), this.session.companion.body);
     this.arenita = new CharacterSprite(this, arenitaSheet(), this.session.body);
@@ -119,7 +123,7 @@ export class SandboxScene extends Phaser.Scene {
     this.debugGfx = this.add.graphics().setDepth(10);
 
     this.hud = new Hud(this);
-    pixelText(this, 4, GAME_HEIGHT - 32, 'Fase 5 · Objetos', 0xffd39a).setScrollFactor(0).setDepth(20);
+    pixelText(this, 4, GAME_HEIGHT - 32, 'Fase 6 · Enemigos', 0xffd39a).setScrollFactor(0).setDepth(20);
     pixelText(this, 4, GAME_HEIGHT - 22, 'F1 debug  F2 vuelo  F3 sprites  R reiniciar', 0x8899bb).setScrollFactor(0).setDepth(20);
     this.pauseText = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, '¡Pausa!').setOrigin(0.5).setScrollFactor(0).setDepth(20);
     this.gameOverText = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, '¡Fin del juego!', 0xff8a7a)
@@ -171,6 +175,7 @@ export class SandboxScene extends Phaser.Scene {
     this.backdrop.setTilePosition(Math.floor(camX * 0.25), Math.floor(camY * 0.25));
 
     this.objectsView.render(s.objects, s.ticks);
+    this.enemiesView.render(s.enemies, s.ticks);
     this.arenita.render(p.x, p.y);
     const blink = s.stats.invulnerable > 0 && Math.floor(s.ticks / FX.blinkFrames) % 2 === 0;
     this.arenita.image.setVisible(!blink && s.gameOverTimer === null);
@@ -195,7 +200,7 @@ export class SandboxScene extends Phaser.Scene {
       `ANIM ${v.animation} ${v.frame}`,
       `ALASKA ${COMPANION_MODE_NAMES[s.companion.mode]} ${this.alaska.view.animation}`,
       `  X ${s.companion.body.x.toFixed(0)} Y ${s.companion.body.y.toFixed(0)}`,
-      `TAZON ${s.objects.checkpoint ? s.objects.checkpoint.x : '-'}`,
+      `TAZON ${s.objects.checkpoint ? s.objects.checkpoint.x : '-'}  COMBO ${s.chain}`,
       p.spindashing ? `CARGA ${p.spinrev.toFixed(2)}` : `TICK ${s.ticks}`,
     ];
   }
