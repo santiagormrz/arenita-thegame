@@ -153,3 +153,30 @@ describe('objetos del sandbox', () => {
     expect(kinds.size).toBe(5);
   });
 });
+
+describe('enemigos del sandbox', () => {
+  it('las aspiradoras arrancan apoyadas en el piso', async () => {
+    const { senseDistance } = await import('../../src/physics/collision/sensor');
+    const { ENEMY } = await import('../../src/entities/enemies/enemyConstants');
+    const vacuums = level.enemies.filter((e) => e.kind === 'vacuum');
+    expect(vacuums.length).toBeGreaterThan(0);
+    for (const v of vacuums) expect(senseDistance(level.map, v.x, v.y + ENEMY.vacuum.halfHeight, 'down', Layer.A), `x ${v.x}`).toBe(0);
+  });
+
+  it('el pescado del pozo salta cuando Arenita llega al borde', async () => {
+    const { PlaySession } = await import('../../src/game/PlaySession');
+    const { NO_INPUT } = await import('../../src/physics/player/PlayerBody');
+    const s = new PlaySession(level);
+    s.body.x = SANDBOX.pit.x0 - 40;
+    s.body.y = SANDBOX.groundLow - 20;
+    s.cam.update(s.body);
+    const fish = s.enemies.enemies.find((e) => e.kind === 'fish');
+    if (!fish) throw new Error('sin pescado');
+    let top = fish.y;
+    for (let i = 0; i < 240; i++) {
+      s.step({ p1: NO_INPUT, p2: NO_INPUT, fly: false });
+      top = Math.min(top, fish.y);
+    }
+    expect(top).toBeLessThan(SANDBOX.groundLow - 100);
+  });
+});

@@ -1,0 +1,94 @@
+import type Phaser from 'phaser';
+import { enemiesSheet } from '../art/sprites/enemies';
+import { frameAt } from '../art/spritesheet';
+import { ENEMY } from '../entities/enemies/enemyConstants';
+import type { EnemyWorld } from '../entities/enemies/EnemyWorld';
+import { pixelText, setPixelText } from './text';
+
+/** Profundidades: enemigos con los personajes; bichitos y puntos delante. */
+const DEPTH = { enemy: 1.5, effects: 4 } as const;
+/** Aturdido: temblequeo horizontal (px) y un signo de pregunta arriba. */
+const STUN_SHAKE = 1;
+const POPUP_TINT = 0xfff2c0;
+
+/**
+ * Dibuja los enemigos de un `EnemyWorld` y los efectos que dejan (nubecita, bichito, puntos).
+ * Las imágenes se reutilizan: una por enemigo (se rearman al reaparecer) y pools por efecto.
+ */
+export class EnemyRenderer {
+  private builtFrom: readonly unknown[] | null = null;
+  private sprites: Phaser.GameObjects.Sprite[] = [];
+  private stunMarks: Phaser.GameObjects.BitmapText[] = [];
+  private critters: Phaser.GameObjects.Sprite[] = [];
+  private poofs: Phaser.GameObjects.Sprite[] = [];
+  private popups: Phaser.GameObjects.BitmapText[] = [];
+  private readonly sheet = enemiesSheet();
+  private readonly key = this.sheet.key;
+
+  constructor(private readonly scene: Phaser.Scene) {}
+
+  render(world: EnemyWorld, ticks: number): void {
+    if (world.enemies !== this.builtFrom) this.build(world);
+
+    world.enemies.forEach((e, i) => {
+      const s = this.sprites[i];
+      const mark = this.stunMarks[i];
+      if (!s || !mark) return;
+      const visible = e.present;
+      s.setVisible(visible);
+      mark.setVisible(visible && e.stun > 0);
+      if (!visible) return;
+      const shake = e.stun > 0 ? (Math.floor(ticks / 3) % 2 === 0 ? STUN_SHAKE : -STUN_SHAKE) : 0;
+      s.setPosition(Math.round(e.x) + shake, Math.round(e.y)).setFlipX(e.facing > 0);
+      // Aturdido: queda quieto en el cuadro actual.
+      if (e.stun === 0) s.setFrame(this.frame(e.pose, ticks));
+      mark.setPosition(Math.round(e.x), Math.round(e.y) - 10);
+    });
+
+    this.syncPool(this.critters, world.critters.active(), (img, c) => {
+      img.setFrame(this.frame(c.kind, c.age));
+      const fade = c.age > ENEMY.critter.lifetime - 40 && Math.floor(c.age / 3) % 2 === 0;
+      img.setPosition(Math.round(c.x), Math.round(c.y)).setFlipX(c.dir > 0).setVisible(!fade);
+    });
+    this.syncPool(this.poofs, world.poofs.active(), (img, p) => {
+      img.setPosition(Math.round(p.x), Math.round(p.y)).setFrame(`poof${Math.min(2, Math.floor((p.age / ENEMY.poof.lifetime) * 3))}`);
+    });
+    this.syncTextPool(world);
+  }
+
+  private frame(anim: string, t: number): string {
+    const def = this.sheet.animations[anim];
+    return def ? frameAt(def, t) : (this.sheet.frames[0]?.name ?? '');
+  }
+
+  private syncPool<T>(images: Phaser.GameObjects.Sprite[], items: readonly T[], draw: (img: Phaser.GameObjects.Sprite, item: T) => void): void {
+    while (images.length < items.length) images.push(this.scene.add.sprite(0, 0, this.key, 'poof0').setDepth(DEPTH.effects));
+    images.forEach((img, i) => {
+      const item = items[i];
+      img.setVisible(item !== undefined);
+      if (item !== undefined) draw(img, item);
+    });
+  }
+
+  private syncTextPool(world: EnemyWorld): void {
+    const items = world.popups.active();
+    while (this.popups.length < items.length) {
+      this.popups.push(pixelText(this.scene, 0, 0, '', POPUP_TINT).setOrigin(0.5, 1).setDepth(DEPTH.effects));
+    }
+    this.popups.forEach((t, i) => {
+      const p = items[i];
+      t.setVisible(p !== undefined);
+      if (!p) return;
+      setPixelText(t, String(p.points));
+      t.setPosition(Math.round(p.x), Math.round(p.y));
+    });
+  }
+
+  private build(world: EnemyWorld): void {
+    for (const s of this.sprites) s.destroy();
+    for (const m of this.stunMarks) m.destroy();
+    this.builtFrom = world.enemies;
+    this.sprites = world.enemies.map((e) => this.scene.add.sprite(e.x, e.y, this.key, this.frame(e.pose, 0)).setDepth(DEPTH.enemy));
+    this.stunMarks = world.enemies.map(() => pixelText(this.scene, 0, 0, '?', 0xfff07a).setOrigin(0.5, 1).setDepth(DEPTH.effects).setVisible(false));
+  }
+}

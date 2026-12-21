@@ -2,6 +2,13 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../config';
 import { ClassicCamera } from '../core/camera/ClassicCamera';
 import { BallTriggers } from '../entities/companion/ballEvent';
 import { Companion, type CompanionContext, type CompanionEvents } from '../entities/companion/Companion';
+import { COMPANION } from '../entities/companion/companionConstants';
+import { BALL } from '../entities/companion/ballConstants';
+import { ENEMY } from '../entities/enemies/enemyConstants';
+import { EnemyWorld } from '../entities/enemies/EnemyWorld';
+import { chainPoints } from '../entities/enemies/scoring';
+import type { Enemy } from '../entities/enemies/types';
+import { box } from '../objects/geometry';
 import type { Level } from '../levels/Level';
 import { OBJ } from '../objects/objectConstants';
 import { ObjectWorld, prevState, type ObjectEvent } from '../objects/ObjectWorld';
@@ -22,7 +29,10 @@ export type GameEvent =
   | { type: 'respawn' }
   | { type: 'gameOver' }
   | { type: 'restart' }
-  | { type: 'jump' };
+  | { type: 'jump' }
+  /** Un enemigo eliminado, por quién y cuántos puntos dio. */
+  | { type: 'enemy'; x: number; y: number; points: number; by: 'arenita' | 'alaska' | 'ball' }
+  | { type: 'bark'; stunned: number };
 
 export interface SessionInput {
   p1: PhysicsInput;
@@ -43,7 +53,12 @@ export class PlaySession {
   readonly companion: Companion;
   readonly cam: ClassicCamera;
   objects: ObjectWorld;
+  enemies: EnemyWorld;
   world: PhysicsWorld;
+  /** Enemigos eliminados seguidos sin tocar el piso (combo). */
+  chain = 0;
+  /** Alaska no vuelve a chocar enemigos hasta que esto llegue a 0. */
+  private companionHitCooldown = 0;
   stats = new PlayerStats();
   readonly eat = new EatTracker();
   ballTriggers: BallTriggers;
@@ -56,6 +71,7 @@ export class PlaySession {
 
   constructor(readonly level: Level) {
     this.objects = new ObjectWorld(level.map, level.objects);
+    this.enemies = new EnemyWorld(level.enemies);
     this.world = { map: this.objects.map, switchers: level.switchers };
     this.body = new PlayerBody(level.start.x, level.start.y);
     this.companion = new Companion(level.start.x - COMPANION_START_OFFSET, level.start.y);
@@ -99,6 +115,8 @@ export class PlaySession {
       if (!p.dead && p.y > this.level.deathY) this.kill(out);
     }
     this.objects.step();
+    this.enemies.step({ map: this.level.map, target: p }, this.view);
+    if (!input.fly) this.leaderVsEnemies(out);
 
     if (p.dead) {
       this.deathTimer = (this.deathTimer ?? 0) + 1;
@@ -107,7 +125,7 @@ export class PlaySession {
     }
 
     this.cam.update(p);
-    this.stepCompanion(input, prevX);
+    this.stepCompanion(input, prevX, out);
     this.eat.step(p, input.p1, this.objects.bowls);
     return out;
   }
@@ -131,6 +149,46 @@ export class PlaySession {
     this.eat.reset();
     out.push({ type: 'hurt' });
     return out;
+  }
+
+  private leaderVsEnemies(out: GameEvent[]): void {
+    const p = this.body;
+    if (p.dead) return;
+    if (p.grounded) this.chain = 0;
+    const c = this.enemies.touchLeader(p, this.stats.invincible > 0, this.view);
+    for (const e of c.defeated) this.defeat(e, chainPoints(this.chain++), 'arenita', out);
+    if (c.hurtFrom !== null) this.damage(c.hurtFrom, out);
+  }
+
+  private defeat(e: Enemy, points: number, by: 'arenita' | 'alaska' | 'ball', out: GameEvent[]): void {
+    const { x, y } = e;
+    this.enemies.defeat(e, points);
+    this.stats.score += points;
+    out.push({ type: 'enemy', x, y, points, by });
+  }
+
+  /** Alaska y la pelota contra los enemigos; el ladrido aturde. */
+  private companionVsEnemies(out: GameEvent[]): void {
+    const c = this.companion;
+    const view = this.view;
+    if (this.companionHitCooldown > 0) this.companionHitCooldown--;
+    else if (c.mode !== 'respawn') {
+      const hit = this.enemies.touchCompanion(c.body, c.canAttack, view);
+      for (const e of hit.defeated) this.defeat(e, ENEMY.helperPoints, 'alaska', out);
+      if (hit.hurtFrom !== null) {
+        // Alaska nunca muere: rebota y sigue.
+        hurtPlayer(c.body, hit.hurtFrom);
+        this.companionHitCooldown = ENEMY.companionHitCooldown;
+      }
+    }
+    const ball = c.ballEvent?.ball;
+    if (ball?.hitsEnemies) {
+      for (const e of this.enemies.touchBall(box(ball.x, ball.y, BALL.radius, BALL.radius), view)) this.defeat(e, ENEMY.helperPoints, 'ball', out);
+    }
+    if (this.lastCompanionEvents.barked) {
+      const stunned = this.enemies.stunNear(c.body.x, c.body.y, COMPANION.barkRadius, view);
+      out.push({ type: 'bark', stunned });
+    }
   }
 
   private applyObjectEvent(e: ObjectEvent, out: GameEvent[]): void {
@@ -161,6 +219,8 @@ export class PlaySession {
     }
     this.stats.clearForRespawn();
     this.objects.reset();
+    this.enemies.reset();
+    this.chain = 0;
     const bowl = this.objects.checkpoint;
     if (bowl) this.placeAt(bowl.x + OBJ.bowl.respawnOffset, bowl.y - 1 - PHYS.standHeightRadius);
     else this.placeAt(this.level.start.x, this.level.start.y);
@@ -173,6 +233,8 @@ export class PlaySession {
     this.deathTimer = null;
     this.stats = new PlayerStats();
     this.objects = new ObjectWorld(this.level.map, this.level.objects);
+    this.enemies = new EnemyWorld(this.level.enemies);
+    this.chain = 0;
     this.world = { map: this.objects.map, switchers: this.level.switchers };
     this.ballTriggers = this.makeBallTriggers();
     this.placeAt(this.level.start.x, this.level.start.y);
@@ -190,15 +252,23 @@ export class PlaySession {
     this.eat.reset();
   }
 
-  private stepCompanion(input: SessionInput, leaderPrevX: number): void {
+  private stepCompanion(input: SessionInput, leaderPrevX: number, out: GameEvent[]): void {
     const a = this.companion.body;
-    const ctx: CompanionContext = { view: this.view, deathY: this.level.deathY, bossActive: false, chaseActive: false };
+    const view = this.view;
+    const ctx: CompanionContext = {
+      view,
+      deathY: this.level.deathY,
+      bossActive: false,
+      chaseActive: false,
+      weakEnemyNear: this.enemies.anyNear(a.x, a.y, COMPANION.barkRadius, view),
+    };
     const prev = prevState(a);
     this.objects.focusCompanion(a);
     this.lastCompanionEvents = this.companion.step(this.body, input.p1, input.p2, ctx, this.world);
     if (this.companion.mode !== 'respawn') {
       this.objects.interactCompanion(a, prev, { ...noStepEvents, hitWall: a.pushing });
     }
+    this.companionVsEnemies(out);
     const start = this.ballTriggers.check(leaderPrevX, this.body.x, this.ticks, {
       bossActive: ctx.bossActive,
       chaseActive: ctx.chaseActive,

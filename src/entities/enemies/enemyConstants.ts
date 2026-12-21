@@ -1,0 +1,73 @@
+/** Constantes de enemigos (px y frames de 1/60 s). Ajustables sin tocar la lógica. */
+export const ENEMY = {
+  /** Fuera de la cámara más este margen, los enemigos no se mueven ni chocan (culling). */
+  activeMargin: 96,
+  /** Puntos del combo encadenado sin tocar el piso: el último se repite. */
+  chainPoints: [100, 200, 500, 1000],
+  /** Puntos cuando los elimina Alaska o la pelota. */
+  helperPoints: 100,
+  /** Ladrido de Alaska: aturde a los enemigos débiles este tiempo. */
+  stunFrames: 150,
+  /** Al rebotar contra un enemigo subiendo, se frena esto (px/frame). */
+  bumpUpSlowdown: 1,
+  /** Alaska, tras chocar a un enemigo, no vuelve a chocar por este tiempo. */
+  companionHitCooldown: 60,
+
+  vacuum: {
+    halfWidth: 11,
+    halfHeight: 6,
+    speed: 0.5,
+    /** Recorrido de la patrulla a cada lado de donde arranca. */
+    patrol: 80,
+    /** Pausa al dar la vuelta (telegrafía el giro). */
+    turnPause: 30,
+  },
+  mosquito: {
+    halfWidth: 7,
+    halfHeight: 6,
+    /** Empieza a perseguir a Arenita a esta distancia. */
+    sight: 128,
+    /** No se aleja de su lugar más que esto. */
+    leash: 200,
+    speed: 0.75,
+    /** Zigzag vertical: amplitud (px/frame) y frecuencia (rad/frame). */
+    zigzag: 1.2,
+    zigzagRate: 0.15,
+    hoverAmplitude: 6,
+  },
+  fish: {
+    halfWidth: 7,
+    halfHeight: 10,
+    jumpSpeed: 10,
+    gravity: 0.21875,
+    /** Frames escondido entre saltos. */
+    wait: 110,
+  },
+  pigeon: {
+    halfWidth: 9,
+    halfHeight: 7,
+    /** Se tira en picada si Arenita pasa abajo, a esta distancia horizontal. */
+    sight: 112,
+    /** Frames que se esponja y avisa antes de tirarse. */
+    telegraph: 36,
+    diveSpeed: 3,
+    /** Después de la picada se va volando así. */
+    leaveSpeedX: 2,
+    leaveSpeedY: 1.5,
+    /** Se pierde de vista después de tantos frames yéndose. */
+    leaveFrames: 150,
+  },
+
+  critter: {
+    lifetime: 240,
+    speed: 1,
+    rise: 0.7,
+  },
+  popup: {
+    lifetime: 48,
+    rise: 0.5,
+  },
+  poof: {
+    lifetime: 18,
+  },
+} as const;

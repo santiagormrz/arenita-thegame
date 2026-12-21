@@ -9,21 +9,22 @@ Todo el arte del juego se genera por código; cualquier hoja se puede reemplazar
 - `src/art/sprites/dog.ts` y `alaska.ts`: el títere de perra de pelo largo y las poses de Alaska (58 cuadros, 56×44 px, origen en (28, 29)).
 - `src/art/sprites/props.ts`: objetos chicos (pelota, bolsa-paracaídas, signo "!"), 24×24 px con origen en el centro.
 - `src/art/sprites/objects.ts`: objetos del nivel (croquetas, monitores, resortes, acelerador, pinches, plataforma, tazón y efectos), 32×32 px con origen abajo al centro (16, 32): los objetos de piso se ubican en (x, piso).
+- `src/art/sprites/enemies.ts`: enemigos de la Zona Costanera (mini aspiradora, mosquito, pescado robot, paloma), bichitos liberados (mariposa, pajarito) y nubecita; 32×32 px con origen en el centro (16, 16), dibujados mirando a la izquierda. Las animaciones se llaman como el `pose` de cada enemigo.
 - `src/art/pixel/shapes.ts`: ruido de valor y elipses rotadas con borde peludo, compartidos.
-- `src/art/spritesheet.ts`: `SheetSpec`, `packSheet` (grilla de 8 columnas → RGBA) y `validateSheet`.
+- `src/art/spritesheet.ts`: `SheetSpec`, `packSheet` (grilla de 8 columnas → RGBA), `validateSheet` y `frameAt` (cuadro de una animación fija a los N pasos, para objetos y enemigos).
 - `src/art/registerSheet.ts`: sube la hoja a Phaser con un cuadro con nombre por pose.
 
 Cuadros de Arenita: 48×40 px, el centro físico está en el píxel (24, 22) de cada cuadro y está dibujada mirando a la derecha.
 
 ## Ver las animaciones
-En el juego, **F3** abre el visor con todas las animaciones en bucle (←/→ espeja, ↑/↓ cambia de hoja: Arenita, Alaska, pelota y bolsa, objetos del nivel).
+En el juego, **F3** abre el visor con todas las animaciones en bucle (←/→ espeja, ↑/↓ cambia de hoja: Arenita, Alaska, pelota y bolsa, objetos del nivel, enemigos y bichitos).
 
 ## Reemplazar una hoja por un PNG
 1. Exportá la plantilla:
    ```bash
    npm run sprites:export -- --scale 6
    ```
-   Escribe en `sprites-export/` (una tanda por hoja: `arenita`, `alaska`, `props`, `objects`):
+   Escribe en `sprites-export/` (una tanda por hoja: `arenita`, `alaska`, `props`, `objects`, `enemies`):
    - `arenita.png`: la hoja en tamaño real (la plantilla);
    - `arenita.json`: posición y nombre de cada cuadro, origen y animaciones;
    - `arenita@6x.png`: una vista ampliada para revisar.

@@ -1,3 +1,4 @@
+import type { EnemySpec } from '../entities/enemies/types';
 import type { ObjectSpec } from '../objects/specs';
 import { Layer } from '../physics/collision/types';
 import { PHYS } from '../physics/constants';
@@ -103,6 +104,22 @@ export function sandboxObjects(): ObjectSpec[] {
   ];
 }
 
+/** Enemigos de la Fase 6: uno de cada tipo cerca del principio y algunos más adelante. */
+export function sandboxEnemies(): EnemySpec[] {
+  const lo = SANDBOX.groundLow;
+  const hi = SANDBOX.groundHigh;
+  return [
+    { kind: 'vacuum', x: 260, y: hi - 7 },
+    { kind: 'mosquito', x: 640, y: 720 },
+    { kind: 'pigeon', x: 950, y: SANDBOX.platforms[1].y - 8 },
+    { kind: 'vacuum', x: 2450, y: lo - 7 },
+    { kind: 'fish', x: (SANDBOX.pit.x0 + SANDBOX.pit.x1) / 2, y: lo + 60 },
+    { kind: 'mosquito', x: 3980, y: lo - 90 },
+    { kind: 'pigeon', x: 4900, y: lo - 160 },
+    { kind: 'vacuum', x: 5200, y: lo - 7 },
+  ];
+}
+
 const TAN_22 = Math.tan((22.5 * Math.PI) / 180);
 
 /** Altura de la superficie principal en x (null = pozo). */
@@ -156,5 +173,6 @@ export function buildSandboxLevel(): Level {
     deathY: s.height + 64,
     ballTriggers: [...s.ballTriggers],
     objects: sandboxObjects(),
+    enemies: sandboxEnemies(),
   };
 }

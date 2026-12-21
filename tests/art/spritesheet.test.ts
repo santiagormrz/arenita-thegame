@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { arenitaSheet } from '../../src/art/sprites/arenita';
-import { packSheet, SHEET_COLUMNS, validateSheet } from '../../src/art/spritesheet';
+import { frameAt, packSheet, SHEET_COLUMNS, validateSheet } from '../../src/art/spritesheet';
 import { PHYS } from '../../src/physics/constants';
 
 describe('hoja de Arenita', () => {
@@ -50,5 +50,26 @@ describe('hojas de Alaska y de objetos', () => {
   it('Alaska tiene todas las animaciones de Arenita', async () => {
     const { ALASKA_ANIMATIONS } = await import('../../src/art/sprites/alaska');
     for (const name of Object.keys(arenitaSheet().animations)) expect(ALASKA_ANIMATIONS[name], name).toBeDefined();
+  });
+});
+
+describe('hoja de enemigos', () => {
+  it('es válida y tiene una animación por cada pose de enemigo y bichito', async () => {
+    const { enemiesSheet } = await import('../../src/art/sprites/enemies');
+    const { createEnemy } = await import('../../src/entities/enemies/createEnemy');
+    const sheet = enemiesSheet();
+    expect(validateSheet(sheet)).toEqual([]);
+    const poses = ['vacuum', 'vacuumTurn', 'mosquito', 'fishUp', 'fishDown', 'pigeon', 'pigeonWarn', 'pigeonDive', 'pigeonFly', 'butterfly', 'bird', 'poof'];
+    for (const p of poses) expect(sheet.animations[p], p).toBeDefined();
+    for (const kind of ['vacuum', 'mosquito', 'fish', 'pigeon'] as const) {
+      expect(sheet.animations[createEnemy({ kind, x: 0, y: 0 }).pose], kind).toBeDefined();
+    }
+  });
+
+  it('frameAt: avanza, hace loop y, si no, queda en el último', () => {
+    const def = { frames: ['a', 'b', 'c'], timing: { kind: 'fixed' as const, frames: 2 }, loop: true };
+    expect([0, 1, 2, 4, 6, 7].map((t) => frameAt(def, t))).toEqual(['a', 'a', 'b', 'c', 'a', 'a']);
+    expect(frameAt({ ...def, loop: false }, 100)).toBe('c');
+    expect(frameAt({ ...def, loopFrom: 1 }, 6)).toBe('b');
   });
 });

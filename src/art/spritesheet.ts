@@ -100,3 +100,21 @@ export function validateSheet(spec: SheetSpec): string[] {
   }
   return errors;
 }
+
+/**
+ * Cuadro de una animación de duración fija a los `t` pasos de empezada (para objetos y
+ * enemigos, que no tienen un animador propio). Si no hace loop, queda en el último.
+ */
+export function frameAt(def: AnimationDef, t: number): string {
+  const each = def.timing.kind === 'fixed' ? def.timing.frames : def.timing.base;
+  const n = def.frames.length;
+  let i = Math.floor(Math.max(0, t) / Math.max(1, each));
+  if (i >= n) {
+    if (!def.loop) i = n - 1;
+    else {
+      const from = def.loopFrom ?? 0;
+      i = from + ((i - from) % (n - from));
+    }
+  }
+  return def.frames[i] ?? def.frames[0] ?? '';
+}

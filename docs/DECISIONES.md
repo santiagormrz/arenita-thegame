@@ -153,3 +153,15 @@ Los efectos de sonido (croqueta, monitor, resorte, crunch del tazón, daño, mue
 
 ## 2026-12-21 · La bolsa de Alaska acompaña a Arenita
 Colgada de la bolsa, Alaska se desplaza lo que se movió Arenita además de su deriva propia (si no, corriendo rápido nunca la alcanzaba), y con Arenita en el aire deja de bajar a la altura de suelta, pero no sube si Arenita salta (si no, saltando seguido no se soltaba nunca).
+
+## 2026-12-21 · Enemigos (Fase 6)
+- Viven en `src/entities/enemies/` como clases puras; `EnemyWorld` los crea desde `Level.enemies` (en la Fase 7 vendrán de Tiled) y guarda en pools los efectos (bichitos, nubecitas, puntos).
+- **Culling**: un enemigo solo se mueve y choca si él o su lugar de origen están a menos de 96 px de la cámara. Al reaparecer (perder una vida) vuelven todos a su lugar, igual que los monitores.
+- **Contacto**: atacando (rodando, saltando, spin dash) o invencible, Arenita los elimina; si estaba cayendo y por encima, rebota con la velocidad invertida (como el clásico); subiendo se frena 1 px/frame. Si no ataca, la lastiman (`damage`).
+- **Combo**: cada enemigo eliminado sin tocar el piso vale 100, 200, 500, 1000 y después 1000 cada uno. Se reinicia al apoyarse.
+- **Alaska**: saltando o rodando los elimina (100 puntos); si no, sale despedida como Arenita herida pero nunca muere, y no vuelve a chocar enemigos por 1 s. Ladra si hay un enemigo despierto a 64 px y lo aturde 2,5 s (quieto, temblando, con un "?" arriba e inofensivo). La pelota del evento también los elimina.
+- **Mini aspiradora**: patrulla 80 px a cada lado a 0,5 px/frame siguiendo el piso; se frena medio segundo (luz roja) antes de girar en el borde del recorrido, una pared o un precipicio.
+- **Mosquito**: flota en su lugar; a menos de 128 px persigue a Arenita a 0,75 px/frame zigzagueando, sin alejarse más de 200 px de su lugar.
+- **Pescado robot**: escondido abajo (no choca) y cada ~2 s salta derecho a 10 px/frame.
+- **Paloma**: posada; si Arenita pasa por abajo a menos de 112 px, se esponja 0,6 s (aviso), se tira en picada a donde estaba Arenita y se va volando para siempre.
+- Sonido provisorio "pop" al reventar un enemigo.
