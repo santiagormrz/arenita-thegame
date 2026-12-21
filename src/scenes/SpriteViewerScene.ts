@@ -25,7 +25,10 @@ const SHEETS: readonly { title: string; make: () => SheetSpec }[] = [
 ];
 
 const VIEWER = {
-  columns: 6,
+  /** Columnas como máximo (las hojas de cuadros grandes usan menos y se reparten en páginas). */
+  maxColumns: 8,
+  /** Espacio para el nombre debajo de cada cuadro. */
+  labelSpace: 10,
   top: 22,
   /** Velocidad de muestra (px/frame) para animaciones que dependen de la velocidad. */
   demoSpeed: { walk: 2, run: 6, sprint: 12, ball: 8 } as Readonly<Record<string, number>>,
@@ -46,12 +49,43 @@ interface Cell {
   hold: number;
 }
 
-/** Visor de sprites (F3): todas las animaciones de una hoja en bucle. ←/→ espeja, ↑/↓ cambia de hoja. */
+interface Page {
+  title: string;
+  sheet: SheetSpec;
+  names: readonly string[];
+  cw: number;
+  ch: number;
+  columns: number;
+}
+
+/** Reparte las animaciones de cada hoja en páginas donde los cuadros entran a tamaño real. */
+function paginate(): Page[] {
+  const pages: Page[] = [];
+  for (const entry of SHEETS) {
+    const sheet = entry.make();
+    const d = sheet.density ?? 1;
+    const columns = Math.max(1, Math.min(VIEWER.maxColumns, Math.floor(GAME_WIDTH / (sheet.frameWidth / d))));
+    const cw = Math.floor(GAME_WIDTH / columns);
+    const rows = Math.max(1, Math.floor((GAME_HEIGHT - VIEWER.top) / (sheet.frameHeight / d + VIEWER.labelSpace)));
+    const ch = Math.floor((GAME_HEIGHT - VIEWER.top) / rows);
+    const names = Object.keys(sheet.animations);
+    const per = columns * rows;
+    const count = Math.ceil(names.length / per);
+    for (let i = 0; i < count; i++) {
+      const title = count > 1 ? `${entry.title} (${i + 1}/${count})` : entry.title;
+      pages.push({ title, sheet, names: names.slice(i * per, (i + 1) * per), cw, ch, columns });
+    }
+  }
+  return pages;
+}
+
+/** Visor de sprites (F3): todas las animaciones de una hoja en bucle. ←/→ espeja, ↑/↓ cambia de página. */
 export class SpriteViewerScene extends Phaser.Scene {
   private cells: Cell[] = [];
   private loop!: FixedStepLoop;
   private flip = false;
   private sheetIndex = 0;
+  private pages: Page[] = [];
 
   constructor() {
     super(SceneKey.SpriteViewer);
@@ -60,34 +94,31 @@ export class SpriteViewerScene extends Phaser.Scene {
   create(): void {
     useWorldCamera(this);
     this.loop = new FixedStepLoop(SIM_HZ, MAX_STEPS_PER_FRAME, () => this.step());
+    this.pages = paginate();
     this.build();
   }
 
   /** Arma la grilla de la hoja actual. */
   private build(): void {
     this.children.removeAll(true);
-    const entry = SHEETS[this.sheetIndex] ?? SHEETS[0];
-    if (!entry) return;
-    const sheet: SheetSpec = entry.make();
+    const page = this.pages[this.sheetIndex] ?? this.pages[0];
+    if (!page) return;
+    const { sheet, cw, ch, columns } = page;
     this.cells = [];
     this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, VIEWER.background).setOrigin(0, 0);
-    pixelText(this, 4, 4, `Visor de sprites · ${entry.title}`, VIEWER.label);
-    pixelText(this, 4, 12, 'F3 volver  ←/→ espejar  ↑/↓ hoja', 0x8899bb);
+    pixelText(this, 4, 4, `Visor de sprites · ${page.title}`, VIEWER.label);
+    pixelText(this, 4, 12, 'F3 volver  ←/→ espejar  ↑/↓ página', 0x8899bb);
 
-    const names = Object.keys(sheet.animations);
-    const rows = Math.ceil(names.length / VIEWER.columns);
-    const cw = Math.floor(GAME_WIDTH / VIEWER.columns);
-    const ch = Math.floor((GAME_HEIGHT - VIEWER.top) / rows);
-    names.forEach((name, i) => {
+    const d = sheet.density ?? 1;
+    page.names.forEach((name, i) => {
       const def = sheet.animations[name];
       if (!def) return;
-      const x = (i % VIEWER.columns) * cw;
-      const y = VIEWER.top + Math.floor(i / VIEWER.columns) * ch;
+      const x = (i % columns) * cw;
+      const y = VIEWER.top + Math.floor(i / columns) * ch;
       this.add.rectangle(x + 1, y + 1, cw - 2, ch - 2, VIEWER.cell).setOrigin(0, 0);
       const image = this.add
-        .image(x + cw / 2, y + ch / 2 - 4, sheet.key, def.frames[0])
-        .setOrigin(sheet.originX / sheet.frameWidth, sheet.originY / sheet.frameHeight)
-        .setScale(1 / (sheet.density ?? 1));
+        .image(x + cw / 2, y + (ch - VIEWER.labelSpace) / 2, sheet.key, def.frames[0])
+        .setScale(1 / d);
       pixelText(this, x + cw / 2, y + ch - 10, name, 0xc8d0e8).setOrigin(0.5, 0);
       this.cells.push({ name, def, image, index: 0, timer: 0, hold: 0 });
     });
@@ -108,7 +139,7 @@ export class SpriteViewerScene extends Phaser.Scene {
     if (p1.pressed('left')) this.flip = true;
     if (p1.pressed('right')) this.flip = false;
     if (p1.pressed('up') || p1.pressed('down')) {
-      const n = SHEETS.length;
+      const n = this.pages.length;
       this.sheetIndex = (this.sheetIndex + (p1.pressed('up') ? n - 1 : 1)) % n;
       this.build();
       return;

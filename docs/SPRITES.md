@@ -4,9 +4,7 @@ Todo el arte del juego se genera por código; cualquier hoja se puede reemplazar
 
 ## Cómo está hecho
 - `src/art/pixel/Raster.ts`: raster de paleta indexada con primitivas (elipse, segmento grueso, polígono, Bézier) y `compose`, que pinta partes con contorno propio y un contorno de silueta.
-- `src/art/sprites/cat.ts`: el "títere" de gata (paleta, manchas calicó, cabeza, cuerpo, patas, cola, bolita) parametrizado por una pose. Sigue la hoja de referencia del personaje.
-- `src/art/sprites/arenita.ts`: las poses de Arenita (54 cuadros) y la tabla de animaciones.
-- `src/art/sprites/dog.ts` y `alaska.ts`: el títere de perra de pelo largo y las poses de Alaska (58 cuadros, 56×44 px, origen en (28, 29)).
+- `src/art/sprites/arenita.ts`, `alaska.ts` y `santi.ts`: los personajes. Sus cuadros salen de la hoja de referencia (ver "Personajes desde la referencia"); estos módulos los ubican sobre el cuerpo físico y arman las animaciones.
 - `src/art/sprites/props.ts`: objetos chicos (pelota, bolsa-paracaídas, signo "!"), 24×24 px con origen en el centro.
 - `src/art/sprites/objects.ts`: objetos del nivel (croquetas, monitores, resortes, acelerador, pinches, plataforma, tazón y efectos), 32×32 px con origen abajo al centro (16, 32): los objetos de piso se ubican en (x, piso).
 - `src/art/sprites/enemies.ts`: enemigos de la Zona Costanera (mini aspiradora, mosquito, pescado robot, paloma), bichitos liberados (mariposa, pajarito) y nubecita; 32×32 px con origen en el centro (16, 16), dibujados mirando a la izquierda. Las animaciones se llaman como el `pose` de cada enemigo.
@@ -38,8 +36,12 @@ En el juego, **F3** abre el visor con todas las animaciones en bucle (←/→ es
 
 Los nombres de cuadro y las animaciones (velocidades, loops) siguen saliendo de `arenita.ts`; el PNG solo cambia los píxeles.
 
-## Densidad 2× (personajes)
+## Personajes desde la referencia
 
-Desde la Fase 7 el canvas tiene el doble de píxeles que el mundo. Arenita, Alaska, Santi y el snorkel se dibujan con `ScaledRaster` (`src/art/pixel/ScaledRaster.ts`): las poses se escriben en píxeles del mundo, pero cada uno se rasteriza en 2×2 píxeles reales, así las formas salen más suaves y el contorno queda de 1 píxel real. La hoja declara `density: 2` (cuadros y origen en píxeles reales) y se muestra a escala 0,5. Para reemplazar una hoja de personaje por PNG, dibujala al doble de tamaño.
+Arenita, Alaska y Santi **no se dibujan por código**: salen de la hoja de referencia `docs/referencias/personajes.webp`.
 
-Cada cuadro de Arenita y Alaska guarda dónde está la cabeza (`head`); `CharacterSprite` usa ese dato para ponerles las antiparras y el snorkel bajo el agua.
+1. `python3 scripts/reference/extract_characters.py` (requiere Pillow, numpy y scipy) encuentra la grilla de píxeles original de la imagen (~3,48 px de imagen por píxel), vuelve a la resolución nativa, separa cada cuadro, limpia el halo del fondo, reduce los colores a una paleta por personaje y escribe `src/art/sprites/data/referenceFrames.ts`. No editar ese archivo a mano.
+2. `src/art/sprites/reference.ts` (`ReferenceSprites`) ubica cada recorte en el cuadro del juego: apoyado en el piso físico o centrado en el cuerpo si está en el aire, alineado por la cabeza para que no tiemble al correr. También genera los cuadros que la referencia no trae: la bolita (un disco de pelaje que gira) y la caída patas para arriba.
+3. Un píxel de la referencia es un píxel del mundo (`density` 1). Para cambiar un cuadro, editá la imagen de referencia y volvé a correr el script.
+
+El snorkel sigue dibujándose por código a 2× (`ScaledRaster`, `density: 2`) para que el tubo y la correa queden finos.
