@@ -19,6 +19,9 @@ export interface AnimSource {
   lookingUp: boolean;
   facing: 1 | -1;
   visualAngle: number;
+  hurt: boolean;
+  dead: boolean;
+  sprung: boolean;
 }
 
 /** Cómo dibujar a Arenita este paso. */
@@ -32,7 +35,7 @@ export interface AnimView {
 }
 
 /**
- * Animación que la física no decide y fija el juego (daño, muerte, festejo; en Alaska también
+ * Animación que la física no decide y fija el juego (festejo, comer; en Alaska también
  * ladrar, sorpresa y colgada de la bolsa). Tiene que existir en la hoja.
  */
 export type AnimOverride = string;
@@ -60,7 +63,7 @@ export function frameDuration(def: AnimationDef, index: number, speed: number): 
 }
 
 /** Animaciones que no rotan con la superficie (la bolita gira por su cuenta). */
-const UPRIGHT = new Set(['ball']);
+const UPRIGHT = new Set(['ball', 'hurt', 'death']);
 
 function jumpPhase(ysp: number): string {
   if (ysp < -ANIM.jumpApexSpeed) return 'jumpUp';
@@ -76,10 +79,12 @@ function moveAnimation(speed: number): string {
 
 /** Elige animación según el estado físico (lógica pura, sin reloj). */
 export function selectAnimation(p: AnimSource, idleFrames: number): string {
+  if (p.dead) return 'death';
+  if (p.hurt) return 'hurt';
   if (p.spindashing) return 'spindash';
   if (!p.grounded) {
     // Salta como una gata, no hecha bolita; solo rueda en el aire si venía rodando.
-    if (p.jumping) return jumpPhase(p.ysp);
+    if (p.jumping || p.sprung) return jumpPhase(p.ysp);
     if (p.rolling) return 'ball';
     if (p.ysp > ANIM.jumpApexSpeed) return 'jumpFall';
     return moveAnimation(Math.hypot(p.xsp, p.ysp));

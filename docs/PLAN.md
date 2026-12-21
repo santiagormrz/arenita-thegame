@@ -74,12 +74,12 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - Cambiar las constantes cambia el comportamiento sin tocar otra lógica.
 
 ## Fase 5 — Objetos
-- [ ] Croquetas (y dispersión al recibir daño, recuperables por tiempo)
-- [ ] Monitores: croquetas ×10, collar escudo, pantuflas veloces, invencibilidad, vida extra
-- [ ] Resortes, aceleradores, rampas lanzadoras, plataformas móviles, pinches
-- [ ] Vidas, muerte, reaparición en checkpoint, vida extra cada 100 croquetas
-- [ ] **Checkpoint = tazón de Arenita** (GDD §5.1): se llena de croquetas con animación y evento de sonido "crunch"
-- [ ] Animación idle especial: Arenita se agacha y come cerca de un tazón activado
+- [x] Croquetas (y dispersión al recibir daño, recuperables por tiempo)
+- [x] Monitores: croquetas ×10, collar escudo, pantuflas veloces, invencibilidad, vida extra
+- [x] Resortes, aceleradores, rampas lanzadoras, plataformas móviles, pinches
+- [x] Vidas, muerte, reaparición en checkpoint, vida extra cada 100 croquetas (HUD mínimo en el sandbox; el definitivo en la Fase 9)
+- [x] **Checkpoint = tazón de Arenita** (GDD §5.1): se llena de croquetas con animación y evento de sonido "crunch" (sonido provisorio)
+- [x] Animación idle especial: Arenita se agacha y come cerca de un tazón activado
 
 **Criterios — tazón**
 - El tazón se activa al pasar a cualquier velocidad (probado hasta la velocidad máxima de rodar, 16 px/frame), rodando y en el aire, sin "saltearlo" (detección por barrido, test).

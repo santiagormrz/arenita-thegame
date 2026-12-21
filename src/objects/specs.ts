@@ -1,0 +1,21 @@
+/** Objetos de un nivel tal como se colocan (en la Fase 7 vendrán de Tiled). Coordenadas en px. */
+
+export type MonitorKind = 'croquetas' | 'shield' | 'shoes' | 'invincible' | 'life';
+
+export type ObjectSpec =
+  /** Croqueta: (x, y) es el centro. */
+  | { type: 'croqueta'; x: number; y: number }
+  /** Monitor apoyado en el piso: (x, y) es el centro de la base (y = piso). */
+  | { type: 'monitor'; x: number; y: number; kind: MonitorKind }
+  /** Resorte apoyado en el piso (up) o contra una pared (left/right = hacia dónde empuja). */
+  | { type: 'spring'; x: number; y: number; dir: 'up' | 'left' | 'right'; strength: 'yellow' | 'red' }
+  /** Acelerador en el piso: empuja hacia `dir`. */
+  | { type: 'booster'; x: number; y: number; dir: 1 | -1 }
+  /** Rampa lanzadora: sube de y (piso) hasta y − height a lo largo de width, hacia `dir`. */
+  | { type: 'ramp'; x: number; y: number; width: number; height: number; dir: 1 | -1 }
+  /** Plataforma móvil atravesable desde abajo: (x, y) borde izquierdo y superior al centro del recorrido. */
+  | { type: 'platform'; x: number; y: number; width: number; axis: 'x' | 'y'; amplitude: number; period: number }
+  /** Pinches hacia arriba apoyados en el piso. */
+  | { type: 'spikes'; x: number; y: number; width: number }
+  /** Tazón de Arenita (checkpoint) apoyado en el piso. */
+  | { type: 'bowl'; x: number; y: number };

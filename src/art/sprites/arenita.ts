@@ -323,6 +323,23 @@ function loafPose(yawn: boolean, breath = 0): CatPose {
   };
 }
 
+/** Come del tazón: cola atrás, patas delanteras rectas y la cabeza baja, masticando. */
+function eatPose(i: number): CatPose {
+  return stand({
+    body: { x: 19, y: 27, rx: 11.5, ry: 5.6, rot: 0.12 },
+    head: { x: 35, y: 29 + i },
+    eyes: 'closed',
+    mouth: i === 1 ? 'open' : 'none',
+    legs: [
+      { hip: [13, 30], foot: [15, G], far: true },
+      { hip: [27, 29], foot: [30, G], far: true },
+      { hip: [11, 30], foot: [12, G] },
+      { hip: [26, 29], foot: [28, G] },
+    ],
+    tail: sitTail,
+  });
+}
+
 function sleepPose(breath: number): CatPose {
   return {
     ...loafPose(false, breath),
@@ -452,6 +469,7 @@ function buildFrames(): SpriteFrame[] {
   frames.push(frame('loaf', loafPose(false)));
   frames.push(frame('loafYawn', loafPose(true)));
   for (let i = 0; i < 2; i++) frames.push(frame(`sleep${i}`, sleepPose(i)));
+  for (let i = 0; i < 2; i++) frames.push(frame(`eat${i}`, eatPose(i)));
   return frames;
 }
 
@@ -479,6 +497,7 @@ export const ARENITA_ANIMATIONS: Readonly<Record<string, AnimationDef>> = {
   lie: still('loaf'),
   yawn: { frames: ['loaf', 'loafYawn', 'loaf'], timing: { kind: 'fixed', frames: 30 }, durations: [20, 70, 30], loop: false },
   sleep: { frames: seq('sleep', 2), timing: { kind: 'fixed', frames: 45 }, loop: true },
+  eat: { frames: seq('eat', 2), timing: { kind: 'fixed', frames: 10 }, loop: true },
 };
 
 let cached: SheetSpec | null = null;

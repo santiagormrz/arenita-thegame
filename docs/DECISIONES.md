@@ -123,3 +123,33 @@ Alaska es otro `PlayerBody` con la misma hitbox y `stepPlayer`, y el mismo `Play
 
 ## 2026-12-20 · Paleta de Alaska
 Pelaje negro con reflejos gris azulado (ruido de baja frecuencia): un negro plano no se lee sobre fondos oscuros ni muestra el pelo largo. Formas utilitarias del ruido (`valueNoise`, `rotatedEllipse`) pasaron a `src/art/pixel/shapes.ts` para compartirlas entre gata y perra.
+
+## 2026-12-21 · Objetos sólidos dentro del mapa de colisión
+Monitores, resortes, rampas lanzadoras, plataformas móviles y pinches son sólidos para los mismos sensores que el terreno: `ObjectCollisionMap` envuelve al mapa de tiles y suma los objetos cercanos al personaje que se está moviendo. Así Arenita se para, empuja y choca contra ellos sin código aparte. La solidez depende de quién pregunta: rodando o saltando, el monitor solo es sólido desde abajo (techo) y se rompe al tocarlo; para Alaska los monitores no existen. Las plataformas móviles son atravesables desde abajo y llevan a quien está parada encima.
+
+## 2026-12-21 · Daño, muerte y reaparición
+- Daño: con collar, lo pierde; si no, con croquetas las desparrama (hasta 32, en dos círculos como el clásico; se pueden juntar después de 64 frames y duran 256); sin croquetas, muere. Herida sale despedida hacia atrás (2, −4) con gravedad 0.1875, sin control hasta tocar el piso; después, 2 s invulnerable titilando.
+- Muerte (o caer a un pozo): salta y cae atravesando todo; a los 150 frames pierde una vida y reaparece 20 px antes del último tazón activado (para no taparlo), o en el inicio. Croquetas, monitores y demás vuelven a su lugar; los tazones quedan llenos.
+- Sin vidas: "¡Fin del juego!" 3 s y el nivel vuelve a empezar de cero (los continues son de la Fase 9).
+- Vida extra cada 100 croquetas juntadas (100, 200, 300…); al perder una vida se vuelve a contar desde 100.
+
+## 2026-12-21 · Resortes, aceleradores y rampas
+- Resorte hacia arriba: lanza a 10 (amarillo) o 16 (rojo) px/frame, de pie (se dibuja como salto) y sin cortar el salto al soltar. Lateral: fija la ground speed en ±10 y bloquea el control 16 frames.
+- Acelerador: ground speed 16 hacia donde apunta.
+- Rampa lanzadora: una cuña sólida; si pasa el borde alto a más de 4 px/frame, sale con al menos 8 en x y −7 en y.
+- Pinches (hacia arriba): lastiman al pararse encima; de costado son pared.
+
+## 2026-12-21 · Pantuflas veloces
+Mientras duran, la física usa velocidad máxima 12, aceleración y fricción 0.09375, aceleración aérea 0.1875 y fricción rodando 0.046875 (el doble de lo normal, como el clásico).
+
+## 2026-12-21 · Comer en el tazón
+Quieta, sin input y a menos de 28 px de un tazón activado durante 1 s, se da vuelta hacia el tazón y come (animación de 2 cuadros con la cabeza baja). Alaska tiene la animación `eat` (sentada) para la llegada a Santi, pero no come de los tazones.
+
+## 2026-12-21 · Sonido y HUD provisorios
+Los efectos de sonido (croqueta, monitor, resorte, crunch del tazón, daño, muerte, vida extra) se sintetizan con WebAudio en `src/audio/sfx.ts` hasta el motor de la Fase 10. El sandbox muestra un HUD mínimo (puntos, croquetas, vidas y efectos activos); el definitivo, con tiempo, es de la Fase 9.
+
+## 2026-12-21 · Sesión de juego pura
+`PlaySession` (`src/game/`) reúne a Arenita, Alaska, objetos, cámara, croquetas y vidas; la escena solo le pasa la entrada y dibuja. Así la muerte, la reaparición y el fin del juego se prueban con Vitest.
+
+## 2026-12-21 · La bolsa de Alaska acompaña a Arenita
+Colgada de la bolsa, Alaska se desplaza lo que se movió Arenita además de su deriva propia (si no, corriendo rápido nunca la alcanzaba), y con Arenita en el aire deja de bajar a la altura de suelta, pero no sube si Arenita salta (si no, saltando seguido no se soltaba nunca).

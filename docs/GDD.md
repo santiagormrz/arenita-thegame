@@ -145,12 +145,13 @@ A Alaska le encanta la pelota, y a veces se olvida de todo lo demás.
 
 ## 5. Objetos y sistemas
 
-- **Croquetas** (anillos): al recibir daño se desparraman y se pueden recuperar unos segundos. Daño con 0 croquetas = vida perdida. 100 croquetas = vida extra.
-- **Monitores** (bolsas de alimento / cajas), se rompen saltando encima:
+- **Croquetas** (anillos): al recibir daño se desparraman (hasta 32) y se pueden recuperar unos segundos. Daño con 0 croquetas = vida perdida. Cada 100 croquetas = vida extra.
+- **Resortes** (amarillo y rojo, hacia arriba o laterales), **aceleradores**, **rampas lanzadoras**, **plataformas móviles** y **pinches**. Alaska usa resortes, aceleradores y rampas; los pinches no la lastiman.
+- **Monitores** (bolsitas de alimento con el premio en la etiqueta), se rompen saltando encima o rodando contra ellos; desde abajo son techo:
   - Croquetas ×10
   - Collar escudo (absorbe un golpe)
-  - Pantuflas veloces (velocidad aumentada temporal)
-  - Invencibilidad (brillo + música especial)
+  - Pantuflas veloces (velocidad aumentada 20 s)
+  - Invencibilidad (estrellitas alrededor + música especial, 20 s)
   - Vida extra (cara de Arenita)
 - **Checkpoint**: **tazón de comida para gatos** que se llena de croquetas (ver §5.1).
 - **Puntaje**: enemigos (combo encadenado sin tocar el piso: 100, 200, 500, 1000…), bonus de tiempo, bonus de croquetas, bonus de combos.

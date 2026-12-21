@@ -190,3 +190,33 @@ describe('animaciones propias de Alaska', () => {
     }
   });
 });
+
+describe('bolsa con Arenita corriendo', () => {
+  it('la bolsa acompaña a Arenita aunque corra rápido', () => {
+    const d = new Duo(flatWorld(), 300, 280);
+    d.alaska.body.y = 2000;
+    d.step();
+    expect(d.alaska.mode).toBe('respawn');
+    // Arenita se mueve 8 px por paso (sin física, como volando) y queda en el aire.
+    const ctx = { view: viewAround(d.leader), deathY: 1000, bossActive: false, chaseActive: false };
+    for (let f = 0; f < 120; f++) {
+      d.leader.x += 8;
+      d.leader.grounded = false;
+      ctx.view = viewAround(d.leader);
+      d.alaska.step(d.leader, NO_INPUT, NO_INPUT, ctx, d.world);
+    }
+    expect(Math.abs(d.leader.x - d.alaska.body.x)).toBeLessThan(COMPANION.respawnOffsetX + 4);
+  });
+});
+
+describe('bolsa con Arenita saltando', () => {
+  it('baja y se suelta aunque Arenita salte todo el tiempo', () => {
+    const d = new Duo(flatWorld(), 300, 280);
+    d.alaska.body.y = 2000;
+    d.step();
+    expect(d.alaska.mode).toBe('respawn');
+    // Saltos seguidos: apenas toca el piso, salta de nuevo.
+    d.run(600, (f) => input({ jumpPressed: f % 2 === 0, jumpHeld: true }));
+    expect(d.alaska.mode).toBe('follow');
+  });
+});

@@ -14,7 +14,7 @@ function src(over: Partial<AnimSource> = {}): AnimSource {
   return {
     gsp: 0, xsp: 0, ysp: 0, grounded: true, rolling: false, jumping: false, spindashing: false,
     skidding: false, pushing: false, balancing: false, edgeSide: 0, crouching: false,
-    lookingUp: false, facing: 1, visualAngle: 0, ...over,
+    lookingUp: false, facing: 1, visualAngle: 0, hurt: false, dead: false, sprung: false, ...over,
   };
 }
 
@@ -35,6 +35,12 @@ describe('selectAnimation', () => {
     expect(selectAnimation(src({ balancing: true }), 0)).toBe('balance');
     expect(selectAnimation(src({ crouching: true }), 0)).toBe('crouch');
     expect(selectAnimation(src({ lookingUp: true }), 0)).toBe('lookUp');
+  });
+  it('herida, muerta y lanzada por un resorte', () => {
+    expect(selectAnimation(src({ grounded: false, hurt: true, rolling: true }), 0)).toBe('hurt');
+    expect(selectAnimation(src({ grounded: false, dead: true, hurt: true }), 0)).toBe('death');
+    expect(selectAnimation(src({ grounded: false, sprung: true, ysp: -8 }), 0)).toBe('jumpUp');
+    expect(selectAnimation(src({ grounded: false, sprung: true, ysp: 3 }), 0)).toBe('jumpFall');
   });
   it('aburrimiento: se echa, bosteza y se duerme', () => {
     expect(selectAnimation(src(), ANIM.lieAfter)).toBe('lie');
