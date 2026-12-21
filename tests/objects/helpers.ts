@@ -65,5 +65,6 @@ export function testLevel(objects: ObjectSpec[], extra?: (b: LevelBuilder) => vo
     ballTriggers: [],
     objects,
     enemies,
+    water: [],
   };
 }

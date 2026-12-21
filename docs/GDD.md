@@ -186,7 +186,7 @@ Cada zona: 2 actos (el 2 termina con jefe), paleta propia, parallax multicapa, t
 
 | # | Zona | Ambientación | Gimmicks | Enemigos típicos | Jefe |
 |---|---|---|---|---|---|
-| 1 | **Costanera** | Costanera del Paraná al atardecer: barandas, escalinatas, bancos, pescadores, lanchas | Camalotes flotantes como plataformas, agua con ahogo y burbujas. Tutorial | Mini aspiradoras, mosquitos, pescados robot, palomas | La Aspiradora en lancha con arpón |
+| 1 | **Costanera** | Costanera del Paraná al atardecer: barandas, escalinatas, bancos, pescadores, lanchas | Camalotes flotantes como plataformas, agua con burbujas (sin ahogo: bajo el agua se ponen antiparras y snorkel). Tutorial | Mini aspiradoras, mosquitos, pescados robot, palomas | La Aspiradora en lancha con arpón |
 | 2 | **Barrancas** | Barrancas y Parque Urquiza: escaleras de piedra, árboles, miradores, puentes, cascadas | Pendientes enormes, loops, puentes de madera que ceden | Mini aspiradoras, palomas, ratas, chicharras robot | Cortadora de pasto gigante que baja la pendiente |
 | 3 | **Túnel** | Túnel bajo el río (inspirado en el Subfluvial) | Tubos a toda velocidad, loops en túnel, autos como peligro, filtraciones de agua | Cucarachas, ratas, mini aspiradoras | Persecución contra camión robot |
 | 4 | **Centro** | Calles del centro | Baldosas flojas que salpican, semáforos que habilitan pasos, toldos que rebotan, carritos de super como plataformas móviles | Palomas, bolsas de basura, ratas | Colectivo blindado / carrito gigante |

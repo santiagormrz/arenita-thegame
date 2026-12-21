@@ -37,3 +37,9 @@ En el juego, **F3** abre el visor con todas las animaciones en bucle (←/→ es
 5. Recargá el juego. Si el PNG no mide lo mismo que la hoja generada, se avisa en la consola del navegador y se sigue usando el arte generado.
 
 Los nombres de cuadro y las animaciones (velocidades, loops) siguen saliendo de `arenita.ts`; el PNG solo cambia los píxeles.
+
+## Densidad 2× (personajes)
+
+Desde la Fase 7 el canvas tiene el doble de píxeles que el mundo. Arenita, Alaska, Santi y el snorkel se dibujan con `ScaledRaster` (`src/art/pixel/ScaledRaster.ts`): las poses se escriben en píxeles del mundo, pero cada uno se rasteriza en 2×2 píxeles reales, así las formas salen más suaves y el contorno queda de 1 píxel real. La hoja declara `density: 2` (cuadros y origen en píxeles reales) y se muestra a escala 0,5. Para reemplazar una hoja de personaje por PNG, dibujala al doble de tamaño.
+
+Cada cuadro de Arenita y Alaska guarda dónde está la cabeza (`head`); `CharacterSprite` usa ese dato para ponerles las antiparras y el snorkel bajo el agua.

@@ -95,14 +95,15 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - [x] Puntos y combos encadenados en el aire
 
 ## Fase 7 — Pipeline de niveles + Zona Costanera
-- [ ] Carga de `.tmj` de Tiled (capas de colisión A/B, decoración, objetos)
-- [ ] Parallax multicapa, tileset de la zona
-- [ ] Agua: física subacuática, burbujas, ahogo
-- [ ] Actos 1 y 2
-- [ ] Santi como meta + animación de recibimiento + tabla de puntaje
-- [ ] **Llegada con tazón** (GDD §5.2): Santi espera con un tazón en la mano; Arenita come antes de la tabla de puntaje
-- [ ] Objetos de Tiled `tazon` (checkpoint) y `pelota` (trigger del evento de Alaska) leídos desde los `.tmj`
-- [ ] 1 o 2 triggers `pelota` por acto de la Costanera, en tramos tranquilos
+- [x] Carga de `.tmj` de Tiled (capas de colisión A/B, decoración, objetos) — formato en `docs/NIVELES.md`
+- [x] Parallax multicapa, tileset de la zona
+- [x] Agua: física subacuática, burbujas, camalotes (**sin ahogo**: antiparras y snorkel, ver DECISIONES)
+- [x] Actos 1 y 2 (generados por código en `scripts/levels/` → `public/levels/*.tmj`, editables en Tiled)
+- [x] Santi como meta + animación de recibimiento + tabla de puntaje
+- [x] **Llegada con tazón** (GDD §5.2): Santi espera con un tazón en la mano; Arenita come antes de la tabla de puntaje
+- [x] Objetos de Tiled `tazon` (checkpoint) y `pelota` (trigger del evento de Alaska) leídos desde los `.tmj`
+- [x] 1 o 2 triggers `pelota` por acto de la Costanera, en tramos tranquilos
+- [x] Extra pedido: render a 2× (canvas 848×480) y personajes con el doble de detalle según la referencia nueva
 
 **Criterios — llegada y objetos de Tiled**
 - Al tocar la meta el cronómetro se detiene; la secuencia (Santi se agacha, apoya el tazón, Arenita come ~2 s, Alaska se sienta moviendo la cola, caricias) termina en la tabla de puntaje.

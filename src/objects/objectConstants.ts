@@ -87,4 +87,20 @@ export const OBJ = {
     /** Al reaparecer queda a esta distancia en x del tazón (detrás, para no taparlo). */
     respawnOffset: -20,
   },
+  camalote: {
+    thickness: 6,
+    /** Cuánto se hunde con alguien encima y a qué velocidad (px/frame). */
+    sink: 5,
+    sinkSpeed: 0.5,
+    /** Vaivén sobre el agua: amplitud (px) y período (frames). */
+    bob: 1,
+    bobPeriod: 120,
+  },
+  bubbles: {
+    /** Cada tanto larga una burbujita (adorno). */
+    smallEvery: 40,
+    /** Cada tanto larga una burbuja grande. */
+    bigEvery: 300,
+    riseSpeed: 0.5,
+  },
 } as const;

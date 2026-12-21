@@ -1,4 +1,6 @@
-import { compose, Raster, type Point } from '../pixel/Raster';
+import { compose, type Raster, type Point } from '../pixel/Raster';
+import { ScaledRaster } from '../pixel/ScaledRaster';
+import { CHARACTER_DENSITY } from './density';
 import { rotatedEllipse, valueNoise } from '../pixel/shapes';
 
 /**
@@ -32,12 +34,12 @@ export const C = {
 export const ARENITA_PALETTE: readonly number[] = [
   0x000000, // transparente
   0x30262a, // contorno
-  0x7d7472, // gris
-  0x645c5a, // gris sombra
-  0x544c4b, // gris oscuro (manchas)
+  0x7b7473, // gris
+  0x625b5a, // gris sombra
+  0x4c4546, // gris oscuro (manchas)
   0x3f3838, // punta de la cola
-  0xe2b48d, // durazno
-  0xc79470, // durazno sombra
+  0xdb9b62, // durazno (naranja diluido)
+  0xb97c4b, // durazno sombra
   0xf5efe7, // blanco
   0xd6cdc4, // blanco sombra
   0xa9cf5f, // ojos verdes
@@ -89,11 +91,13 @@ export const ORIGIN_Y = 22;
 /** Fila de apoyo de las patas (el contorno cae una fila más abajo, sobre el piso físico). */
 export const GROUND = 35;
 
-const HEAD_RX = 6.3;
-const HEAD_RY = 5.6;
-const LEG_RADIUS = 1.25;
+const HEAD_RX = 6.7;
+const HEAD_RY = 5.9;
+const LEG_RADIUS = 1.65;
 /** Desde esta distancia a la pata (px) empieza la media blanca. */
-const SOCK_LENGTH = 3.2;
+const SOCK_LENGTH = 3.6;
+/** El cuerpo un poco más alto que la pose: gata robusta como en la referencia. */
+const BODY_FLUFF = 1.1;
 
 // ---------------------------------------------------------------------------
 // Manchas: ruido de valor determinista en coordenadas locales del cuerpo, así cada
@@ -101,7 +105,7 @@ const SOCK_LENGTH = 3.2;
 
 /** Color del pelaje calicó en un punto local: manchas grandes durazno y gris oscuro sobre gris. */
 function calico(lx: number, ly: number, seed = 0): number {
-  const n = valueNoise(lx / 3.4 + 11 + seed, ly / 2.6 + 5) * 0.75 + valueNoise(lx / 1.6 + 40 + seed, ly / 1.6) * 0.25;
+  const n = valueNoise(lx / 4 + 11 + seed, ly / 2.8 + 5) * 0.8 + valueNoise(lx / 1.8 + 40 + seed, ly / 1.8) * 0.2;
   if (n > 0.6) return C.cream;
   if (n < 0.36) return C.grayDark;
   return C.gray;
@@ -173,23 +177,23 @@ function drawHead(r: Raster, pose: CatPose): void {
   // Nariz y boca, adelante del hocico.
   const nx = cx + 5;
   const ny = cy + 1;
-  r.set(nx, ny, C.nose);
-  r.set(nx - 1, ny, C.nose);
+  r.dot(nx, ny, C.nose);
+  r.dot(nx - 1, ny, C.nose);
   switch (pose.mouth ?? 'none') {
     case 'none':
-      r.set(nx - 1, ny + 2, C.whiteShade);
+      r.dot(nx - 1, ny + 2, C.whiteShade);
       break;
     case 'smile':
-      r.set(nx - 2, ny + 2, C.pupil);
-      r.set(nx - 1, ny + 3, C.pupil);
-      r.set(nx, ny + 2, C.pupil);
+      r.dot(nx - 2, ny + 2, C.pupil);
+      r.dot(nx - 1, ny + 3, C.pupil);
+      r.dot(nx, ny + 2, C.pupil);
       break;
     case 'open':
       r.ellipse(nx - 1, ny + 2.6, 1.1, 1.2, C.mouth);
       break;
     case 'yawn':
       r.ellipse(nx - 1, ny + 3, 1.6, 2, C.mouth);
-      r.set(nx - 1, ny + 4, C.pink);
+      r.dot(nx - 1, ny + 4, C.pink);
       break;
   }
 }
@@ -242,7 +246,7 @@ function drawEyes(r: Raster, hx: number, hy: number, eyes: Eyes): void {
     pattern.forEach((row, dy) => {
       [...row].forEach((ch, dx) => {
         const color = EYE_COLORS[ch];
-        if (color !== undefined) r.set(x0 + dx, hy - 1 + dy, color);
+        if (color !== undefined) r.dot(x0 + dx, hy - 1 + dy, color);
       });
     });
   }
@@ -266,7 +270,7 @@ function drawLeg(r: Raster, leg: Leg, back: boolean): void {
   } else {
     r.segment(leg.hip, paw, LEG_RADIUS, color);
   }
-  r.ellipse(paw[0] + 0.6, paw[1] + 0.1, 1.7, 1.1, leg.far ? C.whiteShade : C.white);
+  r.ellipse(paw[0] + 0.6, paw[1] + 0.1, 2.1, 1.25, leg.far ? C.whiteShade : C.white);
 }
 
 function tailColor(tip: Point) {
@@ -280,24 +284,24 @@ function tailColor(tip: Point) {
 export function drawCat(pose: CatPose): Raster {
   const W = FRAME_W;
   const H = FRAME_H;
-  const farLegs = new Raster(W, H);
-  const nearLegs = new Raster(W, H);
+  const farLegs = new ScaledRaster(W, H, CHARACTER_DENSITY);
+  const nearLegs = new ScaledRaster(W, H, CHARACTER_DENSITY);
   const backX = pose.body.x;
   for (const leg of pose.legs) drawLeg(leg.far ? farLegs : nearLegs, leg, leg.hip[0] < backX);
   farLegs.shadeBottom(SHADE);
   nearLegs.shadeBottom(SHADE);
 
-  const tail = new Raster(W, H);
+  const tail = new ScaledRaster(W, H, CHARACTER_DENSITY);
   const [r0, r1] = pose.tailRadius ?? [1.9, 1.4];
   tail.bezier(pose.tail, r0, r1, tailColor(pose.tail[3]));
   tail.shadeBottom(SHADE);
 
-  const body = new Raster(W, H);
+  const body = new ScaledRaster(W, H, CHARACTER_DENSITY);
   const b = pose.body;
-  rotatedEllipse(body, b.x, b.y, b.rx, b.ry, b.rot ?? 0, bodyColor(b));
+  rotatedEllipse(body, b.x, b.y, b.rx, b.ry * BODY_FLUFF, b.rot ?? 0, bodyColor({ ...b, ry: b.ry * BODY_FLUFF }));
   body.shadeBottom(SHADE);
 
-  const head = new Raster(W, H);
+  const head = new ScaledRaster(W, H, CHARACTER_DENSITY);
   drawHead(head, pose);
 
   const out = compose(
@@ -318,7 +322,7 @@ export function drawCat(pose: CatPose): Raster {
 
 /** Arenita enroscada (rodar, spin dash), rotada `turn` octavos de vuelta. */
 export function drawBall(turn: number): Raster {
-  const r = new Raster(FRAME_W, FRAME_H);
+  const r = new ScaledRaster(FRAME_W, FRAME_H, CHARACTER_DENSITY);
   const cx = ORIGIN_X + 0.5;
   const cy = ORIGIN_Y + 0.5;
   const radius = 12.6;
@@ -328,7 +332,7 @@ export function drawBall(turn: number): Raster {
   const toFrame = (u: number, v: number): Point => [cx + u * cos + v * sin, cy - u * sin + v * cos];
 
   // Orejas asomando.
-  const ears = new Raster(FRAME_W, FRAME_H);
+  const ears = new ScaledRaster(FRAME_W, FRAME_H, CHARACTER_DENSITY);
   ears.polygon([toFrame(2, -11), toFrame(5.5, -15.5), toFrame(8, -8.5)], C.gray);
   ears.polygon([toFrame(-3, -12), toFrame(-1.5, -16.5), toFrame(2.5, -12)], C.gray);
 
@@ -347,7 +351,7 @@ export function drawBall(turn: number): Raster {
   r.shadeBottom(SHADE);
   const spot = (u: number, v: number, color: number) => {
     const [x, y] = toFrame(u, v);
-    r.set(Math.floor(x), Math.floor(y), color);
+    r.dot(Math.floor(x), Math.floor(y), color);
   };
   spot(3, -2, C.pupil);
   spot(4, -2, C.pupil);

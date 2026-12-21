@@ -41,6 +41,9 @@ export const SYSTEM_KEYS = {
   fly: ['F2'],
   sprites: ['F3'],
   reset: ['KeyR'],
+  act1: ['Digit1'],
+  act2: ['Digit2'],
+  sandbox: ['Digit0'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type SystemKey = keyof typeof SYSTEM_KEYS;

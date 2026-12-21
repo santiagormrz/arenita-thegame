@@ -6,6 +6,7 @@
  *   npm run sprites:export            → PNG en tamaño real
  *   npm run sprites:export -- --scale 6  → además una vista ampliada para revisar
  */
+import { santiSheet } from '../src/art/sprites/santi';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { alaskaSheet } from '../src/art/sprites/alaska';
@@ -16,7 +17,7 @@ import { propsSheet } from '../src/art/sprites/props';
 import { packSheet, validateSheet, type SheetSpec } from '../src/art/spritesheet';
 import { encodePng, upscale } from './png';
 
-const SHEETS: SheetSpec[] = [arenitaSheet(), alaskaSheet(), propsSheet(), objectsSheet(), enemiesSheet()];
+const SHEETS: SheetSpec[] = [arenitaSheet(), alaskaSheet(), propsSheet(), objectsSheet(), enemiesSheet(), santiSheet()];
 const outDir = join(process.cwd(), 'sprites-export');
 const scaleArg = process.argv.indexOf('--scale');
 const scale = scaleArg >= 0 ? Number(process.argv[scaleArg + 1] ?? 6) : 0;

@@ -4,8 +4,10 @@ import { arenitaSheet } from '../art/sprites/arenita';
 import { enemiesSheet } from '../art/sprites/enemies';
 import { objectsSheet } from '../art/sprites/objects';
 import { propsSheet } from '../art/sprites/props';
+import { santiSheet } from '../art/sprites/santi';
 import type { AnimationDef, SheetSpec } from '../art/spritesheet';
 import { GAME_HEIGHT, GAME_WIDTH, MAX_STEPS_PER_FRAME, SIM_HZ } from '../config';
+import { useWorldCamera } from '../core/scaling';
 import { FixedStepLoop } from '../core/FixedStepLoop';
 import { services } from '../core/services';
 import { frameDuration } from '../entities/player/animator';
@@ -19,6 +21,7 @@ const SHEETS: readonly { title: string; make: () => SheetSpec }[] = [
   { title: 'Alaska: pelota y bolsa', make: propsSheet },
   { title: 'Objetos del nivel', make: objectsSheet },
   { title: 'Enemigos y bichitos', make: enemiesSheet },
+  { title: 'Santi', make: santiSheet },
 ];
 
 const VIEWER = {
@@ -55,6 +58,7 @@ export class SpriteViewerScene extends Phaser.Scene {
   }
 
   create(): void {
+    useWorldCamera(this);
     this.loop = new FixedStepLoop(SIM_HZ, MAX_STEPS_PER_FRAME, () => this.step());
     this.build();
   }
@@ -82,7 +86,8 @@ export class SpriteViewerScene extends Phaser.Scene {
       this.add.rectangle(x + 1, y + 1, cw - 2, ch - 2, VIEWER.cell).setOrigin(0, 0);
       const image = this.add
         .image(x + cw / 2, y + ch / 2 - 4, sheet.key, def.frames[0])
-        .setOrigin(sheet.originX / sheet.frameWidth, sheet.originY / sheet.frameHeight);
+        .setOrigin(sheet.originX / sheet.frameWidth, sheet.originY / sheet.frameHeight)
+        .setScale(1 / (sheet.density ?? 1));
       pixelText(this, x + cw / 2, y + ch - 10, name, 0xc8d0e8).setOrigin(0.5, 0);
       this.cells.push({ name, def, image, index: 0, timer: 0, hold: 0 });
     });

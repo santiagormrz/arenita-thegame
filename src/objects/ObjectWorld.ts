@@ -1,6 +1,9 @@
 import type { CollisionMap } from '../physics/collision/types';
 import type { PlayerBody, StepEvents } from '../physics/player/PlayerBody';
+import { waterSurfaceAt, type WaterZone } from '../physics/player/water';
 import { Booster } from './Booster';
+import { BubbleVent } from './BubbleVent';
+import { Camalote } from './Camalote';
 import { Bowl } from './Bowl';
 import type { LooseCroqueta} from './croquetas';
 import { Croqueta, scatterCroquetas } from './croquetas';
@@ -44,6 +47,8 @@ export class ObjectWorld {
   ramps: LaunchRamp[] = [];
   platforms: MovingPlatform[] = [];
   spikes: Spikes[] = [];
+  camalotes: Camalote[] = [];
+  vents: BubbleVent[] = [];
   readonly bowls: Bowl[] = [];
   /** El último tazón activado (punto de reaparición). */
   checkpoint: Bowl | null = null;
@@ -53,6 +58,7 @@ export class ObjectWorld {
   constructor(
     base: CollisionMap,
     private readonly specs: readonly ObjectSpec[],
+    private readonly water: readonly WaterZone[] = [],
   ) {
     this.map = new ObjectCollisionMap(base, () => this.solids);
     for (const s of specs) if (s.type === 'bowl') this.bowls.push(new Bowl(s.x, s.y));
@@ -69,6 +75,8 @@ export class ObjectWorld {
     this.ramps = [];
     this.platforms = [];
     this.spikes = [];
+    this.camalotes = [];
+    this.vents = [];
     for (const s of this.specs) {
       switch (s.type) {
         case 'croqueta':
@@ -94,14 +102,21 @@ export class ObjectWorld {
           break;
         case 'bowl':
           break;
+        case 'camalote':
+          this.camalotes.push(new Camalote(s.x, s.y, s.width));
+          break;
+        case 'bubbles':
+          this.vents.push(new BubbleVent(s.x, s.y, waterSurfaceAt(this.water, s.x) ?? s.y - 64));
+          break;
       }
     }
-    this.solids = [...this.monitors, ...this.springs, ...this.ramps, ...this.platforms, ...this.spikes];
+    this.solids = [...this.monitors, ...this.springs, ...this.ramps, ...this.platforms, ...this.camalotes, ...this.spikes];
   }
 
   /** Antes de los pasos físicos: mueve las plataformas y arrastra a quien esté encima. */
   stepPlatforms(riders: readonly PlayerBody[]): void {
     for (const p of this.platforms) p.step(riders);
+    for (const c of this.camalotes) c.step(riders);
   }
 
   /** Prepara el mapa para el paso físico de Arenita. */
@@ -158,5 +173,6 @@ export class ObjectWorld {
     for (const m of this.monitors) m.step();
     for (const s of this.springs) s.step();
     for (const b of this.bowls) b.step();
+    for (const v of this.vents) v.step();
   }
 }

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BACKGROUND_COLOR, GAME_HEIGHT, GAME_WIDTH } from './config';
+import { BACKGROUND_COLOR, CANVAS_HEIGHT, CANVAS_WIDTH } from './config';
 import { InputManager } from './core/input/InputManager';
 import { installIntegerScaling } from './core/scaling';
 import { services, setServices } from './core/services';
@@ -7,7 +7,7 @@ import { installSystemKeys } from './core/systemKeys';
 import { BootScene } from './scenes/BootScene';
 import { DebugScene } from './scenes/DebugScene';
 import { SceneKey } from './scenes/keys';
-import { SandboxScene } from './scenes/SandboxScene';
+import { GameScene, type GameSceneData } from './scenes/GameScene';
 import { SpriteViewerScene } from './scenes/SpriteViewerScene';
 
 setServices({
@@ -18,8 +18,8 @@ setServices({
 const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: 'game',
-  width: GAME_WIDTH,
-  height: GAME_HEIGHT,
+  width: CANVAS_WIDTH,
+  height: CANVAS_HEIGHT,
   backgroundColor: BACKGROUND_COLOR,
   pixelArt: true,
   roundPixels: true,
@@ -30,7 +30,7 @@ const game = new Phaser.Game({
   audio: { disableWebAudio: false },
   scale: { mode: Phaser.Scale.NONE, autoCenter: Phaser.Scale.NO_CENTER },
   fps: { target: 60, smoothStep: false },
-  scene: [BootScene, SandboxScene, SpriteViewerScene, DebugScene],
+  scene: [BootScene, GameScene, SpriteViewerScene, DebugScene],
   banner: false,
 });
 
@@ -49,9 +49,9 @@ installSystemKeys({
     const scenes = game.scene;
     if (scenes.isActive(SceneKey.SpriteViewer)) {
       scenes.stop(SceneKey.SpriteViewer);
-      scenes.resume(SceneKey.Sandbox);
-    } else if (scenes.isActive(SceneKey.Sandbox)) {
-      scenes.pause(SceneKey.Sandbox);
+      scenes.resume(SceneKey.Game);
+    } else if (scenes.isActive(SceneKey.Game)) {
+      scenes.pause(SceneKey.Game);
       scenes.run(SceneKey.SpriteViewer);
       scenes.getScene(SceneKey.Debug).scene.bringToTop();
     }
@@ -59,4 +59,16 @@ installSystemKeys({
   reset: () => {
     services().debug.resetRequested = true;
   },
+  act1: () => playLevel('costanera-1'),
+  act2: () => playLevel('costanera-2'),
+  sandbox: () => playLevel('sandbox'),
 });
+
+/** Salta a un nivel (atajo de prueba hasta que haya menú en la Fase 9). */
+function playLevel(level: string): void {
+  const scenes = game.scene;
+  if (!scenes.isActive(SceneKey.Game) && !scenes.isPaused(SceneKey.Game)) return;
+  scenes.stop(SceneKey.SpriteViewer);
+  const data: GameSceneData = { level };
+  scenes.getScene(SceneKey.Game).scene.restart(data);
+}

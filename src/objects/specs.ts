@@ -18,4 +18,8 @@ export type ObjectSpec =
   /** Pinches hacia arriba apoyados en el piso. */
   | { type: 'spikes'; x: number; y: number; width: number }
   /** Tazón de Arenita (checkpoint) apoyado en el piso. */
-  | { type: 'bowl'; x: number; y: number };
+  | { type: 'bowl'; x: number; y: number }
+  /** Camalote flotante: (x, y) borde izquierdo y la superficie del agua. Se hunde un poco al pisarlo. */
+  | { type: 'camalote'; x: number; y: number; width: number }
+  /** Burbujero en el fondo del agua: (x, y) = piso. Larga burbujas; las grandes dan aire. */
+  | { type: 'bubbles'; x: number; y: number };

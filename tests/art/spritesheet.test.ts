@@ -24,7 +24,9 @@ describe('hoja de Arenita', () => {
     let lowest = -1;
     for (let y = 0; y < spec.frameHeight; y++)
       for (let x = 0; x < spec.frameWidth; x++) if (stand.raster.get(x, y) !== 0) lowest = y;
-    expect(lowest - spec.originY).toBe(PHYS.standHeightRadius);
+    // El borde de abajo del último píxel cae justo en el piso (con la densidad del dibujo).
+    const d = spec.density ?? 1;
+    expect((lowest + 1 - spec.originY) / d).toBe(PHYS.standHeightRadius + 1);
   });
 
   it('detecta animaciones rotas', () => {
@@ -45,7 +47,8 @@ describe('hojas de Alaska y de objetos', () => {
     let lowest = -1;
     for (let y = 0; y < dog.frameHeight; y++)
       for (let x = 0; x < dog.frameWidth; x++) if (stand.raster.get(x, y) !== 0) lowest = y;
-    expect(lowest - dog.originY).toBe(PHYS.standHeightRadius);
+    const d = dog.density ?? 1;
+    expect((lowest + 1 - dog.originY) / d).toBe(PHYS.standHeightRadius + 1);
   });
   it('Alaska tiene todas las animaciones de Arenita', async () => {
     const { ALASKA_ANIMATIONS } = await import('../../src/art/sprites/alaska');
@@ -71,5 +74,25 @@ describe('hoja de enemigos', () => {
     expect([0, 1, 2, 4, 6, 7].map((t) => frameAt(def, t))).toEqual(['a', 'a', 'b', 'c', 'a', 'a']);
     expect(frameAt({ ...def, loop: false }, 100)).toBe('c');
     expect(frameAt({ ...def, loopFrom: 1 }, 6)).toBe('b');
+  });
+});
+
+describe('hojas a 2× (Santi, snorkel) y anclas de cabeza', () => {
+  it('Santi y el snorkel son hojas válidas con densidad 2', async () => {
+    const { santiSheet } = await import('../../src/art/sprites/santi');
+    const { snorkelSheet } = await import('../../src/art/sprites/snorkel');
+    for (const sheet of [santiSheet(), snorkelSheet()]) {
+      expect(validateSheet(sheet)).toEqual([]);
+      expect(sheet.density).toBe(2);
+      for (const f of sheet.frames) expect(f.raster.width).toBe(sheet.frameWidth);
+    }
+  });
+
+  it('Arenita y Alaska saben dónde tienen la cabeza (salvo hechas bolita)', async () => {
+    const { alaskaSheet } = await import('../../src/art/sprites/alaska');
+    for (const sheet of [arenitaSheet(), alaskaSheet()]) {
+      const missing = sheet.frames.filter((f) => !f.head && !f.name.startsWith('ball')).map((f) => f.name);
+      expect(missing).toEqual([]);
+    }
   });
 });

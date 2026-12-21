@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { TILE_SIZE } from '../config';
+import { fixTileCulling } from '../core/scaling';
 import type { TileCollisionMap } from '../physics/collision/TileCollisionMap';
 
 /** Colores del nivel de pruebas en grises (debug de capas). */
@@ -84,5 +85,5 @@ export function renderCollisionMap(scene: Phaser.Scene, map: TileCollisionMap, k
   if (!tileset) throw new Error('No se pudo crear el tileset');
   const layer = tilemap.createLayer(0, tileset, 0, 0);
   if (!layer) throw new Error('No se pudo crear la capa');
-  return layer;
+  return fixTileCulling(layer, TILE_SIZE);
 }

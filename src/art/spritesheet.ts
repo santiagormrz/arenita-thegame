@@ -6,6 +6,8 @@ export type Palette = readonly number[];
 export interface SpriteFrame {
   name: string;
   raster: Raster;
+  /** Centro de la cabeza en este cuadro (unidades del mundo, relativas al cuadro), para accesorios. */
+  head?: readonly [number, number];
 }
 
 /** Duración de cada cuadro de una animación, en pasos de simulación. */
@@ -33,6 +35,8 @@ export interface SheetSpec {
   /** Píxel del cuadro que coincide con el centro físico del personaje. */
   originX: number;
   originY: number;
+  /** Píxeles del dibujo por píxel del mundo (2 = dibujado a 2×, se muestra a escala 0,5). */
+  density?: number;
   palette: Palette;
   frames: readonly SpriteFrame[];
   animations: Readonly<Record<string, AnimationDef>>;

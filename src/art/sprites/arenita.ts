@@ -1,4 +1,5 @@
 import type { Point, Raster } from '../pixel/Raster';
+import { CHARACTER_DENSITY } from './density';
 import type { AnimationDef, SheetSpec, SpriteFrame } from '../spritesheet';
 import { ARENITA_PALETTE, C, drawBall, drawCat, FRAME_H, FRAME_W, GROUND, ORIGIN_X, ORIGIN_Y, type CatPose, type Leg } from './cat';
 
@@ -132,7 +133,7 @@ function speedLines(r: Raster, y0: number): void {
     [y0 + 7, 5],
     [y0 + 12, 3],
   ] as const) {
-    for (let x = 0; x < len; x++) if (r.get(x, y) === C.clear) r.set(x, y, C.whiteShade);
+    for (let x = 0; x < len; x++) if (r.peek(x, y) === C.clear) r.dot(x, y, C.whiteShade);
   }
 }
 
@@ -218,8 +219,8 @@ function spindashPose(i: number): CatPose {
     extra: (r) => {
       const dust: Point[] = i === 0 ? [[5, 34], [8, 33]] : i === 1 ? [[3, 33], [7, 34], [10, 34]] : [[4, 34], [9, 33]];
       for (const [x, y] of dust) {
-        if (r.get(x, y) === C.clear) r.set(x, y, C.whiteShade);
-        if (r.get(x + 1, y) === C.clear) r.set(x + 1, y, C.whiteShade);
+        if (r.peek(x, y) === C.clear) r.dot(x, y, C.whiteShade);
+        if (r.peek(x + 1, y) === C.clear) r.dot(x + 1, y, C.whiteShade);
       }
     },
   };
@@ -251,7 +252,7 @@ function skidPose(i: number): CatPose {
         [39, 33 - j],
         [36, 32],
       ] as const) {
-        if (r.get(x, y) === C.clear) r.set(x, y, C.whiteShade);
+        if (r.peek(x, y) === C.clear) r.dot(x, y, C.whiteShade);
       }
     },
   };
@@ -355,7 +356,7 @@ function sleepPose(breath: number): CatPose {
         [0, 2],
         [1, 2],
         [2, 2],
-      ] as const) r.set(zx + dx, zy + dy, C.white);
+      ] as const) r.dot(zx + dx, zy + dy, C.white);
     },
   };
 }
@@ -429,7 +430,7 @@ function celebratePose(i: number): CatPose {
 }
 
 function frame(name: string, pose: CatPose): SpriteFrame {
-  return { name, raster: drawCat(pose) };
+  return { name, raster: drawCat(pose), head: [pose.head.x, pose.head.y] };
 }
 
 function buildFrames(): SpriteFrame[] {
@@ -506,10 +507,12 @@ let cached: SheetSpec | null = null;
 export function arenitaSheet(): SheetSpec {
   cached ??= {
     key: 'arenita',
-    frameWidth: FRAME_W,
-    frameHeight: FRAME_H,
-    originX: ORIGIN_X,
-    originY: ORIGIN_Y,
+    frameWidth: FRAME_W * CHARACTER_DENSITY,
+    frameHeight: FRAME_H * CHARACTER_DENSITY,
+    originX: ORIGIN_X * CHARACTER_DENSITY,
+    // A 2× el contorno es más fino: se corre medio píxel del mundo para que las patas toquen el piso.
+    originY: ORIGIN_Y * CHARACTER_DENSITY - 1,
+    density: CHARACTER_DENSITY,
     palette: ARENITA_PALETTE,
     frames: buildFrames(),
     animations: ARENITA_ANIMATIONS,

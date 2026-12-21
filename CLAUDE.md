@@ -25,6 +25,7 @@ Plataformas 2D de alta velocidad (inspirado en los clásicos de 16 bits) para na
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run check` | typecheck + lint + test + build (correr antes de cada commit de fase) |
+| `npm run levels:build` | Regenera los actos (`public/levels/*.tmj`) desde `scripts/levels/` |
 
 ## Estructura
 ```
@@ -63,9 +64,9 @@ docs/              GDD, PLAN, DECISIONES
 - Repo público: nada de direcciones, calles ni fotos reales. Solo "barrio Vicoer, Paraná, Entre Ríos".
 
 ## Notas técnicas
-- Resolución interna 424×240, zoom entero (`src/core/scaling.ts`). `pixelArt: true`, `roundPixels: true`.
+- Resolución del mundo 424×240, zoom entero (`src/core/scaling.ts`). El canvas es de 848×480 (`RENDER_SCALE` 2): cada escena llama `useWorldCamera` (zoom 2, origen en la esquina) y las capas de tiles pasan por `fixTileCulling`. Los personajes se dibujan a 2× (`density` en la hoja). `pixelArt: true`, `roundPixels: true`.
 - Input: `InputManager` produce un `ActionState` por jugador por paso fijo. Leer flancos con `pressed(action)` / `released(action)`, mantenido con `held(action)`. Bindings en `src/core/input/bindings.ts`.
-- Teclas globales: F = pantalla completa, F1 = overlay debug, F2 = modo vuelo, F3 = visor de sprites, R = reiniciar nivel.
+- Teclas globales: F = pantalla completa, F1 = overlay debug, F2 = modo vuelo, F3 = visor de sprites, R = reiniciar nivel, 1/2 = actos de la Costanera, 0 = sandbox.
 - Física (`src/physics/`): ángulos en grados antihorarios (0 piso, 90 pared der., 180 techo, 270 pared izq.). `stepPlayer(body, input, world)` avanza un paso; el estado vive en `PlayerBody` (datos puros). Los sensores (`castSensor`) devuelven distancia (0 = apoyado, negativa = adentro) y ángulo local. Mapas de colisión: `TileCollisionMap` (capas A/B + plataformas atravesables); para pruebas se generan con `LevelBuilder`.
 - Arte: sprites por código en `src/art/sprites/` (raster de paleta + `compose`), hoja = `SheetSpec` (cuadros + animaciones). `registerSheet` la sube a Phaser con cuadros con nombre (o usa el PNG de `public/sprites/overrides.json`). Ver `docs/SPRITES.md`. `npm run sprites:export [-- --scale 6]` escribe PNG/JSON en `sprites-export/`.
 - Animación: `PlayerAnimator` (puro, `src/entities/player/animator.ts`) traduce el `PlayerBody` a animación/cuadro/flip/rotación (suave, sigue la superficie) cada paso; el salto es de gata, la bolita es solo para rodar/spin dash. Constantes en `animConstants.ts`. F3 = visor de sprites.
@@ -75,5 +76,7 @@ docs/              GDD, PLAN, DECISIONES
 - Partida (`src/game/`): `PlaySession` es todo el juego de un nivel (física, Alaska, objetos, cámara, `PlayerStats`, muerte/reaparición, comer); la escena le pasa la entrada y dibuja. Reglas en `gameConstants.ts`. Física de daño/resortes: `hurtPlayer`, `killPlayer`, `launchPlayer`, `pushPlayer`.
 - Sonido provisorio: `src/audio/sfx.ts` (WebAudio) hasta la Fase 10.
 - Cámara: `ClassicCamera` (pura); la escena copia `x`/`y` redondeados al scroll de Phaser.
+- Niveles: `.tmj` de Tiled en `public/levels/` (formato en `docs/NIVELES.md`), cargados por `loadTiledLevel` (`src/levels/tiled/`) y listados en `src/levels/catalog.ts`. Los actos se generan con `npm run levels:build` desde `scripts/levels/`. `GameScene` juega cualquier nivel (1/2 = actos, 0 = sandbox). Arte de zona: `renderTerrain` (suelo desde la colisión), `renderDeco`, `ParallaxBackground`, `WaterRenderer`.
+- Agua: `updateWater` (`src/physics/player/water.ts`) cambia la física al entrar/salir; sin ahogo (snorkel). Llegada a Santi: `Arrival` (`src/game/arrival.ts`, pura) + `SantiView`/`TallyPanel`.
 - Para probar recorridos de física, escribir tests sobre `buildSandboxLevel()` (ver `tests/levels/sandbox.test.ts`).
 - GitHub Pages: el `base` de Vite es `/arenita-thegame/` en build. Pages debe estar configurado con *Source: GitHub Actions*.
