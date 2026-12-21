@@ -494,6 +494,8 @@ export const ALASKA_ANIMATIONS: Readonly<Record<string, AnimationDef>> = {
   lie: still('lie'),
   yawn: { frames: ['lie', 'lieYawn', 'lie'], timing: { kind: 'fixed', frames: 30 }, durations: [20, 60, 30], loop: false },
   sleep: { frames: seq('sleep', 2), timing: { kind: 'fixed', frames: 50 }, loop: true },
+  /** Alaska no come del tazón de Arenita: se sienta al lado moviendo la cola. */
+  eat: { frames: seq('sit', 2), timing: { kind: 'fixed', frames: 10 }, loop: true },
   bark: { frames: seq('bark', 2), timing: { kind: 'fixed', frames: 6 }, loop: true },
   surprise: still('surprise'),
   parachute: { frames: seq('hang', 2), timing: { kind: 'fixed', frames: 24 }, loop: true },

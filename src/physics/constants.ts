@@ -81,6 +81,22 @@ export const PHYS = {
   /** Separación lateral de las muestras para calcular el ángulo del suelo. */
   angleSampleSpread: 8,
 
+  // Daño y muerte
+  /** Al recibir daño sale despedida hacia atrás con esta velocidad (x lejos del peligro, y hacia arriba). */
+  hurtXSpeed: 2,
+  hurtYSpeed: 4,
+  /** Gravedad mientras está herida (un poco menor que la normal). */
+  hurtGravity: 0.1875,
+  /** Al morir salta hacia arriba con esta velocidad y cae sin colisiones. */
+  deathYSpeed: 7,
+
+  // Pantuflas veloces (monitor): reemplazan a los valores normales mientras duran.
+  shoesTopSpeed: 12,
+  shoesAcceleration: 0.09375,
+  shoesFriction: 0.09375,
+  shoesAirAcceleration: 0.1875,
+  shoesRollFriction: 0.046875,
+
   // Visual
   /** Grados por frame con que la rotación visual vuelve a 0 en el aire. */
   airRotationReturn: 2.8125,

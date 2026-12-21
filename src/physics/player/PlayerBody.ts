@@ -43,6 +43,8 @@ export interface StepEvents {
   hitWall: boolean;
   hitCeiling: boolean;
   detached: boolean;
+  /** Tocó el piso estando herida: vuelve el control. */
+  recovered: boolean;
 }
 
 export function noEvents(): StepEvents {
@@ -55,6 +57,7 @@ export function noEvents(): StepEvents {
     hitWall: false,
     hitCeiling: false,
     detached: false,
+    recovered: false,
   };
 }
 
@@ -90,6 +93,14 @@ export class PlayerBody {
   edgeSide: -1 | 0 | 1 = 0;
   /** Frames restantes sin control horizontal en el suelo. */
   controlLock = 0;
+  /** Herida: despedida hacia atrás sin control hasta tocar el piso. */
+  hurt = false;
+  /** Muerta: cae sin colisiones. */
+  dead = false;
+  /** Lanzada por un resorte (se dibuja como salto aunque no saltó). Se borra al aterrizar. */
+  sprung = false;
+  /** Pantuflas veloces activas. */
+  speedShoes = false;
   facing: 1 | -1 = 1;
   layer: Layer = Layer.A;
 

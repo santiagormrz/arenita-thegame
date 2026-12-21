@@ -1,4 +1,5 @@
 import type { LayerSwitcher } from '../objects/LayerSwitcher';
+import type { ObjectSpec } from '../objects/specs';
 import type { TileCollisionMap } from '../physics/collision/TileCollisionMap';
 
 /** Datos de un nivel ya cargado, independientes de Phaser. */
@@ -13,4 +14,6 @@ export interface Level {
   deathY: number;
   /** X de las zonas que disparan el evento "pelota" de Alaska (en la Fase 7 vienen de Tiled). */
   ballTriggers: number[];
+  /** Croquetas, monitores, resortes, tazones, etc. (en la Fase 7 vienen de Tiled). */
+  objects: ObjectSpec[];
 }

@@ -51,6 +51,8 @@ export class Companion {
   barkTimer = 0;
   /** Si la manejaba el jugador 2 antes de reaparecer, se la devuelve al terminar. */
   private returnToPlayer = false;
+  /** Dónde estaba Arenita el paso anterior (la bolsa acompaña su desplazamiento). */
+  private lastLeaderX: number | null = null;
   ballEvent: BallEvent | null = null;
   /** Pelota soltada que sigue rodando hasta salir de cámara. */
   looseBall: Ball | null = null;
@@ -86,6 +88,7 @@ export class Companion {
     this.stuckAnchorX = x;
     this.ballEvent = null;
     this.looseBall = null;
+    this.lastLeaderX = null;
   }
 
   startBallEvent(view: View, forward: 1 | -1): void {
@@ -135,6 +138,7 @@ export class Companion {
       if (!inView(this.looseBall.x, this.looseBall.y, ctx.view, COMPANION.offscreenMargin)) this.looseBall = null;
     }
     this.updateBark(leader, ctx, ev);
+    this.lastLeaderX = leader.x;
     return ev;
   }
 
@@ -197,10 +201,14 @@ export class Companion {
     const a = this.body;
     const targetX = leader.x - leader.facing * COMPANION.respawnOffsetX;
     const dx = targetX - a.x;
-    a.x += Math.max(-COMPANION.parachuteDrift, Math.min(COMPANION.parachuteDrift, dx));
-    a.y = Math.max(a.y + COMPANION.parachuteFallSpeed, ctx.view.y - COMPANION.respawnAboveView);
-    // Con Arenita en el aire se queda flotando a la altura de suelta.
-    if (!leader.grounded) a.y = Math.min(a.y, leader.y - COMPANION.respawnReleaseAbove);
+    // Deriva propia más lo que se movió Arenita: así no se queda atrás si ella corre.
+    const drift = COMPANION.parachuteDrift + Math.abs(leader.x - (this.lastLeaderX ?? leader.x));
+    a.x += Math.max(-drift, Math.min(drift, dx));
+    let y = Math.max(a.y + COMPANION.parachuteFallSpeed, ctx.view.y - COMPANION.respawnAboveView);
+    // Con Arenita en el aire no baja más que la altura de suelta (pero tampoco sube si ella salta).
+    const releaseY = leader.y - COMPANION.respawnReleaseAbove;
+    if (!leader.grounded && y > releaseY) y = Math.max(a.y, releaseY);
+    a.y = y;
     a.facing = leader.x >= a.x ? 1 : -1;
     a.xsp = a.gsp = 0;
     a.ysp = COMPANION.parachuteFallSpeed;

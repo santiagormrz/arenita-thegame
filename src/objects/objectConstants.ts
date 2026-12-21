@@ -1,0 +1,90 @@
+/** Constantes de los objetos del nivel (px y frames de 1/60 s). Ajustables sin tocar la lógica. */
+export const OBJ = {
+  /** Hitbox de contacto de un personaje con objetos: ±halfW en x, ±(heightRadius − inset) en y. */
+  touchHalfWidth: 8,
+  touchHeightInset: 3,
+
+  croqueta: {
+    /** Radio de la hitbox de una croqueta. */
+    radius: 6,
+  },
+
+  /** Croquetas desparramadas al recibir daño. */
+  scatter: {
+    max: 32,
+    /** Las primeras 16 salen a esta velocidad, las otras a la mitad. */
+    speed: 4,
+    innerCount: 16,
+    startAngle: 101.25,
+    angleStep: 22.5,
+    gravity: 0.09375,
+    /** Al rebotar en el piso conserva esta fracción de la velocidad vertical. */
+    bounce: 0.75,
+    /** Frames que duran en pantalla y desde cuándo titilan. */
+    lifetime: 256,
+    blinkFrom: 192,
+    /** No se pueden juntar en los primeros frames (si no, se recuperan solas). */
+    pickupDelay: 64,
+    radius: 4,
+  },
+
+  monitor: {
+    halfWidth: 13,
+    halfHeight: 14,
+    croquetas: 10,
+    score: 10,
+    /** Pantuflas veloces e invencibilidad (frames). */
+    shoesFrames: 1200,
+    invincibleFrames: 1200,
+    /** El ícono sube durante estos frames al romperse (solo visual). */
+    iconRiseFrames: 32,
+  },
+
+  spring: {
+    /** Resorte hacia arriba: 28×16. Lateral: 16×28. */
+    long: 14,
+    short: 8,
+    /** Fuerza (px/frame) del amarillo y del rojo. */
+    yellow: 10,
+    red: 16,
+    /** Control bloqueado tras un resorte lateral. */
+    sideLockFrames: 16,
+    /** Frames que se ve comprimido al usarse. */
+    animFrames: 12,
+  },
+
+  booster: {
+    halfWidth: 16,
+    height: 8,
+    speed: 16,
+  },
+
+  ramp: {
+    /** Velocidad mínima (|gsp|) para salir lanzada al pasar el borde. */
+    minSpeed: 4,
+    /** Velocidad horizontal mínima y vertical del lanzamiento. */
+    launchX: 8,
+    launchY: 7,
+  },
+
+  platform: {
+    thickness: 8,
+  },
+
+  spikes: {
+    height: 16,
+  },
+
+  bowl: {
+    /** Zona de activación: ±halfWidth en x y desde el piso hasta `height` arriba. */
+    halfWidth: 12,
+    height: 64,
+    /** Frames de la animación de llenado. */
+    fillFrames: 48,
+    /** Comer: a esta distancia en x de un tazón activado, quieta y sin input durante `eatDelay`. */
+    eatDistance: 28,
+    eatDelay: 60,
+    /** Al reaparecer queda a esta distancia en x del tazón (detrás, para no taparlo). */
+    respawnOffset: -20,
+  },
+} as const;

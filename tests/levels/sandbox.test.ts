@@ -131,3 +131,25 @@ describe('nivel sandbox', () => {
     expect(p.y).toBe(SANDBOX.halfPipe.bottom - 1 - PHYS.standHeightRadius);
   });
 });
+
+describe('objetos del sandbox', () => {
+  it('los objetos de piso están apoyados y las croquetas no están dentro de lo sólido', () => {
+    for (const o of level.objects) {
+      if (o.type === 'croqueta') {
+        expect(level.map.isSolid(o.x, o.y, Layer.A, 'down'), `croqueta en ${o.x},${o.y}`).toBe(false);
+        continue;
+      }
+      if (o.type === 'platform' || o.type === 'ramp' || o.type === 'spikes') continue;
+      if (o.type === 'spring' && o.dir !== 'up') continue;
+      expect(sandboxSurface(o.x), `${o.type} en ${o.x}`).toBe(o.y);
+    }
+  });
+
+  it('hay un tazón de cada lado del pozo y monitores de los cinco tipos', () => {
+    const bowls = level.objects.filter((o) => o.type === 'bowl');
+    expect(bowls.some((b) => b.x < SANDBOX.pit.x0)).toBe(true);
+    expect(bowls.some((b) => b.x > SANDBOX.pit.x1)).toBe(true);
+    const kinds = new Set(level.objects.flatMap((o) => (o.type === 'monitor' ? [o.kind] : [])));
+    expect(kinds.size).toBe(5);
+  });
+});

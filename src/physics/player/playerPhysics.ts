@@ -26,6 +26,35 @@ export interface PhysicsWorld {
 
 const FLOOR_DOWN: Vec = { x: 0, y: 1 };
 
+/** Valores que cambian con las pantuflas veloces. */
+interface Tuning {
+  topSpeed: number;
+  acceleration: number;
+  friction: number;
+  airAcceleration: number;
+  rollFriction: number;
+}
+
+const NORMAL: Tuning = {
+  topSpeed: PHYS.topSpeed,
+  acceleration: PHYS.acceleration,
+  friction: PHYS.friction,
+  airAcceleration: PHYS.airAcceleration,
+  rollFriction: PHYS.rollFriction,
+};
+
+const SHOES: Tuning = {
+  topSpeed: PHYS.shoesTopSpeed,
+  acceleration: PHYS.shoesAcceleration,
+  friction: PHYS.shoesFriction,
+  airAcceleration: PHYS.shoesAirAcceleration,
+  rollFriction: PHYS.shoesRollFriction,
+};
+
+function tuning(p: PlayerBody): Tuning {
+  return p.speedShoes ? SHOES : NORMAL;
+}
+
 /**
  * Avanza un personaje un paso fijo (1/60 s). Física estilo plataformas clásicos de 16 bits:
  * ground speed + ángulo, sensores sobre height masks, modos piso/pared/techo, rodar y spin dash.
@@ -33,6 +62,10 @@ const FLOOR_DOWN: Vec = { x: 0, y: 1 };
 export function stepPlayer(p: PlayerBody, input: PhysicsInput, world: PhysicsWorld): StepEvents {
   const ev = noEvents();
   p.sensors = [];
+  if (p.dead) {
+    deadStep(p);
+    return ev;
+  }
   const prevX = p.x;
 
   if (p.grounded) groundStep(p, input, world, ev);
@@ -49,6 +82,69 @@ export function stepPlayer(p: PlayerBody, input: PhysicsInput, world: PhysicsWor
   return ev;
 }
 
+/** Muerta: sube y cae atravesando todo. */
+function deadStep(p: PlayerBody): void {
+  p.y += p.ysp;
+  p.ysp = Math.min(p.ysp + PHYS.gravity, PHYS.maxFallSpeed);
+}
+
+/**
+ * Recibe daño: sale despedida hacia atrás (lejos de `fromX`), sin control hasta tocar el piso.
+ */
+export function hurtPlayer(p: PlayerBody, fromX: number): void {
+  if (p.dead) return;
+  const away = p.x === fromX ? -p.facing : Math.sign(p.x - fromX);
+  if (p.rolling) setBall(p, false, FLOOR_DOWN);
+  leaveGround(p);
+  p.spinrev = 0;
+  p.hurt = true;
+  p.sprung = false;
+  p.airLocked = false;
+  p.controlLock = 0;
+  p.xsp = away * PHYS.hurtXSpeed;
+  p.ysp = -PHYS.hurtYSpeed;
+  p.gsp = 0;
+}
+
+/** Muere: salta hacia arriba y cae sin colisiones. */
+export function killPlayer(p: PlayerBody): void {
+  if (p.dead) return;
+  if (p.rolling) setBall(p, false, FLOOR_DOWN);
+  leaveGround(p);
+  p.hurt = p.sprung = false;
+  p.dead = true;
+  p.xsp = p.gsp = 0;
+  p.ysp = -PHYS.deathYSpeed;
+}
+
+/**
+ * Lanzada por un resorte o rampa: sale al aire con esa velocidad, sin estar "saltando"
+ * (no corta el salto al soltar) y de pie, no hecha bolita.
+ */
+export function launchPlayer(p: PlayerBody, xsp: number, ysp: number): void {
+  if (p.dead) return;
+  if (p.rolling) setBall(p, false, MODE_DOWN[modeFromAngle(p.angle)] ?? FLOOR_DOWN);
+  leaveGround(p);
+  p.spinrev = 0;
+  p.hurt = false;
+  p.airLocked = false;
+  p.controlLock = 0;
+  p.sprung = true;
+  p.xsp = xsp;
+  p.ysp = ysp;
+  if (xsp !== 0) p.facing = xsp > 0 ? 1 : -1;
+}
+
+/** Empujón horizontal en el piso (resorte lateral, acelerador): fija la ground speed. */
+export function pushPlayer(p: PlayerBody, gsp: number, lockFrames: number): void {
+  if (p.dead || !p.grounded) return;
+  p.gsp = clamp(gsp, -PHYS.maxSpeed, PHYS.maxSpeed);
+  p.facing = gsp > 0 ? 1 : -1;
+  p.spindashing = false;
+  p.spinrev = 0;
+  p.controlLock = Math.max(p.controlLock, lockFrames);
+}
+
 /** Modo de vuelo libre (debug): sin colisiones. */
 export function flyStep(p: PlayerBody, input: PhysicsInput): void {
   const speed = input.jumpHeld ? PHYS.flyFastSpeed : PHYS.flySpeed;
@@ -61,6 +157,7 @@ export function flyStep(p: PlayerBody, input: PhysicsInput): void {
   p.grounded = false;
   p.angle = p.visualAngle = 0;
   p.jumping = p.spindashing = p.airLocked = false;
+  p.hurt = p.dead = p.sprung = false;
   p.sensors = [];
 }
 
@@ -78,6 +175,7 @@ function groundStep(p: PlayerBody, input: PhysicsInput, world: PhysicsWorld, ev:
   const sinA = sinDeg(p.angle);
   const cosA = cosDeg(p.angle);
   const dir = horizontalInput(input);
+  const k = tuning(p);
   p.skidding = p.pushing = p.balancing = p.lookingUp = p.crouching = false;
 
   // Spin dash en curso: cargar o soltar.
@@ -130,19 +228,19 @@ function groundStep(p: PlayerBody, input: PhysicsInput, world: PhysicsWorld, ev:
       p.gsp += dir * PHYS.rollDeceleration;
       if (p.gsp * dir > 0) p.gsp = 0;
     }
-    p.gsp -= Math.min(Math.abs(p.gsp), PHYS.rollFriction) * Math.sign(p.gsp);
+    p.gsp -= Math.min(Math.abs(p.gsp), k.rollFriction) * Math.sign(p.gsp);
   } else if (!locked && dir !== 0) {
     if (p.gsp * dir < 0) {
       if (Math.abs(p.gsp) >= 4 && mode === Mode.Floor) p.skidding = true;
       p.gsp += dir * PHYS.deceleration;
       if (p.gsp * dir >= 0) p.gsp = dir * PHYS.turnaroundSpeed;
-    } else if (Math.abs(p.gsp) < PHYS.topSpeed) {
-      p.gsp += dir * PHYS.acceleration;
-      if (Math.abs(p.gsp) > PHYS.topSpeed) p.gsp = dir * PHYS.topSpeed;
+    } else if (Math.abs(p.gsp) < k.topSpeed) {
+      p.gsp += dir * k.acceleration;
+      if (Math.abs(p.gsp) > k.topSpeed) p.gsp = dir * k.topSpeed;
     }
     if (p.gsp * dir >= 0) p.facing = dir;
   } else {
-    p.gsp -= Math.min(Math.abs(p.gsp), PHYS.friction) * Math.sign(p.gsp);
+    p.gsp -= Math.min(Math.abs(p.gsp), k.friction) * Math.sign(p.gsp);
   }
 
   // Rodar, agacharse, mirar arriba.
@@ -283,20 +381,22 @@ function airStep(p: PlayerBody, input: PhysicsInput, world: PhysicsWorld, ev: St
   // Salto variable.
   if (p.jumping && !input.jumpHeld && p.ysp < -PHYS.jumpReleaseSpeed) p.ysp = -PHYS.jumpReleaseSpeed;
 
-  const dir = horizontalInput(input);
+  // Herida: sin control ni rozamiento del aire.
+  const dir = p.hurt ? 0 : horizontalInput(input);
+  const k = tuning(p);
   if (!p.airLocked && dir !== 0) {
-    if (p.xsp * dir < PHYS.topSpeed) {
-      p.xsp += dir * PHYS.airAcceleration;
-      if (p.xsp * dir > PHYS.topSpeed) p.xsp = dir * PHYS.topSpeed;
+    if (p.xsp * dir < k.topSpeed) {
+      p.xsp += dir * k.airAcceleration;
+      if (p.xsp * dir > k.topSpeed) p.xsp = dir * k.topSpeed;
     }
     p.facing = dir;
   }
-  if (p.ysp < 0 && p.ysp > -PHYS.airDragMinYsp) p.xsp -= Math.trunc(p.xsp / 0.125) / 256;
+  if (!p.hurt && p.ysp < 0 && p.ysp > -PHYS.airDragMinYsp) p.xsp -= Math.trunc(p.xsp / 0.125) / 256;
   p.xsp = clamp(p.xsp, -PHYS.maxSpeed, PHYS.maxSpeed);
 
   p.x += p.xsp;
   p.y += p.ysp;
-  p.ysp = Math.min(p.ysp + PHYS.gravity, PHYS.maxFallSpeed);
+  p.ysp = Math.min(p.ysp + (p.hurt ? PHYS.hurtGravity : PHYS.gravity), PHYS.maxFallSpeed);
 
   airCollide(p, input, world, ev);
 }
@@ -351,8 +451,10 @@ function airCollide(p: PlayerBody, input: PhysicsInput, world: PhysicsWorld, ev:
       const ok = q === 'down' ? within(a) || within(b) : best.hit.distance >= limit;
       if (ok) {
         best.active = true;
+        const wasHurt = p.hurt;
         land(p, best.hit.distance, best.hit.angle, q, input);
         ev.landed = true;
+        ev.recovered = wasHurt;
       }
     }
   }
@@ -378,6 +480,13 @@ function landCommon(p: PlayerBody, input: PhysicsInput): void {
   p.grounded = true;
   p.jumping = false;
   p.airLocked = false;
+  p.sprung = false;
+  if (p.hurt) {
+    // Al tocar el piso herida, frena en seco y recupera el control.
+    p.hurt = false;
+    p.gsp = 0;
+    p.xsp = 0;
+  }
   p.gsp = clamp(p.gsp, -PHYS.maxSpeed, PHYS.maxSpeed);
   // Cae en bolita de un salto → se para. Si venía rodando (se cayó de un borde), sigue rodando.
   const keepRolling = !wasJumping && Math.abs(p.gsp) >= PHYS.rollStopSpeed;

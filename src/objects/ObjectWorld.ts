@@ -1,0 +1,162 @@
+import type { CollisionMap } from '../physics/collision/types';
+import type { PlayerBody, StepEvents } from '../physics/player/PlayerBody';
+import { Booster } from './Booster';
+import { Bowl } from './Bowl';
+import type { LooseCroqueta} from './croquetas';
+import { Croqueta, scatterCroquetas } from './croquetas';
+import { touchBox } from './geometry';
+import { LaunchRamp } from './LaunchRamp';
+import { Monitor } from './Monitor';
+import { MovingPlatform } from './MovingPlatform';
+import { ObjectCollisionMap, type Solid } from './ObjectCollisionMap';
+import type { MonitorKind, ObjectSpec } from './specs';
+import { Spikes } from './Spikes';
+import { Spring } from './Spring';
+
+/** Lo que pasó con los objetos en un paso (para el juego, el sonido y el dibujo). */
+export type ObjectEvent =
+  | { type: 'croqueta'; x: number; y: number }
+  | { type: 'monitor'; kind: MonitorKind; x: number; y: number }
+  | { type: 'spring' }
+  | { type: 'booster' }
+  | { type: 'ramp' }
+  | { type: 'bowl'; bowl: Bowl }
+  | { type: 'spikes'; x: number };
+
+/** Dónde estaba el personaje antes de su paso físico. */
+export interface PrevState {
+  x: number;
+  y: number;
+  grounded: boolean;
+}
+
+export function prevState(p: PlayerBody): PrevState {
+  return { x: p.x, y: p.y, grounded: p.grounded };
+}
+
+/** Todos los objetos de un nivel y su interacción con Arenita y Alaska. Lógica pura. */
+export class ObjectWorld {
+  croquetas: Croqueta[] = [];
+  loose: LooseCroqueta[] = [];
+  monitors: Monitor[] = [];
+  springs: Spring[] = [];
+  boosters: Booster[] = [];
+  ramps: LaunchRamp[] = [];
+  platforms: MovingPlatform[] = [];
+  spikes: Spikes[] = [];
+  readonly bowls: Bowl[] = [];
+  /** El último tazón activado (punto de reaparición). */
+  checkpoint: Bowl | null = null;
+  readonly map: ObjectCollisionMap;
+  private solids: Solid[] = [];
+
+  constructor(
+    base: CollisionMap,
+    private readonly specs: readonly ObjectSpec[],
+  ) {
+    this.map = new ObjectCollisionMap(base, () => this.solids);
+    for (const s of specs) if (s.type === 'bowl') this.bowls.push(new Bowl(s.x, s.y));
+    this.reset();
+  }
+
+  /** Vuelve a poner croquetas, monitores y demás como al principio. Los tazones quedan como están. */
+  reset(): void {
+    this.croquetas = [];
+    this.loose = [];
+    this.monitors = [];
+    this.springs = [];
+    this.boosters = [];
+    this.ramps = [];
+    this.platforms = [];
+    this.spikes = [];
+    for (const s of this.specs) {
+      switch (s.type) {
+        case 'croqueta':
+          this.croquetas.push(new Croqueta(s.x, s.y));
+          break;
+        case 'monitor':
+          this.monitors.push(new Monitor(s.x, s.y, s.kind));
+          break;
+        case 'spring':
+          this.springs.push(new Spring(s.x, s.y, s.dir, s.strength));
+          break;
+        case 'booster':
+          this.boosters.push(new Booster(s.x, s.y, s.dir));
+          break;
+        case 'ramp':
+          this.ramps.push(new LaunchRamp(s.x, s.y, s.width, s.height, s.dir));
+          break;
+        case 'platform':
+          this.platforms.push(new MovingPlatform(s.x, s.y, s.width, s.axis, s.amplitude, s.period));
+          break;
+        case 'spikes':
+          this.spikes.push(new Spikes(s.x, s.y, s.width));
+          break;
+        case 'bowl':
+          break;
+      }
+    }
+    this.solids = [...this.monitors, ...this.springs, ...this.ramps, ...this.platforms, ...this.spikes];
+  }
+
+  /** Antes de los pasos físicos: mueve las plataformas y arrastra a quien esté encima. */
+  stepPlatforms(riders: readonly PlayerBody[]): void {
+    for (const p of this.platforms) p.step(riders);
+  }
+
+  /** Prepara el mapa para el paso físico de Arenita. */
+  focusLeader(p: PlayerBody): void {
+    this.map.focus(p.x, p.y, { attacking: p.rolling || p.jumping, companion: false });
+  }
+
+  /** Prepara el mapa para el paso físico de Alaska. */
+  focusCompanion(p: PlayerBody): void {
+    this.map.focus(p.x, p.y, { attacking: false, companion: true });
+  }
+
+  /** Después del paso físico de Arenita: junta, rompe, rebota y activa. */
+  interactLeader(p: PlayerBody, prev: PrevState, ev: StepEvents): ObjectEvent[] {
+    const out: ObjectEvent[] = [];
+    if (p.dead) return out;
+    const touch = touchBox(p);
+    for (const c of this.croquetas) if (c.tryCollect(touch)) out.push({ type: 'croqueta', x: c.x, y: c.y });
+    for (const c of this.loose) if (c.tryCollect(touch)) out.push({ type: 'croqueta', x: c.x, y: c.y });
+    for (const m of this.monitors) if (m.tryBreak(p, touch)) out.push({ type: 'monitor', kind: m.kind, x: m.x, y: m.floorY });
+    this.interactMovers(p, prev, ev, out);
+    for (const s of this.spikes) if (s.hurts(p)) out.push({ type: 'spikes', x: p.x + p.facing });
+    for (const b of this.bowls) {
+      if (b.check(prev.x, prev.y, p)) {
+        this.checkpoint = b;
+        out.push({ type: 'bowl', bowl: b });
+      }
+    }
+    return out;
+  }
+
+  /** Después del paso físico de Alaska: solo resortes, aceleradores y rampas (no junta ni rompe nada). */
+  interactCompanion(p: PlayerBody, prev: PrevState, ev: StepEvents): ObjectEvent[] {
+    const out: ObjectEvent[] = [];
+    if (!p.dead) this.interactMovers(p, prev, ev, out);
+    return out;
+  }
+
+  private interactMovers(p: PlayerBody, prev: PrevState, ev: StepEvents, out: ObjectEvent[]): void {
+    for (const s of this.springs) if (s.interact(p, ev)) out.push({ type: 'spring' });
+    for (const b of this.boosters) if (b.interact(p)) out.push({ type: 'booster' });
+    for (const r of this.ramps) if (r.interact(p, prev.x, prev.grounded)) out.push({ type: 'ramp' });
+  }
+
+  /** Desparrama croquetas (al recibir daño). */
+  scatter(x: number, y: number, count: number): void {
+    this.loose.push(...scatterCroquetas(x, y, count));
+  }
+
+  /** Animaciones y croquetas sueltas. */
+  step(): void {
+    for (const c of this.loose) c.step(this.map.base);
+    this.loose = this.loose.filter((c) => !c.gone);
+    for (const m of this.monitors) m.step();
+    for (const s of this.springs) s.step();
+    for (const b of this.bowls) b.step();
+  }
+}

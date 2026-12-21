@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PHYS } from '../../src/physics/constants';
-import { stepPlayer } from '../../src/physics/player/playerPhysics';
+import { NO_INPUT } from '../../src/physics/player/PlayerBody';
+import { hurtPlayer, killPlayer, launchPlayer, pushPlayer, stepPlayer } from '../../src/physics/player/playerPhysics';
 import { flatWorld, input, restY, run, standingAt } from './helpers';
 
 const REST = restY();
@@ -188,5 +189,89 @@ describe('balanceo en el borde', () => {
     run(right, w, 3, input());
     expect(right.balancing).toBe(true);
     expect(right.edgeSide).toBe(1);
+  });
+});
+
+describe('daño, muerte, resortes y pantuflas', () => {
+  it('herida: sale despedida hacia atrás sin control y frena al tocar el piso', () => {
+    const w = flatWorld();
+    const p = standingAt(500);
+    p.gsp = 5;
+    p.rolling = false;
+    hurtPlayer(p, 520);
+    expect(p.hurt).toBe(true);
+    expect(p.grounded).toBe(false);
+    expect(p.xsp).toBe(-PHYS.hurtXSpeed);
+    expect(p.ysp).toBe(-PHYS.hurtYSpeed);
+    let recovered = false;
+    for (let i = 0; i < 120 && !recovered; i++) {
+      // Apretar hacia adelante no cambia nada mientras está herida.
+      const ev = stepPlayer(p, input({ right: true }), w);
+      if (!recovered && !ev.recovered) expect(p.xsp).toBe(-PHYS.hurtXSpeed);
+      recovered = ev.recovered;
+    }
+    expect(recovered).toBe(true);
+    expect(p.hurt).toBe(false);
+    expect(p.grounded).toBe(true);
+    expect(p.gsp).toBe(0);
+    expect(p.x).toBeLessThan(500);
+  });
+
+  it('herida rodando: vuelve a la hitbox de pie', () => {
+    const w = flatWorld();
+    const p = standingAt(500);
+    run(p, w, 40, input({ right: true }));
+    stepPlayer(p, input({ down: true }), w);
+    expect(p.rolling).toBe(true);
+    hurtPlayer(p, 400);
+    expect(p.rolling).toBe(false);
+    expect(p.heightRadius).toBe(PHYS.standHeightRadius);
+    expect(p.xsp).toBe(PHYS.hurtXSpeed);
+  });
+
+  it('muerta: sube y cae atravesando el piso', () => {
+    const w = flatWorld();
+    const p = standingAt(500);
+    const y0 = p.y;
+    killPlayer(p);
+    stepPlayer(p, NO_INPUT, w);
+    expect(p.y).toBeLessThan(y0);
+    run(p, w, 200, NO_INPUT);
+    expect(p.y).toBeGreaterThan(600);
+    expect(p.dead).toBe(true);
+  });
+
+  it('resorte: sale de pie, no corta el salto al soltar y aterriza normal', () => {
+    const w = flatWorld();
+    const p = standingAt(500);
+    launchPlayer(p, 0, -10);
+    expect(p.sprung).toBe(true);
+    expect(p.jumping).toBe(false);
+    stepPlayer(p, NO_INPUT, w);
+    expect(p.ysp).toBeLessThan(-9); // no se cortó a jumpReleaseSpeed
+    run(p, w, 200, NO_INPUT);
+    expect(p.grounded).toBe(true);
+    expect(p.sprung).toBe(false);
+  });
+
+  it('empujón en el piso fija la velocidad y bloquea el control', () => {
+    const w = flatWorld();
+    const p = standingAt(500);
+    pushPlayer(p, -10, 16);
+    expect(p.gsp).toBe(-10);
+    expect(p.facing).toBe(-1);
+    stepPlayer(p, input({ right: true }), w);
+    expect(p.gsp).toBeLessThan(-9.9);
+  });
+
+  it('pantuflas veloces: velocidad máxima mayor', () => {
+    const w = flatWorld();
+    const normal = standingAt(100);
+    const shoes = standingAt(100);
+    shoes.speedShoes = true;
+    run(normal, w, 200, input({ right: true }));
+    run(shoes, w, 200, input({ right: true }));
+    expect(normal.gsp).toBe(PHYS.topSpeed);
+    expect(shoes.gsp).toBe(PHYS.shoesTopSpeed);
   });
 });
