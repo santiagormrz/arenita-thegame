@@ -102,15 +102,16 @@ describe('PlayerAnimator', () => {
     const a = new PlayerAnimator(ARENITA_ANIMATIONS);
     const frames: string[] = [];
     for (let i = 0; i < 160; i++) frames.push(a.step(src()).frame);
-    expect(frames[0]).toBe('stand');
-    expect(frames).toContain('blink');
+    const idle = ARENITA_ANIMATIONS.idle;
+    expect(frames[0]).toBe(idle?.frames[0]);
+    expect(frames.indexOf(idle?.frames[1] ?? '')).toBe(idle?.durations?.[0]);
   });
   it('el bostezo no repite y termina echada; después duerme', () => {
     const a = new PlayerAnimator(ARENITA_ANIMATIONS);
     let v = a.step(src());
     for (let i = 0; i < ANIM.sleepAfter - 2; i++) v = a.step(src());
     expect(v.animation).toBe('yawn');
-    expect(v.frame).toBe('loaf');
+    expect(v.frame).toBe(ARENITA_ANIMATIONS.yawn?.frames.at(-1));
     a.step(src());
     expect(a.step(src()).animation).toBe('sleep');
   });

@@ -185,3 +185,6 @@ El suelo se dibuja a partir del mapa de colisión: borde de vereda clara siguien
 - Límite de 10 minutos por acto: al llegar, muere (y el reloj vuelve a 0). En el último minuto el reloj titila.
 - Hasta la Fase 8 (jefe), al terminar el acto 2 se vuelve al acto 1.
 - Atajos de prueba (hasta el menú de la Fase 9): 1 y 2 = actos, 0 = sandbox.
+
+## 2026-12-21 · Personajes tomados de la hoja de referencia
+Los personajes dibujados por código no llegaban al nivel de la referencia (pedido del usuario: "arruina la experiencia de juego"). Ahora Arenita, Alaska y Santi usan **los cuadros de `docs/referencias/personajes.webp`**, la hoja que el usuario aportó y autorizó a usar, extraídos a su resolución nativa por `scripts/reference/extract_characters.py`. Un píxel de la referencia es un píxel del mundo, así que los personajes quedan algo más grandes que antes (Arenita ~40 px de alto) con el mismo cuerpo físico. Las animaciones que la referencia no trae se arman con sus cuadros: la bolita es un disco de pelaje que gira, morir es el salto dado vuelta, servir el tazón usa el cuadro agachado de Santi, y lo demás reutiliza poses parecidas (ver `arenita.ts` y `alaska.ts`). El render a 2× sigue para el snorkel y para escalar mejor la ventana.

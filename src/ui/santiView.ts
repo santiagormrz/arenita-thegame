@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { objectsSheet } from '../art/sprites/objects';
-import { SANTI_DENSITY, SANTI_SERVE_HAND, santiSheet } from '../art/sprites/santi';
+import { SANTI_SERVE_HAND, santiSheet } from '../art/sprites/santi';
 import { frameAt } from '../art/spritesheet';
 import { ARRIVAL, type Arrival } from '../game/arrival';
 import { pixelText } from './text';
@@ -29,7 +29,7 @@ export class SantiView {
     this.image = scene.add
       .image(x, floorY, sheet.key, 'idle0')
       .setOrigin(sheet.originX / sheet.frameWidth, sheet.originY / sheet.frameHeight)
-      .setScale(1 / SANTI_DENSITY)
+      .setScale(1 / (sheet.density ?? 1))
       .setFlipX(true)
       .setDepth(DEPTH.santi);
     const objects = objectsSheet();
@@ -68,7 +68,7 @@ export class SantiView {
       if (holding) {
         const hand = SANTI_SERVE_HAND[0] ?? [sheet.originX, sheet.originY];
         // El cuadro está espejado: la mano queda a la izquierda del origen.
-        this.bowl.setPosition(this.x - (hand[0] - sheet.originX) / SANTI_DENSITY, this.floorY - (sheet.originY - hand[1]) / SANTI_DENSITY + 6);
+        this.bowl.setPosition(this.x - (hand[0] - sheet.originX) / (sheet.density ?? 1), this.floorY - (sheet.originY - hand[1]) / (sheet.density ?? 1) + 6);
       } else this.bowl.setPosition(arrival.bowlX, this.floorY);
       // Se vacía mientras Arenita come.
       const eaten = arrival.phase === 'eat' ? Math.floor((arrival.t / ARRIVAL.eatFrames) * 4) : arrival.phase === 'serve' ? 0 : 4;

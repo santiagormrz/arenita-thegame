@@ -77,13 +77,13 @@ describe('hoja de enemigos', () => {
   });
 });
 
-describe('hojas a 2× (Santi, snorkel) y anclas de cabeza', () => {
-  it('Santi y el snorkel son hojas válidas con densidad 2', async () => {
+describe('Santi, snorkel y anclas de cabeza', () => {
+  it('Santi y el snorkel son hojas válidas', async () => {
     const { santiSheet } = await import('../../src/art/sprites/santi');
     const { snorkelSheet } = await import('../../src/art/sprites/snorkel');
+    expect(snorkelSheet().density).toBe(2);
     for (const sheet of [santiSheet(), snorkelSheet()]) {
       expect(validateSheet(sheet)).toEqual([]);
-      expect(sheet.density).toBe(2);
       for (const f of sheet.frames) expect(f.raster.width).toBe(sheet.frameWidth);
     }
   });

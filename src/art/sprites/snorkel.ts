@@ -1,7 +1,8 @@
 import { compose, type Point } from '../pixel/Raster';
 import { ScaledRaster } from '../pixel/ScaledRaster';
 import type { SheetSpec } from '../spritesheet';
-import { CHARACTER_DENSITY } from './density';
+/** El snorkel se dibuja a 2× (se muestra a escala 0,5) para que el tubo y la correa queden finos. */
+const CHARACTER_DENSITY = 2;
 
 /**
  * Antiparras y snorkel que se ponen Arenita y Alaska bajo el agua (no hay oxígeno que
