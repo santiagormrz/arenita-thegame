@@ -195,3 +195,4 @@ Para igualar los personajes, el escenario y los enemigos se redibujaron por cód
 - **Fondo** (`backdrop.ts`, puro): cielo con más tonos y sol con halo, nubes de cúmulos con contorno iluminadas desde abajo, islas con copas, río con ondas y un brillo del sol fijo debajo del sol, arboleda con copas sombreadas.
 - **Decoración**: baranda, farol, banco, lapacho, arbusto, lancha, muelle y piedras con sombreado completo.
 - **Enemigos**: cuadro de 40×40 (antes 32×32) para acompañar el tamaño nuevo de los personajes; las cajas de choque no cambian.
+- **Objetos y accesorios** (`objects.ts`, `props.ts`): mismo tratamiento. El monitor de vida usa la cara de Arenita recortada de la hoja de referencia, así coincide exacto con el personaje.

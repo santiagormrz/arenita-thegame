@@ -1,81 +1,56 @@
 import { compose, Raster, type Point } from '../pixel/Raster';
+import { lit, litTone, type Ramp } from '../pixel/shading';
 import type { AnimationDef, SheetSpec, SpriteFrame } from '../spritesheet';
+import { ARENITA_REFERENCE } from './data/referenceFrames';
+import { decodeFrame } from './reference';
 
 /**
  * Objetos del nivel: croquetas, monitores (bolsitas de alimento con premio), resortes,
  * acelerador, pinches, plataforma, tazón de Arenita y efectos (collar, invencibilidad).
+ * Mismo estilo que los personajes: contorno oscuro, luz de arriba a la izquierda, varios tonos.
  * Cuadros de 32×32 con origen abajo al centro (16, 32): los objetos de piso se ubican en
  * (x, piso). Los que se ubican por el centro (croquetas, efectos) se dibujan en (16, 16).
  */
-const P = {
-  clear: 0,
-  outline: 1,
-  kibble: 2,
-  kibbleShade: 3,
-  kibbleLight: 4,
-  kraft: 5,
-  kraftShade: 6,
-  kraftDark: 7,
-  label: 8,
-  red: 9,
-  redShade: 10,
-  gold: 11,
-  goldShade: 12,
-  pink: 13,
-  pinkShade: 14,
-  gray: 15,
-  cream: 16,
-  eye: 17,
-  white: 18,
-  metal: 19,
-  metalShade: 20,
-  metalDark: 21,
-  bowl: 22,
-  bowlShade: 23,
-  blue: 24,
-  blueLight: 25,
-  plank: 26,
-  plankShade: 27,
-  spike: 28,
-  spikeShade: 29,
-  pad: 30,
-  grayDark: 31,
-} as const;
 
-const OBJECTS_PALETTE: readonly number[] = [
-  0x000000, // transparente
-  0x2a1c24, // contorno
-  0x9a5b2e, // croqueta
-  0x6e3f1e, // croqueta sombra
-  0xc98a4e, // croqueta brillo
-  0xd8b07a, // bolsa de papel
-  0xb08850, // bolsa sombra
-  0x8a6838, // bolsa pliegues
-  0xf5efe7, // etiqueta
-  0xe0453c, // rojo
-  0xa82c2e, // rojo sombra
-  0xffd23f, // dorado
-  0xd0a020, // dorado sombra
-  0xf4a3b8, // rosa
-  0xd07890, // rosa sombra
-  0x7d7472, // gris (Arenita)
-  0xe2b48d, // crema (Arenita)
-  0xa9cf5f, // ojo verde
-  0xffffff, // blanco
-  0xc6cad6, // metal
-  0x8a8e9c, // metal sombra
-  0x585c68, // metal oscuro
-  0x8fd6c0, // tazón
-  0x55a690, // tazón sombra
-  0x7fd6ff, // celeste
-  0xd4f3ff, // celeste claro
-  0xb07a44, // tabla
-  0x7a5030, // tabla sombra
-  0xdfe3ea, // pinche
-  0x8e94a2, // pinche sombra
-  0x3c4050, // base del acelerador
-  0x544c4b, // gris oscuro (Arenita)
-];
+const PALETTE: number[] = [0x000000];
+function ramp(...colors: number[]): Ramp {
+  const out: number[] = [];
+  for (const c of colors) {
+    out.push(PALETTE.length);
+    PALETTE.push(c);
+  }
+  return out;
+}
+const t = (r: Ramp, i: number): number => r[Math.max(0, Math.min(r.length - 1, i))] ?? 0;
+
+const OUTLINE = t(ramp(0x2a1c24), 0);
+const WHITE = t(ramp(0xffffff), 0);
+const KIBBLE = ramp(0xe8aa6a, 0xc78448, 0x9c5f30, 0x744222, 0x52301a);
+const KRAFT = ramp(0xf4d8a8, 0xe2bd86, 0xc89e66, 0xa67c4c, 0x82603a);
+const LABEL = ramp(0xffffff, 0xf6f0e8, 0xe0d6ca);
+const RED = ramp(0xff9a82, 0xe8503f, 0xb8302f, 0x82202a);
+const GOLD = ramp(0xfff6b8, 0xffd84a, 0xdca628, 0xa47818);
+const PINK = ramp(0xffe4ee, 0xf8b4c8, 0xdc84a0, 0xa85a78);
+const METAL = ramp(0xf6f8fc, 0xd6dae4, 0xaab0c0, 0x7e8496, 0x585e70);
+const PAD = ramp(0x5a6074, 0x444a5e, 0x30354a);
+const BOWL = ramp(0xd6fbef, 0xa8ead8, 0x78cdb6, 0x4f9e8c, 0x377468);
+const BLUE = ramp(0xe0f8ff, 0x9fe2ff, 0x5ab8f0);
+const PLANK = ramp(0xe8b47e, 0xcc9662, 0xa8764a, 0x7a5032);
+const SPIKE = ramp(0xffffff, 0xe4e8ee, 0xb4bac6, 0x7e8494);
+
+// La carita de Arenita para el monitor de vida sale de la hoja de referencia.
+const ARENITA_COLORS = new Map<number, number>();
+function arenitaColor(refIndex: number): number {
+  let c = ARENITA_COLORS.get(refIndex);
+  if (c === undefined) {
+    c = PALETTE.length;
+    PALETTE.push(ARENITA_REFERENCE.palette[refIndex] ?? 0);
+    ARENITA_COLORS.set(refIndex, c);
+  }
+  return c;
+}
+
+const OBJECTS_PALETTE: readonly number[] = PALETTE;
 
 export const OBJ_FRAME = 32;
 const CX = 16;
@@ -84,49 +59,63 @@ const MID = 16;
 /** Última fila (apoyada en el piso). */
 const FLOOR = 31;
 
-const solid = (r: Raster) => compose(OBJ_FRAME, OBJ_FRAME, [{ layer: r, outline: true }], P.outline);
 const blank = () => new Raster(OBJ_FRAME, OBJ_FRAME);
 const all = () => true;
+/** Rectángulo píxel por píxel con coordenadas enteras (para bordes y bandas exactas). */
+function rect(r: Raster, x0: number, y0: number, x1: number, y1: number, color: (x: number, y: number) => number): void {
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) r.set(x, y, color(x, y));
+}
+/** Compone partes (de atrás hacia adelante) con contorno entre ellas y en la silueta. */
+const build = (...parts: Raster[]) =>
+  compose(
+    OBJ_FRAME,
+    OBJ_FRAME,
+    parts.map((layer) => ({ layer, outline: true })),
+    OUTLINE,
+  );
 
 // ---------------------------------------------------------------------------
 // Croquetas
 
 /** Croqueta con forma de pescadito, girando: `squash` es el ancho aparente (1 = de frente). */
 function kibble(r: Raster, cx: number, cy: number, squash: number, scale = 1): void {
-  const rx = Math.max(0.6, 3.6 * squash * scale);
-  r.ellipse(cx, cy, rx, 2.6 * scale, (x, y) => (y > cy + 0.8 ? P.kibbleShade : x < cx - rx * 0.3 && y < cy ? P.kibbleLight : P.kibble));
+  const rx = Math.max(0.7, 3.8 * squash * scale);
+  const ry = 2.8 * scale;
   if (squash > 0.5) {
-    // Cola del pescadito.
-    const tx = cx + rx + 0.5;
+    const tx = cx + rx - 0.5;
     r.polygon(
       [
         [tx - 1, cy],
-        [tx + 2 * squash * scale, cy - 2 * scale],
-        [tx + 2 * squash * scale, cy + 2 * scale],
+        [tx + 2.4 * squash * scale, cy - 2.2 * scale],
+        [tx + 2.4 * squash * scale, cy + 2.2 * scale],
       ],
-      P.kibble,
+      lit(tx + 1, cy, 2, 2, KIBBLE, 0.1),
     );
-    r.set(Math.round(cx - rx * 0.45), Math.round(cy - 0.6), P.outline);
   }
+  r.ellipse(cx, cy, rx, ry, lit(cx - 0.5, cy - 0.5, rx, ry, KIBBLE, 0.3));
+  if (squash > 0.5) r.set(Math.round(cx - rx * 0.45), Math.round(cy - 0.6), t(KIBBLE, 4));
 }
 
 function croquetaFrame(i: number): Raster {
   const r = blank();
   kibble(r, MID - 1, MID, [1, 0.6, 0.2, 0.6][i] ?? 1);
-  return solid(r);
+  return build(r);
 }
 
 function sparkleFrame(i: number): Raster {
   const r = blank();
   const d = 2 + i * 2;
-  const color = i === 2 ? P.gold : P.white;
+  const color = i === 2 ? t(GOLD, 1) : WHITE;
   for (const [dx, dy] of [
     [0, -d],
     [0, d],
     [-d, 0],
     [d, 0],
-  ] as const) r.set(MID + dx, MID + dy, color);
-  if (i < 2) r.fill(MID - 1, MID - 1, MID + 1, MID + 1, (x, y) => x === MID || y === MID, P.white);
+  ] as const) {
+    r.set(MID + dx, MID + dy, color);
+    if (i > 0) r.set(MID + Math.sign(dx) * (d - 1), MID + Math.sign(dy) * (d - 1), t(GOLD, 0));
+  }
+  if (i < 2) r.fill(MID - 1, MID - 1, MID + 1, MID + 1, (x, y) => x === MID || y === MID, WHITE);
   return r;
 }
 
@@ -137,53 +126,62 @@ type Icon = (r: Raster, cx: number, cy: number) => void;
 
 const ICONS: Readonly<Record<string, Icon>> = {
   croquetas: (r, cx, cy) => {
-    kibble(r, cx - 2, cy + 1.5, 0.8, 0.7);
-    kibble(r, cx + 2, cy + 1.5, 0.8, 0.7);
-    kibble(r, cx, cy - 1.5, 0.8, 0.7);
+    kibble(r, cx - 2.5, cy + 2, 0.8, 0.75);
+    kibble(r, cx + 2.5, cy + 2, 0.8, 0.75);
+    kibble(r, cx, cy - 1.5, 0.8, 0.75);
   },
   shield: (r, cx, cy) => {
     // Collar rojo con un cascabel dorado.
-    r.fill(cx - 5, cy - 4, cx + 5, cy + 3, (x, y) => {
-      const d = ((x - cx) / 5) ** 2 + ((y - cy + 0.5) / 3.6) ** 2;
+    r.fill(cx - 6, cy - 5, cx + 6, cy + 3, (x, y) => {
+      const d = ((x - cx) / 6) ** 2 + ((y - cy + 1) / 4) ** 2;
       return d <= 1 && d >= 0.45;
-    }, (_x, y) => (y > cy ? P.redShade : P.red));
-    r.ellipse(cx, cy + 3, 1.7, 1.7, (_x, y) => (y > cy + 3 ? P.goldShade : P.gold));
+    }, lit(cx, cy - 1, 6, 4, RED));
+    r.ellipse(cx, cy + 3.5, 2.2, 2.2, lit(cx - 0.5, cy + 3, 2.2, 2.2, GOLD));
+    r.set(cx, cy + 4, t(GOLD, 3));
   },
   shoes: (r, cx, cy) => {
     // Pantufla rosa con pompón.
-    r.ellipse(cx, cy + 1, 5.5, 2.6, (_x, y) => (y > cy + 2 ? P.pinkShade : P.pink));
-    r.ellipse(cx + 2, cy - 1, 2.6, 2, P.pink);
-    r.ellipse(cx + 2, cy - 3, 1.4, 1.4, P.white);
+    r.ellipse(cx, cy + 1.5, 6, 3, lit(cx - 1, cy + 0.5, 6, 3, PINK));
+    r.ellipse(cx + 2, cy - 0.5, 3, 2.2, lit(cx + 1.5, cy - 1, 3, 2.2, PINK, 0.2));
+    r.ellipse(cx + 2, cy - 3, 1.8, 1.8, (_x, y) => (y > cy - 3 ? t(LABEL, 2) : WHITE));
   },
   invincible: (r, cx, cy) => {
     const pts: Point[] = [];
     for (let k = 0; k < 10; k++) {
       const a = -Math.PI / 2 + (k * Math.PI) / 5;
-      const rad = k % 2 === 0 ? 5.5 : 2.4;
+      const rad = k % 2 === 0 ? 6.2 : 2.7;
       pts.push([cx + Math.cos(a) * rad, cy + 0.5 + Math.sin(a) * rad]);
     }
-    r.polygon(pts, (_x, y) => (y > cy + 1 ? P.goldShade : P.gold));
+    r.polygon(pts, lit(cx - 0.5, cy, 5, 5, GOLD));
   },
   life: (r, cx, cy) => {
-    // Carita de Arenita: gris con franja crema y ojos verdes.
-    r.polygon([[cx - 5, cy - 1], [cx - 4, cy - 5], [cx - 2, cy - 2]], P.grayDark);
-    r.polygon([[cx + 5, cy - 1], [cx + 4, cy - 5], [cx + 2, cy - 2]], P.gray);
-    r.ellipse(cx, cy + 0.5, 4.6, 3.8, (x, y) => (Math.abs(x - cx) < 1 && y < cy ? P.cream : y > cy + 1.5 ? P.white : x < cx ? P.grayDark : P.gray));
-    r.set(cx - 2, cy, P.eye);
-    r.set(cx + 2, cy, P.eye);
-    r.set(cx, cy + 2, P.pinkShade);
+    // La cara de Arenita, tal cual la hoja de referencia.
+    const ref = ARENITA_REFERENCE.frames[0];
+    if (!ref) return;
+    const { pixels } = decodeFrame(ref);
+    const W = 16;
+    const H = 15;
+    const sx = ref.w - W;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const c = pixels[y * ref.w + sx + x] ?? 0;
+        if (c) r.set(Math.round(cx - W / 2 + x), Math.round(cy - H / 2 + y), arenitaColor(c));
+      }
   },
 };
 
 const BAG_TOP = 6;
 
 function bag(r: Raster): void {
-  // Bolsa con la boca doblada arriba.
-  r.fill(4, BAG_TOP, 27, FLOOR - 1, all, (x, y) => {
-    if (y <= BAG_TOP + 3) return y === BAG_TOP + 3 ? P.kraftDark : P.kraftShade;
-    if (x >= 24) return P.kraftShade;
-    if ((x === 9 || x === 22) && y > BAG_TOP + 5) return P.kraftShade;
-    return P.kraft;
+  // Bolsa de papel con la boca doblada arriba, pliegues y sombra a la derecha.
+  rect(r, 4, BAG_TOP, 27, FLOOR - 1, (x, y) => {
+    if (y <= BAG_TOP + 3) return y === BAG_TOP ? t(KRAFT, 0) : y === BAG_TOP + 3 ? t(KRAFT, 4) : t(KRAFT, 2);
+    if (x === 4) return t(KRAFT, 0);
+    if (x >= 25) return t(KRAFT, x === 27 ? 4 : 3);
+    if (x === 9 || x === 22) return t(KRAFT, y > BAG_TOP + 5 ? 3 : 2);
+    if (x === 10 || x === 23) return t(KRAFT, 0);
+    if (y >= FLOOR - 2) return t(KRAFT, 3);
+    return t(KRAFT, (x * 7 + y * 3) % 11 === 0 ? 2 : 1);
   });
 }
 
@@ -191,28 +189,26 @@ function monitorFrame(kind: string): Raster {
   const r = blank();
   bag(r);
   const icon = ICONS[kind];
-  const lx0 = 8;
+  const lx0 = 7;
   const ly0 = 12;
-  const lx1 = 23;
-  const ly1 = 26;
-  const label = new Raster(OBJ_FRAME, OBJ_FRAME);
-  label.fill(lx0, ly0, lx1, ly1, all, P.label);
-  icon?.(label, (lx0 + lx1) / 2, (ly0 + ly1) / 2);
-  return compose(OBJ_FRAME, OBJ_FRAME, [
-    { layer: r, outline: true },
-    { layer: label, outline: true },
-  ], P.outline);
+  const lx1 = 24;
+  const ly1 = 27;
+  const label = blank();
+  rect(label, lx0, ly0, lx1, ly1, (x, y) => (y === ly0 || x === lx0 ? WHITE : y === ly1 || x === lx1 ? t(LABEL, 2) : t(LABEL, 1)));
+  const art = blank();
+  icon?.(art, (lx0 + lx1 + 1) / 2, (ly0 + ly1 + 1) / 2);
+  return build(r, label, art);
 }
 
 function iconFrame(kind: string): Raster {
   const r = blank();
   ICONS[kind]?.(r, MID, MID);
-  return solid(r);
+  return build(r);
 }
 
 function monitorBrokenFrame(): Raster {
   const r = blank();
-  // Bolsa rota, aplastada y abierta.
+  // Bolsa rota, aplastada y abierta, con alguna croqueta suelta.
   r.polygon(
     [
       [3, FLOOR],
@@ -225,9 +221,11 @@ function monitorBrokenFrame(): Raster {
       [29, 24],
       [29, FLOOR],
     ],
-    (_x, y) => (y > 28 ? P.kraftShade : P.kraft),
+    (x, y) => (y > 29 ? t(KRAFT, 3) : (Math.floor(x) + Math.floor(y)) % 9 === 0 ? t(KRAFT, 2) : y < 25 ? t(KRAFT, 0) : t(KRAFT, 1)),
   );
-  return solid(r);
+  const crumbs = blank();
+  kibble(crumbs, 11, 28, 0.7, 0.6);
+  return build(r, crumbs);
 }
 
 // ---------------------------------------------------------------------------
@@ -235,73 +233,97 @@ function monitorBrokenFrame(): Raster {
 
 /** Resorte hacia arriba de 28×16: base metálica, espiral y tapa de color. */
 function springUpFrame(color: 'yellow' | 'red', open: boolean): Raster {
-  const r = blank();
-  const cap = color === 'yellow' ? P.gold : P.red;
-  const capShade = color === 'yellow' ? P.goldShade : P.redShade;
+  const cap = color === 'yellow' ? GOLD : RED;
   const top = open ? FLOOR - 21 : FLOOR - 15;
-  r.fill(3, FLOOR - 3, 28, FLOOR, all, (_x, y) => (y === FLOOR ? P.metalDark : P.metalShade));
+  const base = blank();
+  rect(base, 3, FLOOR - 3, 28, FLOOR, (x, y) => t(METAL, y < FLOOR - 2 ? 1 : y > FLOOR - 1 ? 4 : x > 24 ? 3 : 2));
+  const coil = blank();
   for (let y = top + 4; y < FLOOR - 3; y++) {
     const zig = (y - top) % 4 < 2;
-    r.fill(zig ? 9 : 11, y, zig ? 21 : 23, y, all, (x) => (x > 18 ? P.metalShade : P.metal));
+    const even = (y - top) % 2 === 0;
+    rect(coil, zig ? 9 : 11, y, zig ? 21 : 23, y, (x) => t(METAL, even ? (x > 18 ? 2 : 0) : x > 18 ? 4 : 3));
   }
-  r.fill(2, top, 29, top + 3, all, (_x, y) => (y === top + 3 ? capShade : cap));
-  return solid(r);
+  const capL = blank();
+  rect(capL, 2, top, 29, top + 3, (x, y) => t(cap, y < top + 1 ? 0 : y > top + 2 ? 3 : x > 25 ? 2 : 1));
+  return build(base, coil, capL);
 }
 
 /** Resorte lateral de 16×28 que empuja hacia la izquierda: base a la derecha, tapa a la izquierda. */
 function springSideFrame(open: boolean): Raster {
-  const r = blank();
   const top = FLOOR - 27;
   const capX = open ? 4 : 10;
-  r.fill(20, top, 23, FLOOR, all, (x) => (x === 23 ? P.metalDark : P.metalShade));
+  const base = blank();
+  rect(base, 20, top, 23, FLOOR, (x) => t(METAL, x < 21 ? 1 : x > 22 ? 4 : 2));
+  const coil = blank();
   for (let x = capX + 4; x < 20; x++) {
     const zig = (x - capX) % 4 < 2;
-    r.fill(x, zig ? top + 8 : top + 6, x, zig ? top + 19 : top + 21, all, (_x, y) => (y > top + 16 ? P.metalShade : P.metal));
+    const even = (x - capX) % 2 === 0;
+    rect(coil, x, zig ? top + 8 : top + 6, x, zig ? top + 19 : top + 21, (_x, y) => t(METAL, even ? (y > top + 16 ? 2 : 0) : y > top + 16 ? 4 : 3));
   }
-  r.fill(capX, top - 1, capX + 3, FLOOR, all, (x) => (x === capX + 3 ? P.goldShade : P.gold));
-  return solid(r);
+  const capL = blank();
+  rect(capL, capX, top - 1, capX + 3, FLOOR, (x, y) => t(GOLD, x < capX + 1 ? 0 : x > capX + 2 ? 3 : y > FLOOR - 4 ? 2 : 1));
+  return build(base, coil, capL);
 }
 
 function boosterFrame(i: number): Raster {
-  const r = blank();
-  r.fill(0, FLOOR - 7, 31, FLOOR, all, (_x, y) => (y === FLOOR - 7 ? P.metal : P.pad));
+  const pad = blank();
+  rect(pad, 0, FLOOR - 7, 31, FLOOR, (_x, y) => {
+    const row = Math.floor(y);
+    if (row === FLOOR - 7) return t(METAL, 1);
+    if (row === FLOOR - 6) return t(METAL, 3);
+    return t(PAD, row > FLOOR - 2 ? 2 : row > FLOOR - 4 ? 1 : 0);
+  });
   // Tres flechas (chevrones) que se encienden de a una, hacia la derecha.
+  const arrows = blank();
   for (let k = 0; k < 3; k++) {
     const x0 = 4 + k * 9;
-    const lit = k === i;
-    const color = lit ? P.white : P.gold;
+    const on = k === i;
+    const color = on ? WHITE : t(GOLD, 2);
+    const edge = on ? t(GOLD, 0) : t(GOLD, 3);
     for (let d = 0; d < 3; d++) {
-      r.set(x0 + d, FLOOR - 6 + d, color);
-      r.set(x0 + d, FLOOR - 2 - d, color);
-      r.set(x0 + d + 1, FLOOR - 6 + d, color);
-      r.set(x0 + d + 1, FLOOR - 2 - d, color);
+      arrows.set(x0 + d, FLOOR - 5 + d, color);
+      arrows.set(x0 + d, FLOOR - 1 - d, color);
+      arrows.set(x0 + d + 1, FLOOR - 5 + d, edge);
+      arrows.set(x0 + d + 1, FLOOR - 1 - d, edge);
     }
   }
-  return solid(r);
+  return build(pad).draw(arrows);
 }
 
 /** Dos pinches de 8 px en un tramo de 16 (en el centro del cuadro). */
 function spikesFrame(): Raster {
-  const r = blank();
+  const parts: Raster[] = [];
   for (let k = 0; k < 2; k++) {
     const x0 = 8 + k * 8;
-    r.polygon(
+    const s = blank();
+    s.polygon(
       [
         [x0, FLOOR + 1],
         [x0 + 3.5, FLOOR - 15],
         [x0 + 7.5, FLOOR + 1],
       ],
-      (x) => (x > x0 + 4 ? P.spikeShade : P.spike),
+      (x, y) => t(SPIKE, x < x0 + 2.5 ? 0 : x < x0 + 4 ? 1 : y > FLOOR - 4 ? 3 : 2),
     );
+    parts.push(s);
   }
-  return solid(r);
+  return build(...parts);
 }
 
-/** Tramo de 16 px de una plataforma de madera de 8 de alto. */
+/** Tramo de 16 px de una plataforma de madera de 8 de alto (sin contorno a los costados: se repite). */
 function plankFrame(): Raster {
   const r = blank();
-  r.fill(8, FLOOR - 7, 23, FLOOR, all, (x, y) => (y >= FLOOR - 1 ? P.plankShade : x === 15 ? P.plankShade : P.plank));
-  return compose(OBJ_FRAME, OBJ_FRAME, [{ layer: r, outline: false }], P.outline);
+  for (let y = FLOOR - 7; y <= FLOOR; y++)
+    for (let x = 8; x <= 23; x++) {
+      let c: number;
+      if (y === FLOOR - 7 || y === FLOOR) c = OUTLINE;
+      else if (x === 15) c = t(PLANK, 3);
+      else if (x === 16 || y === FLOOR - 6) c = t(PLANK, 0);
+      else if (y >= FLOOR - 2) c = t(PLANK, 3);
+      else if ((x === 11 || x === 20) && y === FLOOR - 4) c = t(PLANK, 3);
+      else c = t(PLANK, y < FLOOR - 4 ? 1 : 2);
+      r.set(x, y, c);
+    }
+  return r;
 }
 
 // ---------------------------------------------------------------------------
@@ -309,40 +331,48 @@ function plankFrame(): Raster {
 
 /** Tazón con `level` de 0 (vacío) a 4 (lleno, con montañita de croquetas). */
 function bowlFrame(level: number): Raster {
-  const r = blank();
   const top = FLOOR - 9;
-  const food = new Raster(OBJ_FRAME, OBJ_FRAME);
+  const food = blank();
   if (level > 0) {
     const h = [0, 1.5, 2.5, 3.5, 5][level] ?? 0;
-    food.ellipse(CX, top, 4 + level * 1.4, h + 0.5, (x, y) => ((x + y) % 3 === 0 ? P.kibbleShade : (x * 3 + y) % 5 === 0 ? P.kibbleLight : P.kibble));
+    const rx = 4 + level * 1.4;
+    food.ellipse(CX, top, rx, h + 0.5, (x, y) => {
+      // Montañita de croquetas sueltas: cada una con su luz.
+      const px = Math.floor(x);
+      const py = Math.floor(y);
+      const local = (px % 3) + (py % 2);
+      if (local === 0) return t(KIBBLE, 0);
+      if (local === 3 || (Math.floor(px / 3) + Math.floor(py / 2)) % 4 === 0) return t(KIBBLE, 3);
+      return litTone(x, y, CX - 1, top - h, rx, h + 1, KIBBLE);
+    });
   }
   // Cuenco: más ancho arriba, con una huellita blanca.
-  r.polygon(
+  const bowl = blank();
+  bowl.polygon(
     [
       [CX - 12, top],
       [CX + 12, top],
       [CX + 9, FLOOR],
       [CX - 9, FLOOR],
     ],
-    (x, y) => (y === top ? P.bowlShade : x > CX + 5 ? P.bowlShade : P.bowl),
+    (x, y) => (y < top + 1 ? t(BOWL, 0) : y < top + 2 ? t(BOWL, 4) : litTone(x, y, CX - 4, top + 2, 12, 9, BOWL)),
   );
-  r.ellipse(CX, top + 5, 1.6, 1.3, P.white);
+  const paw = blank();
+  paw.ellipse(CX, top + 5, 1.6, 1.3, WHITE);
   for (const [dx, dy] of [
     [-2, -2],
     [0, -3],
     [2, -2],
-  ] as const) r.set(CX + dx, top + 5 + dy, P.white);
-  return compose(OBJ_FRAME, OBJ_FRAME, [
-    { layer: food, outline: true },
-    { layer: r, outline: true },
-  ], P.outline);
+  ] as const)
+    paw.set(CX + dx, top + 5 + dy, WHITE);
+  return build(food, bowl).draw(paw);
 }
 
 /** Croqueta cayendo (animación de llenado). */
 function fallingKibbleFrame(): Raster {
   const r = blank();
   kibble(r, MID, MID, 0.7, 0.8);
-  return solid(r);
+  return build(r);
 }
 
 // ---------------------------------------------------------------------------
@@ -355,8 +385,9 @@ function shieldFrame(i: number): Raster {
     const a = (k * Math.PI) / 6 + (i * Math.PI) / 12;
     const x = Math.round(MID + Math.cos(a) * 14.5);
     const y = Math.round(MID + Math.sin(a) * 14.5);
-    r.set(x, y, k % 3 === 0 ? P.white : P.blueLight);
-    if (k % 2 === i) r.set(x + 1, y, P.blue);
+    r.set(x, y, k % 3 === 0 ? WHITE : t(BLUE, 1));
+    if (k % 2 === i) r.set(x + 1, y, t(BLUE, 2));
+    if (k % 3 === 0) r.set(x, y - 1, t(BLUE, 0));
   }
   return r;
 }
@@ -365,9 +396,17 @@ function shieldFrame(i: number): Raster {
 function starFrame(i: number): Raster {
   const r = blank();
   const s = [1, 2, 3][i] ?? 1;
-  r.fill(MID - s, MID, MID + s, MID, all, P.gold);
-  r.fill(MID, MID - s, MID, MID + s, all, P.gold);
-  r.set(MID, MID, P.white);
+  r.fill(MID - s, MID, MID + s, MID, all, t(GOLD, 1));
+  r.fill(MID, MID - s, MID, MID + s, all, t(GOLD, 1));
+  if (s > 1)
+    for (const [dx, dy] of [
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ] as const)
+      r.set(MID + dx, MID + dy, t(GOLD, 0));
+  r.set(MID, MID, WHITE);
   return r;
 }
 
@@ -403,30 +442,34 @@ const loop = (frames: string[], each: number): AnimationDef => ({ frames, timing
 let cached: SheetSpec | null = null;
 
 export function objectsSheet(): SheetSpec {
-  cached ??= {
-    key: 'objects',
-    frameWidth: OBJ_FRAME,
-    frameHeight: OBJ_FRAME,
-    originX: CX,
-    originY: OBJ_FRAME,
-    palette: OBJECTS_PALETTE,
-    frames: buildFrames(),
-    animations: {
-      croqueta: loop(['croqueta0', 'croqueta1', 'croqueta2', 'croqueta1'], 8),
-      sparkle: { frames: ['sparkle0', 'sparkle1', 'sparkle2'], timing: { kind: 'fixed', frames: 5 }, loop: false },
-      monitor: loop(MONITOR_KINDS.map((k) => `monitor_${k}`), 40),
-      icons: loop(MONITOR_KINDS.map((k) => `icon_${k}`), 40),
-      monitorBroken: loop(['monitorBroken'], 60),
-      springYellow: loop(['spring_yellow0', 'spring_yellow1'], 20),
-      springRed: loop(['spring_red0', 'spring_red1'], 20),
-      springSide: loop(['springSide0', 'springSide1'], 20),
-      booster: loop(['booster0', 'booster1', 'booster2'], 6),
-      spikes: loop(['spikes'], 60),
-      plank: loop(['plank'], 60),
-      bowl: loop(['bowl0', 'bowl1', 'bowl2', 'bowl3', 'bowl4'], 20),
-      shield: loop(['shield0', 'shield1'], 4),
-      star: loop(['star0', 'star1', 'star2', 'star1'], 4),
-    },
-  };
+  if (!cached) {
+    // Primero los cuadros: el ícono de vida agrega a la paleta los colores de Arenita que usa.
+    const frames = buildFrames();
+    cached = {
+      key: 'objects',
+      frameWidth: OBJ_FRAME,
+      frameHeight: OBJ_FRAME,
+      originX: CX,
+      originY: OBJ_FRAME,
+      palette: OBJECTS_PALETTE,
+      frames,
+      animations: {
+        croqueta: loop(['croqueta0', 'croqueta1', 'croqueta2', 'croqueta1'], 8),
+        sparkle: { frames: ['sparkle0', 'sparkle1', 'sparkle2'], timing: { kind: 'fixed', frames: 5 }, loop: false },
+        monitor: loop(MONITOR_KINDS.map((k) => `monitor_${k}`), 40),
+        icons: loop(MONITOR_KINDS.map((k) => `icon_${k}`), 40),
+        monitorBroken: loop(['monitorBroken'], 60),
+        springYellow: loop(['spring_yellow0', 'spring_yellow1'], 20),
+        springRed: loop(['spring_red0', 'spring_red1'], 20),
+        springSide: loop(['springSide0', 'springSide1'], 20),
+        booster: loop(['booster0', 'booster1', 'booster2'], 6),
+        spikes: loop(['spikes'], 60),
+        plank: loop(['plank'], 60),
+        bowl: loop(['bowl0', 'bowl1', 'bowl2', 'bowl3', 'bowl4'], 20),
+        shield: loop(['shield0', 'shield1'], 4),
+        star: loop(['star0', 'star1', 'star2', 'star1'], 4),
+      },
+    };
+  }
   return cached;
 }
