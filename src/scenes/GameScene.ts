@@ -3,7 +3,9 @@ import { alaskaSheet } from '../art/sprites/alaska';
 import { arenitaSheet } from '../art/sprites/arenita';
 import { objectsSheet } from '../art/sprites/objects';
 import { propsSheet } from '../art/sprites/props';
-import { Sfx, type SfxName } from '../audio/sfx';
+import { gameAudio, type GameAudio } from '../audio/audio';
+import { chooseSong } from '../audio/musicChoice';
+import type { SfxName } from '../audio/sfx';
 import { BACKGROUND_COLOR, GAME_HEIGHT, GAME_WIDTH, MAX_STEPS_PER_FRAME, SIM_HZ } from '../config';
 import { FixedStepLoop } from '../core/FixedStepLoop';
 import { useWorldCamera } from '../core/scaling';
@@ -40,7 +42,7 @@ import { drawPhysicsDebug } from '../ui/physicsDebugDraw';
 import { pixelText } from '../ui/text';
 import { GameOverScreen, newRun, useContinue, type RunCarry } from '../game/run';
 import { Menu, MenuRepeat } from '../game/menu';
-import { recordClear, VOLUME_STEPS } from '../game/save';
+import { recordClear } from '../game/save';
 import { MenuView } from '../ui/menuView';
 import { OptionsFlow } from '../ui/optionsFlow';
 import { GameOverView } from '../ui/gameOverView';
@@ -72,24 +74,24 @@ const LEAVE_FADE_MS = 600;
 
 /** Sonidos de la llegada a Santi. */
 const ARRIVAL_SFX: Readonly<Partial<Record<ArrivalEvent, SfxName>>> = {
-  serve: 'monitor',
+  serve: 'serve',
   crunch: 'crunch',
-  tallyTick: 'croqueta',
-  tallyDone: 'lifeUp',
+  tallyTick: 'tick',
+  tallyDone: 'tallyDone',
 };
 
 /** Sonidos del jefe. */
 const BOSS_SFX: Readonly<Partial<Record<Extract<GameEvent, { type: 'boss' }>['what'], SfxName>>> = {
-  arrived: 'spring',
-  fire: 'spring',
-  stuck: 'crunch',
-  hit: 'shieldLost',
-  blast: 'pop',
-  defeated: 'lifeUp',
-  escaped: 'monitor',
+  arrived: 'splash',
+  fire: 'harpoon',
+  stuck: 'harpoonStuck',
+  hit: 'bossHit',
+  blast: 'blast',
+  defeated: 'blast',
+  escaped: 'escape',
 };
 
-/** Qué sonido provisorio suena para cada evento. */
+/** Qué sonido suena para cada evento. */
 const EVENT_SFX: Readonly<Partial<Record<GameEvent['type'], SfxName>>> = {
   croqueta: 'croqueta',
   monitor: 'monitor',
@@ -101,8 +103,15 @@ const EVENT_SFX: Readonly<Partial<Record<GameEvent['type'], SfxName>>> = {
   lifeUp: 'lifeUp',
   shieldLost: 'shieldLost',
   enemy: 'pop',
-  goal: 'lifeUp',
+  jump: 'jump',
+  splash: 'splash',
+  bark: 'bark',
 };
+
+/** Sonidos de la pelota de Alaska. */
+const BALL_SFX = { bounce: 'ballBounce', toss: 'ballToss', surprise: 'surprise' } as const satisfies Record<string, SfxName>;
+/** Velocidad de rebote con la que el "boing" suena a todo volumen (px/frame). */
+const BALL_LOUD_SPEED = 4;
 
 /** Datos con los que arranca la escena. */
 export interface GameSceneData {
@@ -134,7 +143,7 @@ export class GameScene extends Phaser.Scene {
   private leaving = false;
   private loop!: FixedStepLoop;
   private session!: PlaySession;
-  private sfx!: Sfx;
+  private audio!: GameAudio;
 
   private arenita!: CharacterSprite;
   private alaska!: CharacterSprite;
@@ -177,9 +186,9 @@ export class GameScene extends Phaser.Scene {
     this.session = new PlaySession(level);
     this.session.stats.score = this.run.score;
     this.session.stats.lives = this.run.lives;
-    this.sfx = new Sfx(this.sound instanceof Phaser.Sound.WebAudioSoundManager ? this.sound.context : null, () => services().profile.data.options.sfx / VOLUME_STEPS);
+    this.audio = gameAudio(this.sound instanceof Phaser.Sound.WebAudioSoundManager ? this.sound.context : null);
     this.options = new OptionsFlow((e) => {
-      if (e.id === 'sfx') this.sfx.play('croqueta');
+      if (e.id === 'sfx') this.audio.play('menuMove');
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.options.destroy());
 
@@ -289,6 +298,23 @@ export class GameScene extends Phaser.Scene {
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, then);
   }
 
+  /** El tema que corresponde (zona, jefe, invencible, fin de acto, fin del juego) y la pausa. */
+  private updateMusic(): void {
+    const s = this.session;
+    const boss = s.bossFight;
+    this.audio.setDucked(this.pauseMenu !== null);
+    this.audio.song(
+      chooseSong({
+        zone: s.level.art?.zone ?? 'costanera',
+        gameOver: this.gameOver !== null,
+        arrived: s.arrival !== null || this.zoneOutro !== null,
+        bossActive: boss?.active ?? false,
+        bossPhase: boss?.boss.phase ?? null,
+        invincible: s.stats.invincible,
+      }),
+    );
+  }
+
   /** Pausa: seguir, reiniciar el acto, opciones o salir al título. */
   private stepPause(menu: Menu): void {
     const p1 = services().input.player(0);
@@ -298,8 +324,12 @@ export class GameScene extends Phaser.Scene {
       this.options.step(nav);
       return;
     }
-    for (const e of menu.step(nav)) {
+    const before = menu.cursor;
+    const events = menu.step(nav);
+    if (menu.cursor !== before) this.audio.play('menuMove');
+    for (const e of events) {
       if (e.type !== 'select') continue;
+      this.audio.play('menuSelect');
       if (e.id === 'resume') this.pauseMenu = null;
       else if (e.id === 'restart') this.fadeTo(() => this.scene.restart({ level: this.levelId, carry: this.run } satisfies GameSceneData));
       else if (e.id === 'options') this.options.start();
@@ -309,6 +339,7 @@ export class GameScene extends Phaser.Scene {
 
   private openPause(): void {
     this.repeat.reset();
+    this.audio.play('menuSelect');
     this.pauseMenu = new Menu('Pausa', [
       { kind: 'action', id: 'resume', label: 'Seguir' },
       { kind: 'action', id: 'restart', label: 'Reiniciar el acto' },
@@ -322,7 +353,7 @@ export class GameScene extends Phaser.Scene {
     const p1 = services().input.player(0);
     const result = g.step(p1.pressed('jump') || p1.pressed('pause'));
     if (result === 'continue') {
-      this.sfx.play('lifeUp');
+      this.audio.play('menuSelect');
       this.fadeTo(() => this.scene.restart({ level: this.levelId, carry: useContinue(this.run) } satisfies GameSceneData));
     } else if (result === 'quit') this.toTitle();
   }
@@ -359,6 +390,7 @@ export class GameScene extends Phaser.Scene {
       debug.bossRequested = false;
       this.session.warpToBoss();
     }
+    this.updateMusic();
     if (this.leaving) return;
     if (this.gameOver) {
       this.stepGameOver(this.gameOver);
@@ -381,18 +413,19 @@ export class GameScene extends Phaser.Scene {
     const events = s.step({ p1: toPhysicsInput(p1), p2: toPhysicsInput(input.player(1)), fly: debug.fly });
     for (const e of events) {
       const name = EVENT_SFX[e.type];
-      if (name) this.sfx.play(name);
+      if (name) this.audio.play(name);
       if (e.type === 'croqueta') this.objectsView.sparkle(e.x, e.y);
       if (e.type === 'gameOver') this.gameOver = new GameOverScreen(this.run.continues);
       if (e.type === 'arrival') {
         const name = ARRIVAL_SFX[e.what];
-        if (name) this.sfx.play(name);
+        if (name) this.audio.play(name);
         if (e.what === 'finished') this.finishLevel();
       }
       if (e.type === 'boss') {
         const name = BOSS_SFX[e.what];
-        if (name) this.sfx.play(name);
+        if (name) this.audio.play(name);
       }
+      if (e.type === 'ball') this.audio.play(BALL_SFX[e.what], e.what === 'bounce' ? Math.min(1, e.speed / BALL_LOUD_SPEED) : 1);
     }
 
     this.arenita.step(s.body, s.eating ? 'eat' : this.celebrating(s.body) ? 'celebrate' : null);

@@ -16,6 +16,9 @@ export type BallPhase = 'play' | 'surprise';
 
 /** Un evento "pelota" en curso: Alaska la busca, juega, se sorprende y vuelve. */
 export class BallEvent {
+  /** Lo que pasó en el último paso (para el sonido): la revoleó o se sorprendió. */
+  tossed = false;
+  surprised = false;
   phase: BallPhase = 'play';
   timer: number = BALL.playFrames;
   readonly ball: Ball;
@@ -49,6 +52,7 @@ export class BallEvent {
    * `homeX` es dónde está Arenita: la revolea para ese lado, así el juego queda en pantalla.
    */
   step(map: CollisionMap, alaska: PlayerBody, homeX: number): boolean {
+    this.tossed = this.surprised = false;
     this.ball.step(map);
     if (this.tossCooldown > 0) this.tossCooldown--;
 
@@ -56,11 +60,13 @@ export class BallEvent {
       const near = Math.hypot(this.ball.x - alaska.x, this.ball.y - alaska.y) < BALL.reachDistance + alaska.heightRadius;
       if (near && this.tossCooldown === 0) {
         this.ball.toss(homeX >= this.ball.x ? 1 : -1);
+        this.tossed = true;
         this.tossCooldown = BALL.tossCooldown;
       }
       if (--this.timer <= 0) {
         this.phase = 'surprise';
         this.timer = BALL.surpriseFrames;
+        this.surprised = true;
       }
       return false;
     }

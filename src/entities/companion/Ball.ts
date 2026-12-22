@@ -9,6 +9,8 @@ export class Ball {
   /** Ángulo visual (grados) para hacerla girar al rodar. */
   spin = 0;
   grounded = false;
+  /** Picó contra el piso o una pared en el último paso, y con qué velocidad (para el sonido). */
+  bounced = 0;
 
   constructor(
     public x: number,
@@ -34,6 +36,7 @@ export class Ball {
 
   step(map: CollisionMap): void {
     const r = BALL.radius;
+    this.bounced = 0;
     if (!this.grounded) this.vy += BALL.gravity;
     this.x += this.vx;
     this.y += this.vy;
@@ -44,6 +47,7 @@ export class Ball {
     if (wall !== null && wall < 0) {
       this.x += Math.sign(this.vx || 1) * wall;
       this.vx = -this.vx;
+      this.bounced = Math.abs(this.vx);
     }
 
     // Piso.
@@ -51,6 +55,7 @@ export class Ball {
     if (floor !== null && floor <= 0 && this.vy >= 0) {
       this.y += floor;
       if (this.vy > BALL.minBounceSpeed) {
+        this.bounced = Math.max(this.bounced, this.vy);
         this.vy = -this.vy * BALL.restitution;
         this.grounded = false;
       } else {
