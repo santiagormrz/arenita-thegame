@@ -13,7 +13,7 @@ import { BOSS } from './bossConstants';
  */
 export type BossPhase = 'waiting' | 'intro' | 'ready' | 'fight' | 'defeated' | 'escape' | 'gone';
 
-export type BossKind = 'harpoonBoat' | 'mower';
+export type BossKind = 'harpoonBoat' | 'mower' | 'truck';
 
 /**
  * Algo del jefe que lastima. `hull` es el cuerpo de la máquina: atacando se rebota contra él (no
@@ -77,6 +77,16 @@ export abstract class BossBase {
   /** Mientras está, Alaska no se distrae con la pelota. */
   get active(): boolean {
     return this.phase !== 'waiting' && this.phase !== 'gone';
+  }
+
+  /** Persecución: cuánto arrastra la ruta hacia la izquierda a quien la pisa (px/frame). */
+  get scroll(): number {
+    return 0;
+  }
+
+  /** Persecución: lo que avanzó la ruta (para mover el fondo y las rayas). */
+  get travelled(): number {
+    return 0;
   }
 
   /** Mezcla entre el valor inicial y el de la vida al mínimo. */

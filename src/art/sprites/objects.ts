@@ -37,6 +37,10 @@ const BOWL = ramp(0xd6fbef, 0xa8ead8, 0x78cdb6, 0x4f9e8c, 0x377468);
 const BLUE = ramp(0xe0f8ff, 0x9fe2ff, 0x5ab8f0);
 const PLANK = ramp(0xe8b47e, 0xcc9662, 0xa8764a, 0x7a5032);
 const SPIKE = ramp(0xffffff, 0xe4e8ee, 0xb4bac6, 0x7e8494);
+const CAR = ramp(0xffb0a0, 0xf0604c, 0xc03a34, 0x8a2428);
+const GLASS = ramp(0xd8f0ff, 0x8cc4e8, 0x5a88b8);
+const TIRE = ramp(0x5a5a66, 0x34343e, 0x1e1e26);
+const LAMP = ramp(0xffffe0, 0xffe070);
 
 // La carita de Arenita para el monitor de vida sale de la hoja de referencia.
 const ARENITA_COLORS = new Map<number, number>();
@@ -344,6 +348,57 @@ function bridgePlankFrame(): Raster {
 }
 
 // ---------------------------------------------------------------------------
+// Auto del túnel (40×18): se dibuja en un lienzo de 64 y se parte en dos cuadros.
+
+/** El auto mirando a la derecha; `spin` gira las ruedas (0..1). */
+function carRaster(spin: number): Raster {
+  const r = new Raster(OBJ_FRAME * 2, OBJ_FRAME);
+  const x0 = 12;
+  const x1 = 51;
+  // Carrocería con el capó adelante y la luz de atrás.
+  rect(r, x0, FLOOR - 11, x1, FLOOR - 3, (x, y) => {
+    if (y === FLOOR - 11) return t(CAR, 0);
+    if (y >= FLOOR - 4) return t(CAR, 3);
+    if (y === FLOOR - 7 && x > x0 + 2 && x < x1 - 2) return t(CAR, 2);
+    return t(CAR, 1);
+  });
+  // Cabina con dos ventanillas.
+  rect(r, x0 + 9, FLOOR - 17, x1 - 12, FLOOR - 12, (x, y) => {
+    if (y === FLOOR - 17) return t(CAR, 0);
+    if (x === x0 + 9 || x === x1 - 12 || x === x0 + 23) return t(CAR, 1);
+    return y === FLOOR - 16 ? t(GLASS, 0) : x < x0 + 14 ? t(GLASS, 1) : t(GLASS, 2);
+  });
+  rect(r, x1 - 1, FLOOR - 10, x1, FLOOR - 8, () => t(LAMP, 0));
+  rect(r, x0, FLOOR - 10, x0 + 1, FLOOR - 8, () => t(RED, 1));
+  // Ruedas con rayos que giran.
+  for (const cx of [x0 + 8, x1 - 8]) {
+    for (let y = FLOOR - 6; y <= FLOOR; y++)
+      for (let x = cx - 3; x <= cx + 3; x++) {
+        const d = (x - cx) ** 2 + (y - (FLOOR - 3)) ** 2;
+        if (d > 11) continue;
+        const spoke = (x - cx + (spin ? y - (FLOOR - 3) : -(y - (FLOOR - 3)))) === 0;
+        r.set(x, y, d < 2 ? t(METAL, 1) : spoke ? t(TIRE, 0) : t(TIRE, 2));
+      }
+  }
+  // Contorno.
+  const out = r.blank();
+  for (let y = 0; y < r.height; y++)
+    for (let x = 0; x < r.width; x++) {
+      if (r.get(x, y) !== 0) continue;
+      const n = [r.get(x + 1, y), r.get(x - 1, y), r.get(x, y + 1), r.get(x, y - 1)];
+      if (n.some((c) => c !== 0 && c !== OUTLINE)) out.set(x, y, OUTLINE);
+    }
+  for (let y = 0; y < r.height; y++) for (let x = 0; x < r.width; x++) if (out.get(x, y)) r.set(x, y, OUTLINE);
+  return r;
+}
+
+function half(r: Raster, side: 0 | 1): Raster {
+  const h = blank();
+  for (let y = 0; y < OBJ_FRAME; y++) for (let x = 0; x < OBJ_FRAME; x++) h.set(x, y, r.get(x + side * OBJ_FRAME, y));
+  return h;
+}
+
+// ---------------------------------------------------------------------------
 // Tazón de Arenita
 
 /** Tazón con `level` de 0 (vacío) a 4 (lleno, con montañita de croquetas). */
@@ -448,6 +503,10 @@ function buildFrames(): SpriteFrame[] {
   f.push({ name: 'spikes', raster: spikesFrame() });
   f.push({ name: 'plank', raster: plankFrame() });
   f.push({ name: 'bridgePlank', raster: bridgePlankFrame() });
+  for (let i = 0; i < 2; i++) {
+    const car = carRaster(i);
+    f.push({ name: `carBack${i}`, raster: half(car, 0) }, { name: `carFront${i}`, raster: half(car, 1) });
+  }
   for (let i = 0; i <= 4; i++) f.push({ name: `bowl${i}`, raster: bowlFrame(i) });
   f.push({ name: 'fallingKibble', raster: fallingKibbleFrame() });
   for (let i = 0; i < 2; i++) f.push({ name: `shield${i}`, raster: shieldFrame(i) });

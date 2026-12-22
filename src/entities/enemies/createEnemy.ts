@@ -1,6 +1,7 @@
 import { MiniVacuum } from './MiniVacuum';
 import { Mosquito } from './Mosquito';
 import { Cicada } from './Cicada';
+import { Cockroach } from './Cockroach';
 import { Pigeon } from './Pigeon';
 import { Rat } from './Rat';
 import { RobotFish } from './RobotFish';
@@ -20,5 +21,7 @@ export function createEnemy(spec: EnemySpec): Enemy {
       return new Rat(spec);
     case 'cicada':
       return new Cicada(spec);
+    case 'roach':
+      return new Cockroach(spec);
   }
 }

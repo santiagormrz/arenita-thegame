@@ -7,7 +7,9 @@ describe('catálogo de niveles', () => {
     expect(nextLevel('costanera-1')).toBe('costanera-2');
     expect(nextLevel('costanera-2')).toBe('barrancas-1');
     expect(nextLevel('barrancas-1')).toBe('barrancas-2');
-    expect(nextLevel('barrancas-2')).toBeNull();
+    expect(nextLevel('barrancas-2')).toBe('tunel-1');
+    expect(nextLevel('tunel-1')).toBe('tunel-2');
+    expect(nextLevel('tunel-2')).toBeNull();
     expect(nextLevel(SANDBOX_LEVEL)).toBeNull();
   });
   it('un id desconocido cae en el primer acto', () => {

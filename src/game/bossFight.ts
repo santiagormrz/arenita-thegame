@@ -4,6 +4,7 @@ import type { BossBase } from '../entities/bosses/Boss';
 import { BOSS } from '../entities/bosses/bossConstants';
 import { HarpoonBoat } from '../entities/bosses/HarpoonBoat';
 import { Mower } from '../entities/bosses/Mower';
+import { Truck } from '../entities/bosses/Truck';
 import type { CutsceneId } from './cutscenes';
 import { overlaps, touchBox, type Box } from '../objects/geometry';
 import type { PlayerBody } from '../physics/player/PlayerBody';
@@ -13,7 +14,9 @@ export type BossSpec =
   /** La lancha: piso de los muelles y superficie del agua del canal. */
   | { kind: 'lancha'; x0: number; x1: number; floor: number; surface: number }
   /** La cortadora: piso del llano de abajo y cuánto sube la pendiente hasta el de arriba. */
-  | { kind: 'cortadora'; x0: number; x1: number; floor: number; rise: number };
+  | { kind: 'cortadora'; x0: number; x1: number; floor: number; rise: number }
+  /** El camión: tramo recto de ruta con el piso en `floor`. */
+  | { kind: 'camion'; x0: number; x1: number; floor: number };
 
 /** Con la cortadora, cuánto se ve debajo del llano de abajo (px): deja lugar al cuadro de diálogo. */
 const ARENA_FLOOR_MARGIN = 64;
@@ -22,6 +25,7 @@ const ARENA_FLOOR_MARGIN = 64;
 export const BOSS_CUTSCENES: Readonly<Record<BossSpec['kind'], { intro: CutsceneId; outro: CutsceneId }>> = {
   lancha: { intro: 'costaneraBossIntro', outro: 'costaneraBossOutro' },
   cortadora: { intro: 'barrancasBossIntro', outro: 'barrancasBossOutro' },
+  camion: { intro: 'tunelBossIntro', outro: 'tunelBossOutro' },
 };
 
 export function createBoss(spec: BossSpec): BossBase {
@@ -30,6 +34,8 @@ export function createBoss(spec: BossSpec): BossBase {
       return new HarpoonBoat({ x0: spec.x0, x1: spec.x1, floor: spec.floor, surface: spec.surface });
     case 'cortadora':
       return new Mower({ x0: spec.x0, x1: spec.x1, floor: spec.floor, rise: spec.rise });
+    case 'camion':
+      return new Truck({ x0: spec.x0, x1: spec.x1, floor: spec.floor });
   }
 }
 
@@ -118,6 +124,21 @@ export class BossFight {
       if (Math.sign(p.xsp) === Math.sign(p.x - (lo + hi) / 2)) p.xsp = 0;
       if (Math.sign(p.gsp) === Math.sign(p.x - (lo + hi) / 2)) p.gsp = 0;
     }
+  }
+
+  /** Es una persecución (la ruta corre): también bloquea el evento pelota. */
+  get chasing(): boolean {
+    return this.active && this.boss.scroll > 0;
+  }
+
+  /** La ruta arrastra hacia atrás a quien está en la arena (en el piso o saltando sobre ella). */
+  carry(p: PlayerBody): void {
+    const s = this.boss.scroll;
+    if (!this.active || s <= 0 || p.dead) return;
+    if (p.x < this.spec.x0 || p.x > this.spec.x1) return;
+    // En el piso, o en el aire sobre la ruta (saltando conserva la velocidad respecto del piso).
+    const onRoad = p.grounded ? Math.abs(p.y + p.heightRadius + 1 - this.spec.floor) <= 3 : p.y < this.spec.floor;
+    if (onRoad) p.x -= s;
   }
 
   step(target: { x: number; y: number }, bounds: CameraBounds): BossEvent[] {

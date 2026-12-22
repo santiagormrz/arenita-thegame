@@ -39,6 +39,9 @@ const MOWER_RED = ramp(0xffb08a, 0xf06a4a, 0xc8483a, 0x922e2e, 0x641e26);
 const BAG = ramp(0xc4e486, 0x8cc05a, 0x5e9640, 0x3e6a32);
 const TIRE = ramp(0x5a5a6a, 0x3c3c4a, 0x28283a);
 const EARTH = ramp(0xc89068, 0xa06c48, 0x784c34);
+const TRUCK_BOX = ramp(0xd8f8ec, 0xa8e8d2, 0x78c8ae, 0x4e9c86, 0x346e60);
+const GLASS = ramp(0xd8f0ff, 0x8cc4e8, 0x5a88b8);
+const INSIDE = ramp(0x2a2238, 0x1a1626);
 
 const BOSS_PALETTE: readonly number[] = PALETTE;
 
@@ -272,6 +275,86 @@ function clumpFrame(): Raster {
 }
 
 // ---------------------------------------------------------------------------
+// El camión robot (Túnel): furgón menta con la puerta atrás (a la izquierda), cabina con
+// parabrisas, ojos LED y paragolpes. Va del x 8 al 95 del cuadro; las ruedas tocan la última
+// fila (CY + 23). `open`: la puerta abierta hacia afuera y el interior oscuro.
+
+export const TRUCK_LEFT = 8;
+export const TRUCK_BASE = 23;
+
+function truckFrame(spin: number, open: boolean): Raster {
+  const base = CY + TRUCK_BASE;
+  const L = TRUCK_LEFT;
+  const box = layer();
+  box.fill(L, base - 46, L + 62, base - 9, () => true, (x, y) => {
+    if (y < base - 44) return c(TRUCK_BOX, 0);
+    if (y > base - 12) return c(TRUCK_BOX, 3);
+    return litTone(x, y, L + 18, base - 38, 40, 30, TRUCK_BOX, 0.15);
+  });
+  const cab = layer();
+  cab.polygon(
+    [
+      [L + 64, base - 9],
+      [L + 64, base - 34],
+      [L + 76, base - 34],
+      [L + 86, base - 22],
+      [L + 87, base - 9],
+    ],
+    (x, y) => (y > base - 12 ? c(LILAC, 3) : litTone(x, y, L + 70, base - 30, 20, 20, LILAC, 0.1)),
+  );
+  const chassis = layer();
+  chassis.fill(L - 1, base - 9, L + 88, base - 6, () => true, (_x, y) => c(DARK, y < base - 8 ? 0 : 2));
+  const wheels = layer();
+  for (const wx of [L + 14, L + 30, L + 74]) {
+    wheels.ellipse(wx, base - 6, 6, 6, lit(wx, base - 6, 6, 6, TIRE));
+    wheels.ellipse(wx, base - 6, 2.6, 2.6, lit(wx, base - 6, 2.6, 2.6, METAL));
+    const a = (spin * Math.PI) / 2;
+    wheels.set(Math.round(wx + Math.cos(a) * 4), Math.round(base - 6 + Math.sin(a) * 4), c(TIRE, 0));
+    wheels.set(Math.round(wx - Math.cos(a) * 4), Math.round(base - 6 - Math.sin(a) * 4), c(TIRE, 0));
+  }
+  const detail = layer();
+  // Parabrisas con un ojo LED enojado y faro.
+  detail.polygon(
+    [
+      [L + 67, base - 31],
+      [L + 75, base - 31],
+      [L + 82, base - 23],
+      [L + 67, base - 23],
+    ],
+    (_x, y) => (y < base - 29 ? c(GLASS, 0) : c(GLASS, 1)),
+  );
+  detail.ellipse(L + 75, base - 26, 2, 1.6, (_x, y) => (y < base - 26 ? c(EYE, 0) : c(EYE, 1)));
+  detail.fill(L + 85, base - 17, L + 87, base - 14, () => true, c(GOLD, 0));
+  // Franja y el logo: una aspiradora con rayitas.
+  detail.fill(L + 2, base - 22, L + 60, base - 20, () => true, (_x, y) => (y < base - 21 ? c(LILAC, 1) : c(LILAC, 2)));
+  detail.ellipse(L + 38, base - 33, 6, 4, lit(L + 36, base - 35, 6, 4, LILAC));
+  detail.ellipse(L + 38, base - 33, 3, 1.4, c(EYE, 1));
+  // Luz de freno (apagada; el dibujo la prende).
+  detail.fill(L + 1, base - 16, L + 2, base - 12, () => true, c(RED, 3));
+  const door = layer();
+  if (open) {
+    // El hueco oscuro de la puerta y la hoja abierta hacia afuera.
+    detail.fill(L + 2, base - 42, L + 16, base - 12, () => true, (_x, y) => (y < base - 40 ? c(INSIDE, 0) : c(INSIDE, 1)));
+    door.fill(L - 8, base - 42, L - 1, base - 12, () => true, (x, y) => (x < L - 6 ? c(TRUCK_BOX, 3) : litTone(x, y, L - 5, base - 36, 4, 16, TRUCK_BOX, 0.2)));
+  } else {
+    detail.fill(L + 16, base - 42, L + 16, base - 12, () => true, c(TRUCK_BOX, 4));
+    detail.fill(L + 13, base - 28, L + 14, base - 26, () => true, c(METAL, 1));
+  }
+  return build(door, box, cab, chassis, wheels).draw(detail);
+}
+
+/** Cubierta que tira el camión (la gira el dibujo). */
+function tireFrame(): Raster {
+  const t = layer();
+  t.ellipse(CX, CY, 7, 7, lit(CX, CY, 7, 7, TIRE));
+  const hub = layer();
+  hub.ellipse(CX, CY, 3, 3, lit(CX - 1, CY - 1, 3, 3, METAL));
+  hub.set(CX + 5, CY, c(TIRE, 0));
+  hub.set(CX - 5, CY, c(TIRE, 0));
+  return build(t).draw(hub);
+}
+
+// ---------------------------------------------------------------------------
 
 function buildFrames(): SpriteFrame[] {
   return [
@@ -286,6 +369,11 @@ function buildFrames(): SpriteFrame[] {
     { name: 'mower1', raster: mowerFrame(1) },
     { name: 'mower2', raster: mowerFrame(2) },
     { name: 'clump', raster: clumpFrame() },
+    ...[0, 1].flatMap((i) => [
+      { name: `truck${i}`, raster: truckFrame(i, false) },
+      { name: `truckOpen${i}`, raster: truckFrame(i, true) },
+    ]),
+    { name: 'tire', raster: tireFrame() },
   ];
 }
 
@@ -309,6 +397,7 @@ export function bossSheet(): SheetSpec {
       harpoon: loop(['harpoon'], 60),
       mower: loop(['mower0', 'mower1', 'mower2'], 2),
       clump: loop(['clump'], 60),
+      tire: loop(['tire'], 60),
     },
   };
   return cached;
