@@ -7,7 +7,8 @@ Todo el arte del juego se genera por código; cualquier hoja se puede reemplazar
 - `src/art/sprites/arenita.ts`, `alaska.ts` y `santi.ts`: los personajes. Sus cuadros salen de la hoja de referencia (ver "Personajes desde la referencia"); estos módulos los ubican sobre el cuerpo físico y arman las animaciones.
 - `src/art/sprites/props.ts`: objetos chicos (pelota, bolsa-paracaídas, signo "!"), 24×24 px con origen en el centro.
 - `src/art/sprites/objects.ts`: objetos del nivel (croquetas, monitores, resortes, acelerador, pinches, plataforma, tazón y efectos), 32×32 px con origen abajo al centro (16, 32): los objetos de piso se ubican en (x, piso).
-- `src/art/sprites/enemies.ts`: enemigos de la Zona Costanera (mini aspiradora, mosquito, pescado robot, paloma), bichitos liberados (mariposa, pajarito) y nubecita; 32×32 px con origen en el centro (16, 16), dibujados mirando a la izquierda. Las animaciones se llaman como el `pose` de cada enemigo.
+- `src/art/pixel/shading.ts`: sombreado suave común (rampas de tonos, luz de arriba a la izquierda), usado por enemigos y decoración.
+- `src/art/sprites/enemies.ts`: enemigos de la Zona Costanera (mini aspiradora, mosquito, pescado robot, paloma), bichitos liberados (mariposa, pajarito) y nubecita; 40×40 px con origen en el centro (20, 20), dibujados mirando a la izquierda. Las animaciones se llaman como el `pose` de cada enemigo.
 - `src/art/pixel/shapes.ts`: ruido de valor y elipses rotadas con borde peludo, compartidos.
 - `src/art/spritesheet.ts`: `SheetSpec`, `packSheet` (grilla de 8 columnas → RGBA), `validateSheet` y `frameAt` (cuadro de una animación fija a los N pasos, para objetos y enemigos).
 - `src/art/registerSheet.ts`: sube la hoja a Phaser con un cuadro con nombre por pose.
