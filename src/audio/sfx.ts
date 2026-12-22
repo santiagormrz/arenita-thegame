@@ -29,11 +29,15 @@ const TONES: Readonly<Partial<Record<SfxName, Tone>>> = {
 export class Sfx {
   private noise: AudioBuffer | null = null;
 
-  constructor(private readonly ctx: AudioContext | null) {}
+  /** `volume`: multiplicador de 0 a 1 (la opción de volumen de efectos), leído en cada sonido. */
+  constructor(
+    private readonly ctx: AudioContext | null,
+    private readonly volume: () => number = () => 1,
+  ) {}
 
   play(name: SfxName): void {
     const ctx = this.ctx;
-    if (!ctx || ctx.state !== 'running') return;
+    if (!ctx || ctx.state !== 'running' || this.volume() <= 0) return;
     if (name === 'crunch') {
       this.crunch(ctx);
       return;
@@ -49,7 +53,7 @@ export class Sfx {
     const gain = ctx.createGain();
     osc.type = wave;
     osc.frequency.value = freq;
-    gain.gain.setValueAtTime(VOLUME, at);
+    gain.gain.setValueAtTime(Math.max(0.0001, VOLUME * this.volume()), at);
     gain.gain.exponentialRampToValueAtTime(0.001, at + dur);
     osc.connect(gain).connect(ctx.destination);
     osc.start(at);
@@ -68,7 +72,7 @@ export class Sfx {
       filter.frequency.value = 1800 + i * 500;
       filter.Q.value = 1.2;
       const gain = ctx.createGain();
-      gain.gain.setValueAtTime(VOLUME * 2.5, at);
+      gain.gain.setValueAtTime(Math.max(0.0001, VOLUME * 2.5 * this.volume()), at);
       gain.gain.exponentialRampToValueAtTime(0.001, at + 0.06);
       src.connect(filter).connect(gain).connect(ctx.destination);
       src.start(at);

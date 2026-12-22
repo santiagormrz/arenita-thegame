@@ -10,7 +10,7 @@ import { objectsSheet } from '../art/sprites/objects';
 import { propsSheet } from '../art/sprites/props';
 import { santiSheet } from '../art/sprites/santi';
 import { snorkelSheet } from '../art/sprites/snorkel';
-import { FIRST_LEVEL, LEVELS } from '../levels/catalog';
+import { LEVELS } from '../levels/catalog';
 import { SceneKey } from './keys';
 
 const MANIFEST_KEY = 'sprite-overrides';
@@ -45,6 +45,6 @@ export class BootScene extends Phaser.Scene {
     registerSheet(this, santiSheet());
     registerSheet(this, snorkelSheet());
     this.scene.launch(SceneKey.Debug);
-    this.scene.start(SceneKey.Game, { level: FIRST_LEVEL });
+    this.scene.start(SceneKey.Title);
   }
 }

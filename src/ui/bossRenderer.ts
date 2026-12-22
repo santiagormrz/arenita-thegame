@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { reduceFlashes, STEADY_ALPHA } from './flashes';
 import { bossSheet } from '../art/sprites/boss';
 import type { HarpoonBoat } from '../entities/bosses/HarpoonBoat';
 
@@ -37,14 +38,17 @@ export class BossRenderer {
     if (b.phase === 'escape') frame = `pilotFly${Math.floor(ticks / 3) % 2}`;
     else if (b.phase === 'defeated' || (b.invulnerable > 0 && b.engaged)) frame = 'pilotHurt';
     else if (b.aiming && Math.floor(ticks / AIM_BLINK) % 2 === 0) frame = 'pilotAim';
-    const blink = b.engaged && b.invulnerable > 0 && Math.floor(ticks / BLINK) % 2 === 0;
+    const hit = b.engaged && b.invulnerable > 0;
+    const steady = reduceFlashes();
+    const blink = hit && !steady && Math.floor(ticks / BLINK) % 2 === 0;
     // Al explotar, tiembla.
     const shake = b.phase === 'defeated' ? (ticks % 4 < 2 ? 1 : -1) : 0;
     this.pilot
       .setFrame(frame)
       .setPosition(Math.round(b.pilotX) + shake, Math.round(b.pilotY))
       .setFlipX(flip)
-      .setVisible(!blink);
+      .setVisible(!blink)
+      .setAlpha(hit && steady ? STEADY_ALPHA : 1);
 
     const out = b.harpoon !== 'none';
     this.harpoon.setVisible(out);

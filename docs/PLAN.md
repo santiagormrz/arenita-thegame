@@ -117,10 +117,10 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - [x] Los jefes y persecuciones marcan el estado que bloquea el evento "pelota" (verificado en el jefe de la Costanera)
 
 ## Fase 9 — Interfaz y flujo
-- [ ] Título, menú, selección de zona con desbloqueos, pausa
-- [ ] Opciones: volúmenes, remapeo, pantalla completa, reducir destellos
-- [ ] HUD (croquetas, tiempo, puntaje, vidas), transiciones
-- [ ] Game over, continues, guardado en localStorage
+- [x] Título, menú, selección de zona con desbloqueos, pausa
+- [x] Opciones: volúmenes, remapeo, pantalla completa, reducir destellos
+- [x] HUD (croquetas, tiempo, puntaje, vidas), transiciones
+- [x] Game over, continues, guardado en localStorage
 
 ## Fase 10 — Audio
 - [ ] Motor chiptune (secuenciador + síntesis) y efectos

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { BACKGROUND_COLOR, CANVAS_HEIGHT, CANVAS_WIDTH } from './config';
+import { defaultBindings, withKeyOverrides } from './core/input/bindings';
 import { InputManager } from './core/input/InputManager';
+import { loadSave, writeSave, type KeyValueStore } from './game/save';
 import { installIntegerScaling } from './core/scaling';
 import { services, setServices } from './core/services';
 import { installSystemKeys } from './core/systemKeys';
@@ -9,10 +11,33 @@ import { DebugScene } from './scenes/DebugScene';
 import { SceneKey } from './scenes/keys';
 import { GameScene, type GameSceneData } from './scenes/GameScene';
 import { SpriteViewerScene } from './scenes/SpriteViewerScene';
+import { TitleScene } from './scenes/TitleScene';
+import { newRun } from './game/run';
 
+/** localStorage, si el navegador lo deja usar (modo privado o bloqueado: juega sin guardar). */
+function browserStore(): KeyValueStore | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+const store = browserStore();
+const saveData = loadSave(store);
+const input = InputManager.createForBrowser();
+input.players[0].bindings = withKeyOverrides(defaultBindings(0), saveData.keys);
+
+// `game` se crea más abajo; la pantalla completa se pide recién con un evento del usuario.
+let gameRef: Phaser.Game | null = null;
 setServices({
-  input: InputManager.createForBrowser(),
+  input,
   debug: { visible: false, lines: [], fly: false, resetRequested: false, bossRequested: false },
+  profile: { data: saveData, persist: () => void writeSave(store, saveData) },
+  fullscreen: {
+    toggle: () => gameRef?.scale.toggleFullscreen(),
+    active: () => document.fullscreenElement !== null,
+  },
 });
 
 const game = new Phaser.Game({
@@ -30,10 +55,11 @@ const game = new Phaser.Game({
   audio: { disableWebAudio: false },
   scale: { mode: Phaser.Scale.NONE, autoCenter: Phaser.Scale.NO_CENTER },
   fps: { target: 60, smoothStep: false },
-  scene: [BootScene, GameScene, SpriteViewerScene, DebugScene],
+  scene: [BootScene, TitleScene, GameScene, SpriteViewerScene, DebugScene],
   banner: false,
 });
 
+gameRef = game;
 installIntegerScaling(game);
 installSystemKeys({
   fullscreen: () => game.scale.toggleFullscreen(),
@@ -67,11 +93,16 @@ installSystemKeys({
   sandbox: () => playLevel('sandbox'),
 });
 
-/** Salta a un nivel (atajo de prueba hasta que haya menú en la Fase 9). */
+/** Atajo de prueba: salta a un nivel desde el juego o desde el título. */
 function playLevel(level: string): void {
   const scenes = game.scene;
+  const data: GameSceneData = { level, carry: newRun() };
+  if (scenes.isActive(SceneKey.Title)) {
+    scenes.stop(SceneKey.Title);
+    scenes.start(SceneKey.Game, data);
+    return;
+  }
   if (!scenes.isActive(SceneKey.Game) && !scenes.isPaused(SceneKey.Game)) return;
   scenes.stop(SceneKey.SpriteViewer);
-  const data: GameSceneData = { level };
   scenes.getScene(SceneKey.Game).scene.restart(data);
 }

@@ -21,6 +21,26 @@ export const LEVELS: readonly LevelEntry[] = [
 export const FIRST_LEVEL = FIRST.id;
 export const SANDBOX_LEVEL = 'sandbox';
 
+/** Zonas del juego, en orden (GDD §6). Las que todavía no tienen actos se ven bloqueadas en el menú. */
+export interface ZoneEntry {
+  id: string;
+  name: string;
+  acts: readonly string[];
+}
+
+export const ZONES: readonly ZoneEntry[] = [
+  { id: 'costanera', name: 'Costanera', acts: ['costanera-1', 'costanera-2'] },
+  { id: 'barrancas', name: 'Barrancas', acts: [] },
+  { id: 'tunel', name: 'Túnel', acts: [] },
+  { id: 'centro', name: 'Centro', acts: [] },
+  { id: 'techos', name: 'Techos', acts: [] },
+  { id: 'vicoer', name: 'Vicoer', acts: [] },
+  { id: 'casa', name: 'Casa', acts: [] },
+];
+
+/** Todos los actos jugables en orden (para desbloquear el siguiente). */
+export const ACT_ORDER: readonly string[] = ZONES.flatMap((z) => z.acts);
+
 export function levelEntry(id: string): LevelEntry {
   return LEVELS.find((l) => l.id === id) ?? FIRST;
 }

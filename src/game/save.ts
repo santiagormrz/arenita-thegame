@@ -1,0 +1,122 @@
+/**
+ * Guardado en localStorage: progreso (actos terminados), mejores marcas, opciones y teclas.
+ * Puro: recibe un `KeyValueStore` (en el navegador, `window.localStorage`) para poder testearlo.
+ */
+import { ACTIONS, type Action } from '../core/input/actions';
+
+export const SAVE_KEY = 'arenita-vuelta-a-casa';
+export const SAVE_VERSION = 1;
+
+/** Volúmenes en pasos de 0 a VOLUME_STEPS. */
+export const VOLUME_STEPS = 10;
+
+export interface Options {
+  music: number;
+  sfx: number;
+  /** Evita los titileos rápidos (daño, jefe, avisos en rojo). */
+  reduceFlashes: boolean;
+}
+
+export interface ActRecord {
+  /** Mejor tiempo (frames) y mejor puntaje del acto. */
+  bestTime: number;
+  bestScore: number;
+}
+
+export interface SaveData {
+  version: number;
+  /** Actos terminados (llegó a Santi). El que sigue a uno terminado queda desbloqueado. */
+  cleared: string[];
+  records: Record<string, ActRecord>;
+  options: Options;
+  /** Teclas del jugador 1 cambiadas en Opciones (las que no están, quedan por defecto). */
+  keys: Partial<Record<Action, string[]>>;
+}
+
+export interface KeyValueStore {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+export function defaultOptions(): Options {
+  return { music: 7, sfx: 7, reduceFlashes: false };
+}
+
+export function emptySave(): SaveData {
+  return { version: SAVE_VERSION, cleared: [], records: {}, options: defaultOptions(), keys: {} };
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const clampVolume = (v: unknown, fallback: number): number =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(VOLUME_STEPS, Math.round(v))) : fallback;
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : []);
+
+/** Lee un guardado de cualquier forma (viejo, roto, de otra versión) sin fallar: lo que no sirve queda por defecto. */
+export function parseSave(raw: unknown): SaveData {
+  const out = emptySave();
+  if (!isRecord(raw)) return out;
+  out.cleared = [...new Set(strings(raw.cleared))];
+  if (isRecord(raw.records)) {
+    for (const [id, r] of Object.entries(raw.records)) {
+      if (!isRecord(r)) continue;
+      const bestTime = typeof r.bestTime === 'number' && r.bestTime > 0 ? Math.round(r.bestTime) : 0;
+      const bestScore = typeof r.bestScore === 'number' && r.bestScore >= 0 ? Math.round(r.bestScore) : 0;
+      if (bestTime > 0) out.records[id] = { bestTime, bestScore };
+    }
+  }
+  if (isRecord(raw.options)) {
+    const o = raw.options;
+    const d = defaultOptions();
+    out.options = {
+      music: clampVolume(o.music, d.music),
+      sfx: clampVolume(o.sfx, d.sfx),
+      reduceFlashes: typeof o.reduceFlashes === 'boolean' ? o.reduceFlashes : d.reduceFlashes,
+    };
+  }
+  if (isRecord(raw.keys)) {
+    for (const a of ACTIONS) {
+      const codes = strings(raw.keys[a]);
+      if (codes.length > 0) out.keys[a] = codes;
+    }
+  }
+  return out;
+}
+
+export function loadSave(store: KeyValueStore | null): SaveData {
+  if (!store) return emptySave();
+  try {
+    const text = store.getItem(SAVE_KEY);
+    return text === null ? emptySave() : parseSave(JSON.parse(text));
+  } catch {
+    return emptySave();
+  }
+}
+
+/** Guarda; si el navegador no deja (modo privado, cuota), sigue sin guardar. */
+export function writeSave(store: KeyValueStore | null, data: SaveData): boolean {
+  if (!store) return false;
+  try {
+    store.setItem(SAVE_KEY, JSON.stringify(data));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Anota un acto terminado y sus marcas. Devuelve qué récords mejoró. */
+export function recordClear(data: SaveData, act: string, time: number, score: number): { bestTime: boolean; bestScore: boolean } {
+  if (!data.cleared.includes(act)) data.cleared.push(act);
+  const prev = data.records[act];
+  const bestTime = !prev || time < prev.bestTime;
+  const bestScore = !prev || score > prev.bestScore;
+  data.records[act] = { bestTime: bestTime ? time : (prev?.bestTime ?? time), bestScore: bestScore ? score : (prev?.bestScore ?? score) };
+  return { bestTime, bestScore };
+}
+
+/** Un acto está desbloqueado si es el primero o si el anterior está terminado. */
+export function isUnlocked(data: SaveData, acts: readonly string[], act: string): boolean {
+  const i = acts.indexOf(act);
+  if (i <= 0) return i === 0;
+  const prev = acts[i - 1];
+  return prev !== undefined && data.cleared.includes(prev);
+}

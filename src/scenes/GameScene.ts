@@ -38,6 +38,14 @@ import { CUTSCENES } from '../game/cutscenes';
 import { ObjectRenderer } from '../ui/objectRenderer';
 import { drawPhysicsDebug } from '../ui/physicsDebugDraw';
 import { pixelText } from '../ui/text';
+import { GameOverScreen, newRun, useContinue, type RunCarry } from '../game/run';
+import { Menu, MenuRepeat } from '../game/menu';
+import { recordClear, VOLUME_STEPS } from '../game/save';
+import { MenuView } from '../ui/menuView';
+import { OptionsFlow } from '../ui/optionsFlow';
+import { GameOverView } from '../ui/gameOverView';
+import { TitleCard } from '../ui/titleCard';
+import { reduceFlashes, STEADY_ALPHA } from '../ui/flashes';
 import { SceneKey } from './keys';
 
 const MODE_NAMES = ['PISO', 'PARED DER', 'TECHO', 'PARED IZQ'] as const;
@@ -58,11 +66,8 @@ const FX = {
   half: 16,
 } as const;
 
-/** Cuánto se ven el nombre del nivel y la ayuda de teclas (frames). */
-const TITLE_FRAMES = 180;
-const HELP_FRAMES = 600;
-
-/** Fundido a negro al pasar de acto (ms). */
+/** Fundidos a negro al entrar y salir de un acto (ms). */
+const ENTER_FADE_MS = 400;
 const LEAVE_FADE_MS = 600;
 
 /** Sonidos de la llegada a Santi. */
@@ -102,14 +107,24 @@ const EVENT_SFX: Readonly<Partial<Record<GameEvent['type'], SfxName>>> = {
 /** Datos con los que arranca la escena. */
 export interface GameSceneData {
   level?: string;
-  /** Puntaje y vidas que vienen del acto anterior. */
-  carry?: { score: number; lives: number };
+  /** La partida: puntaje, vidas y continues que vienen del acto anterior (o del título). */
+  carry?: RunCarry;
 }
 
 /** Un nivel jugable: un acto de Tiled o el sandbox de pruebas. */
 export class GameScene extends Phaser.Scene {
   private levelId = FIRST_LEVEL;
-  private carry: GameSceneData['carry'] = undefined;
+  /** La partida tal como estaba al empezar este acto (reiniciar el acto vuelve a esto). */
+  private run: RunCarry = newRun();
+  private pauseMenu: Menu | null = null;
+  private options!: OptionsFlow;
+  private menuView!: MenuView;
+  private readonly repeat = new MenuRepeat();
+  private gameOver: GameOverScreen | null = null;
+  private gameOverView!: GameOverView;
+  /** Pasos de la escena (sigue contando en la pausa, para los titileos de los menús). */
+  private uiTicks = 0;
+  private titleCard!: TitleCard;
   private santi: SantiView | null = null;
   private tally!: TallyPanel;
   private bossView!: BossRenderer;
@@ -119,7 +134,6 @@ export class GameScene extends Phaser.Scene {
   private leaving = false;
   private loop!: FixedStepLoop;
   private session!: PlaySession;
-  private paused = false;
   private sfx!: Sfx;
 
   private arenita!: CharacterSprite;
@@ -137,10 +151,7 @@ export class GameScene extends Phaser.Scene {
   private backdrop: Phaser.GameObjects.TileSprite | null = null;
   private parallax: ParallaxBackground | null = null;
   private water: WaterRenderer | null = null;
-  private pauseText!: Phaser.GameObjects.BitmapText;
   private flyText!: Phaser.GameObjects.BitmapText;
-  private gameOverText!: Phaser.GameObjects.BitmapText;
-  private levelTitle!: Phaser.GameObjects.BitmapText;
   private helpText!: Phaser.GameObjects.BitmapText;
 
   constructor() {
@@ -149,11 +160,12 @@ export class GameScene extends Phaser.Scene {
 
   init(data: GameSceneData): void {
     this.levelId = levelEntry(data.level ?? FIRST_LEVEL).id;
-    this.carry = data.carry;
+    this.run = data.carry ?? newRun();
+    this.pauseMenu = null;
+    this.gameOver = null;
     this.santi = null;
     this.leaving = false;
     this.zoneOutro = null;
-    this.paused = false;
     this.backdrop = null;
     this.parallax = null;
     this.water = null;
@@ -163,11 +175,13 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     const level = this.loadLevel();
     this.session = new PlaySession(level);
-    if (this.carry) {
-      this.session.stats.score = this.carry.score;
-      this.session.stats.lives = this.carry.lives;
-    }
-    this.sfx = new Sfx(this.sound instanceof Phaser.Sound.WebAudioSoundManager ? this.sound.context : null);
+    this.session.stats.score = this.run.score;
+    this.session.stats.lives = this.run.lives;
+    this.sfx = new Sfx(this.sound instanceof Phaser.Sound.WebAudioSoundManager ? this.sound.context : null, () => services().profile.data.options.sfx / VOLUME_STEPS);
+    this.options = new OptionsFlow((e) => {
+      if (e.id === 'sfx') this.sfx.play('croqueta');
+    });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.options.destroy());
 
     useWorldCamera(this).setBackgroundColor(BACKGROUND_COLOR);
     if (level.art) {
@@ -217,15 +231,13 @@ export class GameScene extends Phaser.Scene {
     this.hud = new Hud(this);
     this.tally = new TallyPanel(this, level.name);
     this.dialog = new DialogBox(this);
-    this.levelTitle = pixelText(this, GAME_WIDTH / 2, 40, level.name, 0xffd39a).setOrigin(0.5).setScrollFactor(0).setDepth(20);
-    this.helpText = pixelText(this, 4, GAME_HEIGHT - 22, '1 2 actos  0 sandbox  F1 debug  F2 vuelo  F4 jefe  R reiniciar', 0x8899bb)
+    this.titleCard = new TitleCard(this, level.name);
+    this.helpText = pixelText(this, 4, GAME_HEIGHT - 26, '1 2 actos  0 sandbox  F2 vuelo  F4 jefe  R reiniciar', 0x8899bb)
       .setScrollFactor(0)
       .setDepth(20);
-    this.pauseText = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, '¡Pausa!').setOrigin(0.5).setScrollFactor(0).setDepth(20);
-    this.gameOverText = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, '¡Fin del juego!', 0xff8a7a)
-      .setOrigin(0.5)
-      .setScrollFactor(0)
-      .setDepth(20);
+    this.menuView = new MenuView(this);
+    this.gameOverView = new GameOverView(this);
+    this.cameras.main.fadeIn(ENTER_FADE_MS, 0, 0, 0);
     this.flyText = pixelText(this, 4, GAME_HEIGHT - 12, 'Modo vuelo (salto = rápido)', 0x9cff9c).setScrollFactor(0).setDepth(20);
 
     this.loop = new FixedStepLoop(SIM_HZ, MAX_STEPS_PER_FRAME, () => this.step());
@@ -241,19 +253,78 @@ export class GameScene extends Phaser.Scene {
   /** Terminó la tabla: si la zona termina acá, primero su escena; después, al acto siguiente. */
   private finishLevel(): void {
     if (this.zoneOutro) return; // la escena ya está en curso: termina sola o con el salto
+    this.saveClear();
     const outro = levelEntry(this.levelId).outro;
     if (outro) this.zoneOutro = new Cutscene(CUTSCENES[outro]);
     else this.leaveLevel();
   }
 
-  /** Terminó la tabla: al acto siguiente con el puntaje y las vidas (o de vuelta al primero). */
+  /** Anota el acto como terminado (desbloquea el siguiente) con su tiempo y puntaje. */
+  private saveClear(): void {
+    if (this.levelId === SANDBOX_LEVEL) return;
+    const { profile } = services();
+    recordClear(profile.data, this.levelId, this.session.elapsed, this.session.stats.score);
+    profile.persist();
+  }
+
+  /** Terminó la tabla: al acto siguiente con la partida (o al título si era el último). */
   private leaveLevel(): void {
+    const next = nextLevel(this.levelId);
+    if (!next) {
+      this.toTitle();
+      return;
+    }
+    const { score, lives } = this.session.stats;
+    this.fadeTo(() => this.scene.restart({ level: next, carry: { score, lives, continues: this.run.continues } } satisfies GameSceneData));
+  }
+
+  private toTitle(): void {
+    this.fadeTo(() => this.scene.start(SceneKey.Title));
+  }
+
+  private fadeTo(then: () => void): void {
     if (this.leaving) return;
     this.leaving = true;
-    const { score, lives } = this.session.stats;
-    const data: GameSceneData = { level: nextLevel(this.levelId) ?? FIRST_LEVEL, carry: { score, lives } };
     this.cameras.main.fadeOut(LEAVE_FADE_MS, 0, 0, 0);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.restart(data));
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, then);
+  }
+
+  /** Pausa: seguir, reiniciar el acto, opciones o salir al título. */
+  private stepPause(menu: Menu): void {
+    const p1 = services().input.player(0);
+    const confirm = p1.pressed('jump') || p1.pressed('pause');
+    const nav = this.repeat.step({ up: p1.held('up'), down: p1.held('down'), left: p1.held('left'), right: p1.held('right') }, confirm);
+    if (this.options.open) {
+      this.options.step(nav);
+      return;
+    }
+    for (const e of menu.step(nav)) {
+      if (e.type !== 'select') continue;
+      if (e.id === 'resume') this.pauseMenu = null;
+      else if (e.id === 'restart') this.fadeTo(() => this.scene.restart({ level: this.levelId, carry: this.run } satisfies GameSceneData));
+      else if (e.id === 'options') this.options.start();
+      else if (e.id === 'title') this.toTitle();
+    }
+  }
+
+  private openPause(): void {
+    this.repeat.reset();
+    this.pauseMenu = new Menu('Pausa', [
+      { kind: 'action', id: 'resume', label: 'Seguir' },
+      { kind: 'action', id: 'restart', label: 'Reiniciar el acto' },
+      { kind: 'action', id: 'options', label: 'Opciones' },
+      { kind: 'action', id: 'title', label: 'Salir al título' },
+    ]);
+  }
+
+  /** Sin vidas: "¿Continuar?" (el acto de nuevo, con 3 vidas y puntaje en cero) o al título. */
+  private stepGameOver(g: GameOverScreen): void {
+    const p1 = services().input.player(0);
+    const result = g.step(p1.pressed('jump') || p1.pressed('pause'));
+    if (result === 'continue') {
+      this.sfx.play('lifeUp');
+      this.fadeTo(() => this.scene.restart({ level: this.levelId, carry: useContinue(this.run) } satisfies GameSceneData));
+    } else if (result === 'quit') this.toTitle();
   }
 
   /** El nivel del catálogo: el sandbox se arma por código; los actos vienen del .tmj precargado. */
@@ -278,6 +349,7 @@ export class GameScene extends Phaser.Scene {
   private step(): void {
     const { input, debug } = services();
     input.poll();
+    this.uiTicks++;
     const p1 = input.player(0);
     if (debug.resetRequested) {
       debug.resetRequested = false;
@@ -287,8 +359,19 @@ export class GameScene extends Phaser.Scene {
       debug.bossRequested = false;
       this.session.warpToBoss();
     }
-    if (p1.pressed('pause')) this.paused = !this.paused;
-    if (this.paused) return;
+    if (this.leaving) return;
+    if (this.gameOver) {
+      this.stepGameOver(this.gameOver);
+      return;
+    }
+    if (this.pauseMenu) {
+      this.stepPause(this.pauseMenu);
+      return;
+    }
+    if (p1.pressed('pause') && !this.zoneOutro) {
+      this.openPause();
+      return;
+    }
 
     if (this.zoneOutro) {
       if (this.zoneOutro.step(p1.pressed('jump')).includes('done')) this.leaveLevel();
@@ -300,6 +383,7 @@ export class GameScene extends Phaser.Scene {
       const name = EVENT_SFX[e.type];
       if (name) this.sfx.play(name);
       if (e.type === 'croqueta') this.objectsView.sparkle(e.x, e.y);
+      if (e.type === 'gameOver') this.gameOver = new GameOverScreen(this.run.continues);
       if (e.type === 'arrival') {
         const name = ARRIVAL_SFX[e.what];
         if (name) this.sfx.play(name);
@@ -327,14 +411,15 @@ export class GameScene extends Phaser.Scene {
     this.backdrop?.setTilePosition(Math.floor(camX * 0.25), Math.floor(camY * 0.25));
     this.parallax?.update(camX, camY);
     this.water?.render(s.objects, s.ticks, { x: camX, y: camY, width: GAME_WIDTH, height: GAME_HEIGHT });
-    // El nombre del nivel se ve unos segundos al arrancar.
-    this.levelTitle.setVisible(s.ticks < TITLE_FRAMES);
-    this.helpText.setVisible((s.ticks < HELP_FRAMES || debug.visible) && !s.cutscene && !this.zoneOutro);
+    this.titleCard.render(s.ticks);
+    this.helpText.setVisible(debug.visible && !s.cutscene && !this.zoneOutro);
 
     this.objectsView.render(s.objects, s.ticks);
     this.enemiesView.render(s.enemies, s.ticks);
-    const blink = s.stats.invulnerable > 0 && Math.floor(s.ticks / FX.blinkFrames) % 2 === 0;
-    this.arenita.image.setVisible(!blink && s.gameOverTimer === null);
+    const steady = reduceFlashes();
+    const hurt = s.stats.invulnerable > 0;
+    const blink = hurt && !steady && Math.floor(s.ticks / FX.blinkFrames) % 2 === 0;
+    this.arenita.image.setVisible(!blink && s.gameOverTimer === null).setAlpha(hurt && steady ? STEADY_ALPHA : 1);
     this.arenita.render(p.x, p.y, p.underwater);
     this.renderEffects();
     this.renderCompanion();
@@ -344,8 +429,10 @@ export class GameScene extends Phaser.Scene {
     this.bossView.render(s.bossFight?.boss ?? null, s.ticks);
     this.dialog.render(this.zoneOutro ?? s.cutscene, s.ticks);
 
-    this.pauseText.setVisible(this.paused);
-    this.gameOverText.setVisible(s.gameOverTimer !== null);
+    this.hud.setVisible(!this.gameOver);
+    const pauseFooter = this.options.open ? this.options.footer : '';
+    this.menuView.render(this.pauseMenu ? (this.options.open ? this.options.menu : this.pauseMenu) : null, this.uiTicks, pauseFooter);
+    this.gameOverView.render(this.gameOver, this.uiTicks);
     this.flyText.setVisible(debug.fly);
     this.debugGfx.setVisible(debug.visible);
     if (debug.visible) drawPhysicsDebug(this.debugGfx, p, s.level.switchers);
