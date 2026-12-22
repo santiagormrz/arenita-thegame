@@ -45,8 +45,10 @@ export class CharacterSprite {
   /** Dibuja en la posición física (pixel entero; al espejar, el origen cae un píxel del dibujo a la izquierda). */
   render(x: number, y: number, underwater = false): void {
     const v = this.view;
-    const px = Math.floor(x) + (v.flipX ? 1 / this.density : 0);
-    const py = Math.floor(y);
+    // En pendientes, el dibujo baja hasta tocar el piso (a lo largo de su eje rotado).
+    const r = (v.rotation * Math.PI) / 180;
+    const px = Math.floor(x + Math.sin(r) * v.sink) + (v.flipX ? 1 / this.density : 0);
+    const py = Math.floor(y + Math.cos(r) * v.sink);
     const angle = (-v.rotation * Math.PI) / 180;
     this.image.setFrame(v.frame).setFlipX(v.flipX).setPosition(px, py).setRotation(angle);
     this.renderSnorkel(underwater, px, py, angle);

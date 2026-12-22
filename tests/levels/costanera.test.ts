@@ -1,6 +1,7 @@
 import { GAME_WIDTH } from '../../src/config';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { surfaceNear } from '../../scripts/levels/seat';
 import { describe, expect, it } from 'vitest';
 import { PlaySession, type GameEvent } from '../../src/game/PlaySession';
 import type { Level } from '../../src/levels/Level';
@@ -52,6 +53,13 @@ describe.each(['costanera-1', 'costanera-2'])('%s', (file) => {
       const solid = level.map.isSolid(o.x, o.y + 1, Layer.A, 'down') || level.map.isSolid(o.x, o.y + 1, Layer.B, 'down');
       expect(solid, `${o.type} en x ${o.x}`).toBe(true);
       expect(level.map.isSolid(o.x, o.y - 2, Layer.A, 'up'), `${o.type} enterrado en x ${o.x}`).toBe(false);
+      // Sin flotar de un costado: el piso bajo los bordes está a lo sumo a 2 px.
+      if (o.type !== 'bubbles') {
+        for (const dx of [-8, 8]) {
+          const s = surfaceNear(level.map, o.x + dx, o.y, 12);
+          expect(s !== null && Math.abs(s - o.y) <= 2, `${o.type} flota en x ${o.x + dx}`).toBe(true);
+        }
+      }
     }
     if (level.goal) expect(level.map.isSolid(level.goal.x, level.goal.y + 1, Layer.A, 'down')).toBe(true);
   });

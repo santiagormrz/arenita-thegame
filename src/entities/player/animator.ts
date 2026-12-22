@@ -19,6 +19,8 @@ export interface AnimSource {
   lookingUp: boolean;
   facing: 1 | -1;
   visualAngle: number;
+  /** Medio ancho del cuerpo (los sensores de piso están a esta distancia del centro). */
+  widthRadius?: number;
   hurt: boolean;
   dead: boolean;
   sprung: boolean;
@@ -32,6 +34,21 @@ export interface AnimView {
   flipX: boolean;
   /** Rotación en grados antihorarios (sigue la superficie, suavizada). */
   rotation: number;
+  /** Cuánto bajar el dibujo hacia el piso (px, a lo largo de su eje): ver `slopeSink`. */
+  sink: number;
+}
+
+/**
+ * En una pendiente el cuerpo se apoya en el sensor de la punta de arriba (a `widthRadius` del
+ * centro), así que el centro queda separado del piso unos píxeles. El dibujo se baja eso, medido
+ * a lo largo de su eje (perpendicular a la superficie): widthRadius · |sen(desvío)|, con el desvío
+ * respecto del eje del modo (piso, pared o techo).
+ */
+export function slopeSink(angle: number, widthRadius: number): number {
+  const a = normalizeAngle(angle);
+  const axis = Math.round(a / 90) * 90;
+  const rel = angleDelta(axis, a);
+  return widthRadius * Math.abs(Math.sin((rel * Math.PI) / 180));
 }
 
 /**
@@ -146,6 +163,7 @@ export class PlayerAnimator {
       frame,
       flipX: facing < 0,
       rotation: UPRIGHT.has(name) ? 0 : this.angle,
+      sink: p.grounded && !UPRIGHT.has(name) ? slopeSink(p.visualAngle, p.widthRadius ?? 0) : 0,
     };
   }
 

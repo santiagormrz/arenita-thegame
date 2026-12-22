@@ -117,7 +117,7 @@ export function costaneraAct2(): MapDraft {
     ...rowOnGround(ground, 5420, 4, 32),
     ...croquetaRow(5980, 860, 4),
     // Muelle: arriba pinches y palomas, abajo se nada.
-    onFloor(ground, 'tazon', 6220),
+    onFloor(ground, 'tazon', 6340),
     ...[6480, 6600].map((x) => ({ type: 'camalote', x, y: r2.surface, width: 48, height: 6 })),
     { type: 'pinches', x: 6880, y: pierFloor - 16, width: 64, height: 16 },
     { type: 'pinches', x: 7088, y: pierFloor - 16, width: 64, height: 16 },

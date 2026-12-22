@@ -5,6 +5,7 @@ import {
   frameDuration,
   PlayerAnimator,
   selectAnimation,
+  slopeSink,
   smoothRotation,
   targetRotation,
   type AnimSource,
@@ -144,5 +145,24 @@ describe('PlayerAnimator', () => {
     const a = new PlayerAnimator(ARENITA_ANIMATIONS);
     a.override = 'hurt';
     expect(a.step(src({ gsp: 5 })).frame).toBe('hurt');
+  });
+});
+
+describe('apoyo en pendientes', () => {
+  it('en piso plano, paredes y techo no baja nada', () => {
+    for (const a of [0, 90, 180, 270, 360]) expect(slopeSink(a, 9)).toBeCloseTo(0);
+  });
+
+  it('en una pendiente baja lo que separa el sensor de la punta, igual para los dos lados', () => {
+    expect(slopeSink(20, 9)).toBeCloseTo(9 * Math.sin((20 * Math.PI) / 180));
+    expect(slopeSink(340, 9)).toBeCloseTo(slopeSink(20, 9));
+    // Cerca de una pared se mide desde la pared.
+    expect(slopeSink(100, 9)).toBeCloseTo(slopeSink(10, 9));
+  });
+
+  it('el animador lo informa solo apoyada', () => {
+    const anim = new PlayerAnimator(ARENITA_ANIMATIONS);
+    expect(anim.step(src({ visualAngle: 25, widthRadius: 9 })).sink).toBeGreaterThan(3);
+    expect(anim.step(src({ visualAngle: 25, widthRadius: 9, grounded: false, ysp: 2 })).sink).toBe(0);
   });
 });

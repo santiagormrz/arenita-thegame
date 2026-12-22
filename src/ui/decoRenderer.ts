@@ -5,8 +5,11 @@ import { fixTileCulling } from '../core/scaling';
 import type { LevelArt } from '../levels/Level';
 import { FLIP_H, FLIP_V, GID_MASK } from '../levels/tiled/format';
 
-/** Profundidades de las capas de decoración. */
-export const DECO_DEPTH = { back: -1, front: 5 } as const;
+/**
+ * Profundidades de la decoración: el fondo va detrás del suelo (lo que se hunde en una
+ * pendiente queda tapado por el cordón) y el frente delante de los personajes.
+ */
+export const DECO_DEPTH = { back: -2.5, front: 5 } as const;
 
 /** Sube el tileset de decoración como textura (o usa el PNG de reemplazo, si se cargó). */
 export function registerDecoTileset(scene: Phaser.Scene, ts: DecoTileset): string {
@@ -29,12 +32,36 @@ export function registerDecoTileset(scene: Phaser.Scene, ts: DecoTileset): strin
   return key;
 }
 
-/** Arma las capas de decoración de Tiled (fondo y frente) como tilemaps de Phaser. */
-export function renderDeco(scene: Phaser.Scene, art: LevelArt, ts: DecoTileset): Phaser.Tilemaps.TilemapLayer[] {
+/** Arma la decoración de Tiled: capas de tiles (en la grilla) y objetos-tile (en posición libre). */
+export function renderDeco(scene: Phaser.Scene, art: LevelArt, ts: DecoTileset): void {
   const set = art.tileset;
-  if (!set) return [];
+  if (!set) return;
   const key = registerDecoTileset(scene, ts);
-  return art.layers.map((layer) => {
+  renderDecoLayers(scene, art, key, set.firstgid);
+  renderDecoSprites(scene, art, key, set.firstgid, set.columns);
+}
+
+/** Las figuras sueltas: un `Blitter` por profundidad (cientos de tiles, muy barato). */
+function renderDecoSprites(scene: Phaser.Scene, art: LevelArt, key: string, firstgid: number, columns: number): void {
+  const texture = scene.textures.get(key);
+  const blitters = {
+    back: scene.add.blitter(0, 0, key).setDepth(DECO_DEPTH.back),
+    front: scene.add.blitter(0, 0, key).setDepth(DECO_DEPTH.front),
+  };
+  for (const s of art.sprites) {
+    const gid = s.gid & GID_MASK;
+    if (gid < firstgid) continue;
+    const local = gid - firstgid;
+    const name = `t${local}`;
+    if (!texture.has(name)) texture.add(name, 0, (local % columns) * TILE_SIZE, Math.floor(local / columns) * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+    const bob = blitters[s.depth].create(Math.round(s.x), Math.round(s.y), name);
+    bob.setFlip((s.gid & FLIP_H) !== 0, (s.gid & FLIP_V) !== 0);
+  }
+}
+
+function renderDecoLayers(scene: Phaser.Scene, art: LevelArt, key: string, firstgid: number): void {
+  const set = { firstgid };
+  art.layers.forEach((layer) => {
     const data: number[][] = [];
     const flips: [number, number, number][] = [];
     for (let row = 0; row < layer.rows; row++) {
@@ -62,6 +89,6 @@ export function renderDeco(scene: Phaser.Scene, art: LevelArt, ts: DecoTileset):
       tile.flipX = (raw & FLIP_H) !== 0;
       tile.flipY = (raw & FLIP_V) !== 0;
     }
-    return fixTileCulling(out, TILE_SIZE).setDepth(DECO_DEPTH[layer.depth]);
+    fixTileCulling(out, TILE_SIZE).setDepth(DECO_DEPTH[layer.depth]);
   });
 }
