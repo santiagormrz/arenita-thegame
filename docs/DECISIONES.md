@@ -206,3 +206,8 @@ Para igualar los personajes, el escenario y los enemigos se redibujaron por cód
 - Perder una vida en la pelea: el jefe vuelve a esperar y se reaparece en el tazón de antes de la arena. Ganarle da 1000 puntos.
 - **Escenas cortas** (`src/game/cutscene.ts` + guiones en `cutscenes.ts`): líneas de diálogo letra por letra (salto completa/avanza, pasan solas a los 3,5 s), carteles y pausas. Durante una escena los personajes no reciben entrada y el reloj se frena. Se usan en la entrada del jefe, en su huida y al final de la zona (después de la tabla de puntaje: cartel, narración y "Próxima zona: Barrancas — Muy pronto", hasta que exista la zona 2).
 - **F4** (prueba): lleva a Arenita y Alaska justo antes de la arena del jefe del acto actual.
+
+## 2026-12-22 · Apoyo en pendientes
+- **Personajes**: en una pendiente el cuerpo se sostiene con el sensor de la punta de arriba, así que el centro queda unos píxeles separado del piso (widthRadius · sen(ángulo)). La física no cambia; el dibujo baja eso a lo largo de su eje (`slopeSink` en el animador).
+- **Decoración**: las figuras ya no van en la grilla de 16 px. `levels:build` las escribe como objetos-tile en posición libre, apoyadas en el punto más bajo del suelo bajo su base (`scripts/levels/seat.ts`). Las del fondo se dibujan detrás del suelo, y lo que se hunde queda tapado por el cordón.
+- **Objetos de piso** (monitor, tazón, resorte, acelerador): el generador también los apoya en lo más bajo. Un test verifica que ninguno flote más de 2 px de un costado. El tazón del acto 2 que estaba en plena bajada pasó a piso plano (x 6340).

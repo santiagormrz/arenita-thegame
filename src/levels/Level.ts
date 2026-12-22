@@ -40,10 +40,21 @@ export interface DecoLayer {
   rows: number;
 }
 
+/** Un tile de decoración en posición libre (objeto-tile de Tiled): (x, y) es su esquina de arriba a la izquierda. */
+export interface DecoSprite {
+  /** GID con los bits de espejado. */
+  gid: number;
+  x: number;
+  y: number;
+  depth: 'back' | 'front';
+}
+
 export interface LevelArt {
   /** Zona (paleta, fondo y tileset): por ahora solo 'costanera'. */
   zone: string;
   layers: DecoLayer[];
+  /** Figuras sueltas (no en la grilla): así se apoyan bien en las pendientes. */
+  sprites: DecoSprite[];
   /** Tileset de decoración (el primero que no es el de colisión). */
   tileset: { name: string; firstgid: number; columns: number; tilecount: number } | null;
 }

@@ -8,7 +8,7 @@ import { TileCollisionMap, type TileGrid } from '../../physics/collision/TileCol
 import { Layer } from '../../physics/collision/types';
 import { PHYS } from '../../physics/constants';
 import type { WaterZone } from '../../physics/player/water';
-import type { Level, LevelArt, DecoLayer } from '../Level';
+import type { Level, LevelArt, DecoLayer, DecoSprite } from '../Level';
 import type { OBJECT_TYPES } from './format';
 import {
   BOSS_NAMES,
@@ -67,6 +67,7 @@ export function loadTiledLevel(data: unknown, fallbackName = 'Nivel'): LoadResul
   // Colisión: por celda, la unión de las máscaras de cada plano.
   const cells: [TileMask | null, TileMask | null, TileMask | null][] = Array.from({ length: cols * rows }, () => [null, null, null]);
   const decoLayers: DecoLayer[] = [];
+  const decoSprites: DecoSprite[] = [];
   const objects: Json[] = [];
 
   const visit = (layers: unknown[]) => {
@@ -78,7 +79,19 @@ export function loadTiledLevel(data: unknown, fallbackName = 'Nivel'): LoadResul
         continue;
       }
       if (layer.type === 'objectgroup') {
-        for (const o of arr(layer.objects, `objetos de ${name}`)) objects.push(obj(o, 'objeto'));
+        const depth = (DECO_LAYERS as Record<string, (typeof DECO_LAYERS)[keyof typeof DECO_LAYERS]>)[name];
+        for (const o of arr(layer.objects, `objetos de ${name}`)) {
+          const ob = obj(o, 'objeto');
+          // Objetos-tile en una capa de decoración: figuras en posición libre.
+          if (depth) {
+            const gid = optNum(ob.gid);
+            if (gid === undefined) warnings.push(`La capa "${name}" solo lleva objetos-tile (decoración)`);
+            else {
+              const h = optNum(ob.height) ?? TILE_SIZE;
+              decoSprites.push({ gid, x: num(ob.x, 'x de decoración'), y: num(ob.y, 'y de decoración') - h, depth });
+            }
+          } else objects.push(ob);
+        }
         continue;
       }
       if (layer.type !== 'tilelayer') continue;
@@ -104,6 +117,7 @@ export function loadTiledLevel(data: unknown, fallbackName = 'Nivel'): LoadResul
   const art: LevelArt = {
     zone: String(mapProps.get('zona') ?? 'costanera'),
     layers: decoLayers,
+    sprites: decoSprites,
     tileset: decoSet ? { name: decoSet.name, firstgid: decoSet.firstgid, columns: decoSet.columns, tilecount: decoSet.tilecount } : null,
   };
 

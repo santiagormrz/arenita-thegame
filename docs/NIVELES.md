@@ -22,6 +22,7 @@ Los actos de la Costanera se **generan por código**: `npm run levels:build` (fu
 ## Decoración
 
 - Capas de tiles `fondo` (detrás de los personajes) y `frente` (delante), con el primer tileset que no sea `colision` (en la Costanera, `costanera`, 16 columnas). No chocan.
+  `fondo` y `frente` también pueden ser **capas de objetos** con objetos-tile ("Insertar tile" en Tiled): van en posición libre, fuera de la grilla. Así las genera `levels:build`, apoyadas en el piso real (en una pendiente, en el punto más bajo bajo la base de la figura; las del fondo se hunden 2 px detrás del cordón).
 - El suelo no necesita arte: se dibuja solo a partir de la colisión con los colores de la zona.
 
 ## Objetos (capa de objetos, campo *Class*/*Type*)

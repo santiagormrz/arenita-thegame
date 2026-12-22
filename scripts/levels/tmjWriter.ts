@@ -8,6 +8,7 @@ import { stampTile } from '../../src/art/tiles/tileset';
 import type { LevelBuilder } from '../../src/levels/LevelBuilder';
 import { COLLISION_TILESET, MASK_PROPERTY } from '../../src/levels/tiled/format';
 import { encodeMask } from '../../src/levels/tiled/masks';
+import { baseColumns, SEAT_SINK, seatFloor, type SolidMap } from './seat';
 
 export type PropValue = string | number | boolean;
 
@@ -20,7 +21,10 @@ export interface TmjObject {
   props?: Record<string, PropValue>;
 }
 
-/** Colocar una figura de decoración: (x, piso) es su borde inferior izquierdo. */
+/**
+ * Colocar una figura de decoración: (x, piso) es su borde inferior izquierdo. El piso se
+ * corrige al suelo real bajo la base de la figura (ver `seat.ts`).
+ */
 export interface StampPlacement {
   stamp: string;
   x: number;
@@ -67,21 +71,33 @@ export function writeTmj(d: MapDraft): { json: unknown; collisionMasks: Uint8Arr
   }
 
   const decoFirst = 1 + masks.length;
-  const decoLayers: Record<'fondo' | 'frente', number[]> = { fondo: new Array<number>(n).fill(0), frente: new Array<number>(n).fill(0) };
+  // Decoración: objetos-tile de Tiled en posición libre (no en la grilla), apoyados en el suelo.
+  interface TileObject {
+    gid: number;
+    x: number;
+    y: number;
+  }
+  const decoObjects: Record<'fondo' | 'frente', TileObject[]> = { fondo: [], frente: [] };
+  const bases = new Map<string, number[]>();
   for (const s of d.stamps) {
     const st = d.deco.stamps[s.stamp];
     if (!st) throw new Error(`Figura desconocida: ${s.stamp}`);
-    const c0 = Math.round(s.x / TILE_SIZE);
-    const r0 = Math.round(s.floor / TILE_SIZE) - st.h;
+    let base = bases.get(s.stamp);
+    if (!base) {
+      base = baseColumns(d.deco, st);
+      bases.set(s.stamp, base);
+    }
+    const x = Math.round(s.x);
+    const seated = seatFloor(map, x, Math.round(s.floor), base);
+    // Las del fondo se hunden un poco (quedan detrás del cordón); las de adelante, apenas.
+    const floor = seated === Math.round(s.floor) ? seated : seated + (s.layer === 'fondo' ? SEAT_SINK : 1);
+    const top = floor - st.h * TILE_SIZE;
     for (let dy = 0; dy < st.h; dy++) {
       for (let dx = 0; dx < st.w; dx++) {
-        const c = c0 + dx;
-        const r = r0 + dy;
-        if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
         const local = stampTile(d.deco, st, dx, dy);
-        // Solo tiles con algo dibujado.
         if (!tileHasPixels(d.deco, local)) continue;
-        decoLayers[s.layer][r * cols + c] = decoFirst + local;
+        // En Tiled la y de un objeto-tile es su borde de abajo.
+        decoObjects[s.layer].push({ gid: decoFirst + local, x: x + dx * TILE_SIZE, y: top + (dy + 1) * TILE_SIZE });
       }
     }
   }
@@ -90,12 +106,24 @@ export function writeTmj(d: MapDraft): { json: unknown; collisionMasks: Uint8Arr
   const layer = (name: string, data: number[]) => ({ id: nextId++, name, type: 'tilelayer', x: 0, y: 0, width: cols, height: rows, opacity: 1, visible: true, data });
   const prop = (name: string, value: PropValue) => ({ name, type: typeof value === 'number' ? (Number.isInteger(value) ? 'int' : 'float') : typeof value === 'boolean' ? 'bool' : 'string', value });
 
-  const layers: unknown[] = [layer('fondo', decoLayers.fondo), layer('colision', both)];
+  let objId = 1;
+  const decoGroup = (name: 'fondo' | 'frente') => ({
+    id: nextId++,
+    name,
+    type: 'objectgroup',
+    draworder: 'index',
+    opacity: 1,
+    visible: true,
+    x: 0,
+    y: 0,
+    objects: decoObjects[name].map((o) => ({ id: objId++, name: '', type: '', gid: o.gid, x: o.x, y: o.y, width: TILE_SIZE, height: TILE_SIZE, rotation: 0, visible: true })),
+  });
+
+  const layers: unknown[] = [decoGroup('fondo'), layer('colision', both)];
   if (onlyA.some((v) => v)) layers.push(layer('colision-a', onlyA));
   if (onlyB.some((v) => v)) layers.push(layer('colision-b', onlyB));
   if (top.some((v) => v)) layers.push(layer('atravesable', top));
-  layers.push(layer('frente', decoLayers.frente));
-  let objId = 1;
+  layers.push(decoGroup('frente'));
   layers.push({
     id: nextId++,
     name: 'objetos',
@@ -105,7 +133,7 @@ export function writeTmj(d: MapDraft): { json: unknown; collisionMasks: Uint8Arr
     visible: true,
     x: 0,
     y: 0,
-    objects: d.objects.map((o) => ({
+    objects: d.objects.map((o) => seatObject(o, map)).map((o) => ({
       id: objId++,
       name: '',
       type: o.type,
@@ -167,6 +195,17 @@ export function writeTmj(d: MapDraft): { json: unknown; collisionMasks: Uint8Arr
     layers,
   };
   return { json, collisionMasks: masks };
+}
+
+/** Objetos de piso (punto en el piso) y su medio ancho: se apoyan en lo más bajo bajo su base. */
+const FLOOR_OBJECTS: Readonly<Record<string, number>> = { monitor: 9, tazon: 10, acelerador: 12, resorte: 8 };
+
+function seatObject(o: TmjObject, map: SolidMap): TmjObject {
+  const half = FLOOR_OBJECTS[o.type];
+  if (half === undefined || o.width !== undefined) return o;
+  if (o.type === 'resorte' && o.props?.dir !== undefined && o.props.dir !== 'arriba') return o;
+  const x = Math.round(o.x);
+  return { ...o, y: seatFloor(map, x - half, Math.round(o.y), [0, half, 2 * half]) };
 }
 
 function tileHasPixels(ts: DecoTileset, local: number): boolean {
