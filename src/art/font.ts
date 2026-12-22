@@ -94,3 +94,28 @@ export function normalizeText(text: string): string {
   }
   return out;
 }
+
+/**
+ * Corta un texto en renglones de hasta `maxChars` letras, por palabras. Solo cambia espacios
+ * por saltos de línea, así el texto cortado mide lo mismo que el original (para ir mostrándolo
+ * letra por letra sin que las palabras salten de renglón).
+ */
+export function wrapText(text: string, maxChars: number): string {
+  const out = text.split('');
+  let lineStart = 0;
+  let lastSpace = -1;
+  for (let i = 0; i < out.length; i++) {
+    if (out[i] === '\n') {
+      lineStart = i + 1;
+      lastSpace = -1;
+      continue;
+    }
+    if (out[i] === ' ') lastSpace = i;
+    if (i - lineStart >= maxChars && lastSpace > lineStart) {
+      out[lastSpace] = '\n';
+      lineStart = lastSpace + 1;
+      lastSpace = -1;
+    }
+  }
+  return out.join('');
+}

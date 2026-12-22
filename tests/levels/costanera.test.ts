@@ -1,3 +1,4 @@
+import { GAME_WIDTH } from '../../src/config';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -12,7 +13,8 @@ const load = (file: string) => loadTiledLevel(JSON.parse(readFileSync(join(proce
 
 /** "Bot" simple: corre a la derecha y salta si se traba o si hay un pozo adelante. */
 function botRun(level: Level, maxFrames: number): { reached: boolean; frames: number; deaths: number; x?: number; y?: number } {
-  const s = new PlaySession({ ...level, enemies: [] });
+  // Sin enemigos ni jefe: solo el recorrido (al jefe se lo prueba aparte).
+  const s = new PlaySession({ ...level, enemies: [], boss: null });
   let stuck = 0;
   let jumpHold = 0;
   let deaths = 0;
@@ -64,5 +66,74 @@ describe.each(['costanera-1', 'costanera-2'])('%s', (file) => {
   it('se puede llegar a Santi corriendo y saltando', () => {
     const r = botRun(level, 60 * 60 * 4);
     expect(r.reached, `murió ${r.deaths} veces, quedó en ${r.x?.toFixed(0)}, ${r.y?.toFixed(0)}`).toBe(true);
+  });
+});
+
+describe('jefe de la Costanera (acto 2)', () => {
+  const { level } = load('costanera-2');
+
+  it('la arena está al final, antes de Santi, con agua en el canal', () => {
+    const b = level.boss;
+    expect(b).toBeTruthy();
+    if (!b || !level.goal) return;
+    expect(b.x1 - b.x0).toBe(GAME_WIDTH);
+    expect(level.goal.x).toBeGreaterThan(b.x1);
+    const mid = (b.x0 + b.x1) / 2;
+    expect(level.water.some((z) => mid >= z.x0 && mid < z.x1 && z.top === b.surface)).toBe(true);
+    // Los muelles son piso firme.
+    expect(level.map.isSolid(b.x0 + 20, b.floor + 1, Layer.A, 'down')).toBe(true);
+    expect(level.map.isSolid(b.x1 - 20, b.floor + 1, Layer.A, 'down')).toBe(true);
+  });
+
+  it('se le puede ganar saltando el arpón y saltándole encima', () => {
+    const b = level.boss;
+    if (!b) throw new Error('sin jefe');
+    const s = new PlaySession({ ...level, enemies: [] });
+    s.stats.lives = 99;
+    // Arranca justo antes de la arena.
+    s.body.x = b.x0 - 200;
+    s.body.y = b.floor - 20;
+    s.cam.snapTo(s.body);
+    const pierEdge = b.x0 + 104 - 14;
+    let hold = 0;
+    let won = false;
+    for (let f = 0; f < 60 * 60 * 3 && !won; f++) {
+      const p = s.body;
+      const fight = s.bossFight;
+      const boat = fight?.boss;
+      let right = false;
+      let left = false;
+      let jump = false;
+      if (s.cutscene) jump = f % 2 === 0;
+      else if (!fight || fight.state === 'idle') {
+        // Camina a la arena; salta lo que la traba (el monitor).
+        right = true;
+        if (p.grounded && hold === 0 && Math.abs(p.gsp) < 0.5 && f > 30) {
+          hold = 30;
+          jump = true;
+        }
+      }
+      else if (boat && boat.phase !== 'fight') {
+        right = p.x < pierEdge - 4;
+        left = p.x > pierEdge + 4;
+      } else if (boat) {
+        const incoming = boat.harpoon === 'fly' && Math.sign(p.x - boat.hx) === boat.hdir && Math.abs(boat.hx - p.x) < 70;
+        const dx = boat.pilotX - p.x;
+        const chase = boat.invulnerable === 0 && Math.abs(dx) < 100 && boat.harpoon !== 'fly';
+        const goal = chase ? boat.pilotX : pierEdge;
+        right = goal > p.x + 3;
+        left = goal < p.x - 3;
+        const wantJump = incoming || (chase && Math.abs(dx) < 48) || (p.underwater && Math.abs(goal - p.x) > 30);
+        if (p.grounded && hold === 0 && wantJump) {
+          hold = 30;
+          jump = true;
+        }
+      }
+      if (hold > 0) hold--;
+      s.step({ p1: input({ right, left, jumpPressed: jump, jumpHeld: hold > 0 || jump }), p2: NO_INPUT, fly: false });
+      won = fight?.state === 'open';
+    }
+    expect(s.bossFight?.boss.hp).toBe(0);
+    expect(won).toBe(true);
   });
 });

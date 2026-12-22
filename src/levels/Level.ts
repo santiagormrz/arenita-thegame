@@ -1,3 +1,4 @@
+import type { BossSpec } from '../game/bossFight';
 import type { EnemySpec } from '../entities/enemies/types';
 import type { LayerSwitcher } from '../objects/LayerSwitcher';
 import type { ObjectSpec } from '../objects/specs';
@@ -24,6 +25,8 @@ export interface Level {
   water: WaterZone[];
   /** Dónde espera Santi: (x, piso). Al tocarlo termina el acto. */
   goal?: { x: number; y: number } | null;
+  /** Jefe del acto (arena de un ancho de pantalla), si hay. */
+  boss?: BossSpec | null;
   /** Arte del nivel (solo los niveles de Tiled; el sandbox se dibuja con la colisión). */
   art?: LevelArt | null;
 }

@@ -111,10 +111,10 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - Los tazones y triggers de pelota colocados en Tiled aparecen y funcionan igual que en el sandbox.
 
 ## Fase 8 — Jefes y cutscenes
-- [ ] Framework de jefes (fases, vida, invulnerabilidad, entrada, derrota)
-- [ ] Jefe Costanera: La Aspiradora en lancha con arpón
-- [ ] Sistema simple de escenas cortas entre zonas
-- [ ] Los jefes y persecuciones marcan el estado que bloquea el evento "pelota" (verificado en el jefe de la Costanera)
+- [x] Framework de jefes (fases, vida, invulnerabilidad, entrada, derrota)
+- [x] Jefe Costanera: La Aspiradora en lancha con arpón
+- [x] Sistema simple de escenas cortas entre zonas
+- [x] Los jefes y persecuciones marcan el estado que bloquea el evento "pelota" (verificado en el jefe de la Costanera)
 
 ## Fase 9 — Interfaz y flujo
 - [ ] Título, menú, selección de zona con desbloqueos, pausa

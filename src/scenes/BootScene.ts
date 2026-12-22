@@ -5,6 +5,7 @@ import { registerSheet } from '../art/registerSheet';
 import { alaskaSheet } from '../art/sprites/alaska';
 import { arenitaSheet } from '../art/sprites/arenita';
 import { enemiesSheet } from '../art/sprites/enemies';
+import { bossSheet } from '../art/sprites/boss';
 import { objectsSheet } from '../art/sprites/objects';
 import { propsSheet } from '../art/sprites/props';
 import { santiSheet } from '../art/sprites/santi';
@@ -40,6 +41,7 @@ export class BootScene extends Phaser.Scene {
     registerSheet(this, propsSheet());
     registerSheet(this, objectsSheet());
     registerSheet(this, enemiesSheet());
+    registerSheet(this, bossSheet());
     registerSheet(this, santiSheet());
     registerSheet(this, snorkelSheet());
     this.scene.launch(SceneKey.Debug);

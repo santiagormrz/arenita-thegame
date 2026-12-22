@@ -12,6 +12,8 @@ export interface Services {
     fly: boolean;
     /** Pedido de reinicio del nivel (R), lo consume la escena. */
     resetRequested: boolean;
+    /** Pedido de ir a la entrada del jefe (F4), lo consume la escena. */
+    bossRequested: boolean;
   };
 }
 

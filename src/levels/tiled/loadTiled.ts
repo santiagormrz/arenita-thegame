@@ -1,3 +1,4 @@
+import type { BossSpec } from '../../game/bossFight';
 import { TILE_SIZE } from '../../config';
 import type { EnemySpec } from '../../entities/enemies/types';
 import type { LayerSwitcher } from '../../objects/LayerSwitcher';
@@ -8,9 +9,9 @@ import { Layer } from '../../physics/collision/types';
 import { PHYS } from '../../physics/constants';
 import type { WaterZone } from '../../physics/player/water';
 import type { Level, LevelArt, DecoLayer } from '../Level';
-import type {
-  OBJECT_TYPES} from './format';
+import type { OBJECT_TYPES } from './format';
 import {
+  BOSS_NAMES,
   COLLISION_LAYERS,
   COLLISION_TILESET,
   DECO_LAYERS,
@@ -120,6 +121,7 @@ export function loadTiledLevel(data: unknown, fallbackName = 'Nivel'): LoadResul
     enemies: parsed.enemies,
     water: parsed.water,
     goal: parsed.goal,
+    boss: parsed.boss,
     art,
   };
   return { level, warnings };
@@ -207,6 +209,7 @@ function buildCollisionMap(cols: number, rows: number, cells: [TileMask | null, 
 interface ParsedObjects {
   start: { x: number; y: number } | null;
   goal: { x: number; y: number } | null;
+  boss: BossSpec | null;
   objects: ObjectSpec[];
   enemies: EnemySpec[];
   water: WaterZone[];
@@ -218,7 +221,7 @@ const layerOf = (v: unknown): Layer => (String(v).toUpperCase() === 'B' ? Layer.
 const sideOf = (v: unknown, fallback: 1 | -1): 1 | -1 => (v === 'izquierda' ? -1 : v === 'derecha' ? 1 : fallback);
 
 function readObjects(list: Json[], warnings: string[]): ParsedObjects {
-  const out: ParsedObjects = { start: null, goal: null, objects: [], enemies: [], water: [], switchers: [], ballTriggers: [] };
+  const out: ParsedObjects = { start: null, goal: null, boss: null, objects: [], enemies: [], water: [], switchers: [], ballTriggers: [] };
   for (const o of list) {
     const type = (optStr(o.type) || optStr(o.class) || optStr(o.name) || '').toLowerCase();
     const p = props(o.properties);
@@ -302,6 +305,16 @@ function readObjects(list: Json[], warnings: string[]): ParsedObjects {
       case 'cambio-capa':
         out.switchers.push({ x: cx, top: y, bottom: floor, left: layerOf(p.get('izquierda')), right: layerOf(p.get('derecha')) });
         break;
+      case 'jefe': {
+        // Rectángulo = la arena; su borde de arriba es el piso. `superficie`: y del agua.
+        const name = String(p.get('tipo') ?? '');
+        if (!(name in BOSS_NAMES)) {
+          warnings.push(`Jefe desconocido "${name}" (válidos: ${Object.keys(BOSS_NAMES).join(', ')})`);
+          break;
+        }
+        out.boss = { kind: 'lancha', x0: x, x1: x + w, floor: y, surface: Number(p.get('superficie') ?? y + 16) };
+        break;
+      }
       default:
         warnings.push(`Objeto de tipo desconocido "${type}" en (${Math.round(x)}, ${Math.round(y)})`);
     }

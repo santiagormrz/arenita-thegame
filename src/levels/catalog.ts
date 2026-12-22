@@ -1,16 +1,20 @@
+import type { CutsceneId } from '../game/cutscenes';
+
 /** Niveles jugables, en orden. Los de Tiled se cargan desde `public/levels/` en el arranque. */
 export interface LevelEntry {
   id: string;
   title: string;
   /** Ruta del .tmj relativa a la página, o null para el sandbox (armado por código). */
   file: string | null;
+  /** Escena corta después de la tabla de puntaje (al terminar una zona). */
+  outro?: CutsceneId;
 }
 
 const FIRST: LevelEntry = { id: 'costanera-1', title: 'Costanera · Acto 1', file: 'levels/costanera-1.tmj' };
 
 export const LEVELS: readonly LevelEntry[] = [
   FIRST,
-  { id: 'costanera-2', title: 'Costanera · Acto 2', file: 'levels/costanera-2.tmj' },
+  { id: 'costanera-2', title: 'Costanera · Acto 2', file: 'levels/costanera-2.tmj', outro: 'costaneraEnd' },
   { id: 'sandbox', title: 'Sandbox', file: null },
 ];
 

@@ -12,7 +12,7 @@ import { SpriteViewerScene } from './scenes/SpriteViewerScene';
 
 setServices({
   input: InputManager.createForBrowser(),
-  debug: { visible: false, lines: [], fly: false, resetRequested: false },
+  debug: { visible: false, lines: [], fly: false, resetRequested: false, bossRequested: false },
 });
 
 const game = new Phaser.Game({
@@ -58,6 +58,9 @@ installSystemKeys({
   },
   reset: () => {
     services().debug.resetRequested = true;
+  },
+  boss: () => {
+    services().debug.bossRequested = true;
   },
   act1: () => playLevel('costanera-1'),
   act2: () => playLevel('costanera-2'),

@@ -17,6 +17,10 @@ import { NO_INPUT, PlayerBody, type PhysicsInput } from '../physics/player/Playe
 import { flyStep, hurtPlayer, killPlayer, stepPlayer, type PhysicsWorld } from '../physics/player/playerPhysics';
 import { updateWater, waterSurfaceAt } from '../physics/player/water';
 import { ARRIVAL, Arrival, type ArrivalEvent } from './arrival';
+import { BOSS } from '../entities/bosses/bossConstants';
+import { BossFight } from './bossFight';
+import { Cutscene } from './cutscene';
+import { CUTSCENES, type CutsceneId } from './cutscenes';
 import { EatTracker } from './eating';
 import { GAME, TALLY } from './gameConstants';
 import { PlayerStats } from './PlayerStats';
@@ -40,7 +44,11 @@ export type GameEvent =
   /** Llegó a Santi (se corta el control) y lo que pasa durante la llegada. */
   | { type: 'goal' }
   | { type: 'arrival'; what: ArrivalEvent }
-  | { type: 'timeOver' };
+  | { type: 'timeOver' }
+  /** El jefe: se cerró la arena, entró, disparó, recibió un golpe, explotó, se fue. */
+  | { type: 'boss'; what: 'start' | 'arrived' | 'fire' | 'stuck' | 'hit' | 'defeated' | 'blast' | 'escaped'; x: number; y: number }
+  /** Empezó (id) o terminó (null) una escena corta. */
+  | { type: 'cutscene'; id: CutsceneId | null };
 
 export interface SessionInput {
   p1: PhysicsInput;
@@ -69,6 +77,9 @@ function walkTo(p: PlayerBody, x: number): boolean {
   if (Math.abs(p.gsp) > 0.05) p.facing = p.gsp > 0 ? 1 : -1;
   return false;
 }
+
+/** F4 deja a Arenita esto antes de la arena del jefe (px). */
+const BOSS_WARP_BACK = 120;
 
 /** Alaska arranca un poco detrás de Arenita. */
 const COMPANION_START_OFFSET = 26;
@@ -102,6 +113,13 @@ export class PlaySession {
   /** La llegada a Santi (null mientras se juega). */
   arrival: Arrival | null = null;
   private timeOver = false;
+  /** El jefe del acto (si hay). */
+  bossFight: BossFight | null;
+  /** Escena corta en curso: los personajes no reciben entrada. */
+  cutscene: Cutscene | null = null;
+  cutsceneId: CutsceneId | null = null;
+  private bossWasEscaping = false;
+  private companionBossCooldown = 0;
 
   constructor(readonly level: Level) {
     this.objects = new ObjectWorld(level.map, level.objects, level.water);
@@ -109,7 +127,8 @@ export class PlaySession {
     this.world = { map: this.objects.map, switchers: level.switchers };
     this.body = new PlayerBody(level.start.x, level.start.y);
     this.companion = new Companion(level.start.x - COMPANION_START_OFFSET, level.start.y);
-    this.cam = new ClassicCamera(GAME_WIDTH, GAME_HEIGHT, level.bounds);
+    this.cam = new ClassicCamera(GAME_WIDTH, GAME_HEIGHT, { ...level.bounds });
+    this.bossFight = level.boss ? new BossFight(level.boss) : null;
     this.ballTriggers = this.makeBallTriggers();
     this.placeAt(level.start.x, level.start.y);
   }
@@ -131,6 +150,7 @@ export class PlaySession {
     }
 
     if (this.arrival) return this.stepArrival(this.arrival, input, out);
+    if (this.cutscene) input = this.stepCutscene(this.cutscene, input, out);
 
     const p = this.body;
     this.stats.tick();
@@ -145,6 +165,7 @@ export class PlaySession {
       const prev = prevState(p);
       this.objects.focusLeader(p);
       const ev = stepPlayer(p, input.p1, this.world);
+      this.bossFight?.confine(p, this.cam.bounds);
       if (ev.spindashReleased) this.cam.lag();
       if (ev.jumped) out.push({ type: 'jump' });
       this.splash(p, out);
@@ -154,6 +175,7 @@ export class PlaySession {
     this.objects.step();
     this.enemies.step({ map: this.level.map, target: p }, this.view);
     if (!input.fly) this.leaderVsEnemies(out);
+    this.stepBoss(input.fly, out);
 
     if (p.dead) {
       this.deathTimer = (this.deathTimer ?? 0) + 1;
@@ -162,9 +184,12 @@ export class PlaySession {
     }
 
     this.cam.update(p);
+    if (this.bossFight?.updateArena(p.x, this.cam.x, this.cam.bounds)) {
+      out.push({ type: 'boss', what: 'start', x: this.bossFight.boss.x, y: this.bossFight.boss.y });
+    }
     this.stepCompanion(input, prevX, out);
     this.eat.step(p, input.p1, this.objects.bowls);
-    if (!input.fly) this.checkClock(out);
+    if (!input.fly && !this.cutscene) this.checkClock(out);
     return out;
   }
 
@@ -314,6 +339,9 @@ export class PlaySession {
     this.objects.reset();
     this.enemies.reset();
     this.chain = 0;
+    this.endCutscene(out);
+    this.bossFight?.reset(this.cam.bounds);
+    this.bossWasEscaping = false;
     const bowl = this.objects.checkpoint;
     if (bowl) this.placeAt(bowl.x + OBJ.bowl.respawnOffset, bowl.y - 1 - PHYS.standHeightRadius);
     else this.placeAt(this.level.start.x, this.level.start.y);
@@ -331,10 +359,24 @@ export class PlaySession {
     this.objects = new ObjectWorld(this.level.map, this.level.objects, this.level.water);
     this.enemies = new EnemyWorld(this.level.enemies);
     this.chain = 0;
+    this.cutscene = null;
+    this.cutsceneId = null;
+    this.cam.bounds = { ...this.level.bounds };
+    this.bossFight = this.level.boss ? new BossFight(this.level.boss) : null;
+    this.bossWasEscaping = false;
     this.world = { map: this.objects.map, switchers: this.level.switchers };
     this.ballTriggers = this.makeBallTriggers();
     this.placeAt(this.level.start.x, this.level.start.y);
     out.push({ type: 'restart' });
+  }
+
+  /** Atajo de prueba (F4): Arenita y Alaska aparecen un poco antes de la arena del jefe. */
+  warpToBoss(): void {
+    const b = this.level.boss;
+    if (!b || this.arrival || this.bossFight?.won) return;
+    this.endCutscene([]);
+    this.bossFight?.reset(this.cam.bounds);
+    this.placeAt(b.x0 - BOSS_WARP_BACK, b.floor - 1 - PHYS.standHeightRadius);
   }
 
   private placeAt(x: number, y: number): void {
@@ -354,24 +396,106 @@ export class PlaySession {
     const ctx: CompanionContext = {
       view,
       deathY: this.level.deathY,
-      bossActive: false,
+      bossActive: this.bossFight?.active ?? false,
       chaseActive: false,
       weakEnemyNear: this.enemies.anyNear(a.x, a.y, COMPANION.barkRadius, view),
     };
     const prev = prevState(a);
     this.objects.focusCompanion(a);
     this.lastCompanionEvents = this.companion.step(this.body, input.p1, input.p2, ctx, this.world);
+    if (this.companion.mode !== 'respawn') this.bossFight?.confine(a, this.cam.bounds);
     if (this.companion.mode !== 'respawn') {
       this.splash(a, out);
       this.objects.interactCompanion(a, prev, { ...noStepEvents, hitWall: a.pushing });
     }
     this.companionVsEnemies(out);
+    this.companionVsBoss(out);
     const start = this.ballTriggers.check(leaderPrevX, this.body.x, this.ticks, {
       bossActive: ctx.bossActive,
       chaseActive: ctx.chaseActive,
       companionReady: this.companion.readyForBall,
     });
     if (start) this.companion.startBallEvent(ctx.view, this.body.facing);
+  }
+
+  /** Empieza una escena corta (los personajes quedan sin control hasta que termine). */
+  startCutscene(id: CutsceneId, out: GameEvent[] = []): void {
+    this.cutscene = new Cutscene(CUTSCENES[id]);
+    this.cutsceneId = id;
+    out.push({ type: 'cutscene', id });
+  }
+
+  private endCutscene(out: GameEvent[]): void {
+    if (!this.cutscene) return;
+    this.cutscene = null;
+    this.cutsceneId = null;
+    out.push({ type: 'cutscene', id: null });
+  }
+
+  /** Avanza la escena con el salto de cualquiera de los dos jugadores; los personajes, quietos. */
+  private stepCutscene(c: Cutscene, input: SessionInput, out: GameEvent[]): SessionInput {
+    const id = this.cutsceneId;
+    if (c.step(input.p1.jumpPressed || input.p2.jumpPressed).includes('done')) {
+      this.endCutscene(out);
+      if (id === 'costaneraBossIntro') this.bossFight?.boss.fight();
+    }
+    return { ...input, p1: NO_INPUT, p2: NO_INPUT };
+  }
+
+  /** El jefe: avanza, choca con Arenita, explota y se escapa. */
+  private stepBoss(fly: boolean, out: GameEvent[]): void {
+    const f = this.bossFight;
+    if (!f) return;
+    const b = f.boss;
+    for (const e of f.step(this.body, this.cam.bounds)) {
+      if (e.type === 'arrived') {
+        out.push({ type: 'boss', what: 'arrived', x: b.x, y: b.y });
+        this.startCutscene('costaneraBossIntro', out);
+      } else if (e.type === 'blast') {
+        this.enemies.poofs.acquire().start(e.x, e.y);
+        out.push({ type: 'boss', what: 'blast', x: e.x, y: e.y });
+      } else if (e.type === 'escaped') out.push({ type: 'boss', what: 'escaped', x: b.x, y: b.y });
+      else out.push({ type: 'boss', what: e.type, x: e.x, y: e.y });
+    }
+    // Cuando empieza a escaparse, dice lo suyo.
+    const escaping = b.phase === 'escape';
+    if (escaping && !this.bossWasEscaping) this.startCutscene('costaneraBossOutro', out);
+    this.bossWasEscaping = escaping;
+    if (fly) return;
+    const p = this.body;
+    const attacking = p.rolling || p.jumping || p.spindashing || this.stats.invincible > 0;
+    const c = f.touch(p, attacking, this.stats.invincible > 0);
+    if (c.hit) this.bossHit(c.defeated, 'arenita', out);
+    if (c.hurtFrom !== null) this.damage(c.hurtFrom, out);
+  }
+
+  private bossHit(defeated: boolean, _by: 'arenita' | 'alaska', out: GameEvent[]): void {
+    const b = this.bossFight?.boss;
+    if (!b) return;
+    out.push({ type: 'boss', what: 'hit', x: b.pilotX, y: b.pilotY });
+    if (!defeated) return;
+    this.stats.score += BOSS.points;
+    this.enemies.popups.acquire().start(b.pilotX, b.pilotY - 16, BOSS.points);
+    out.push({ type: 'boss', what: 'defeated', x: b.pilotX, y: b.pilotY });
+  }
+
+  /** Alaska también le pega al jefe con su salto (con una pausa entre golpes); el casco la hace rebotar. */
+  private companionVsBoss(out: GameEvent[]): void {
+    const f = this.bossFight;
+    const c = this.companion;
+    if (!f || c.mode === 'respawn' || this.companionBossCooldown > 0) {
+      if (this.companionBossCooldown > 0) this.companionBossCooldown--;
+      return;
+    }
+    const hit = f.touch(c.body, c.canAttack, false);
+    if (hit.hit) {
+      this.companionBossCooldown = BOSS.companionHitCooldown;
+      this.bossHit(hit.defeated, 'alaska', out);
+    }
+    if (hit.hurtFrom !== null) {
+      hurtPlayer(c.body, hit.hurtFrom);
+      this.companionBossCooldown = ENEMY.companionHitCooldown;
+    }
   }
 
   private makeBallTriggers(): BallTriggers {
