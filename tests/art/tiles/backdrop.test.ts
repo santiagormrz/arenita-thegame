@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BARRANCAS_BACKDROP, cloudsBand, glareImage, hillsBand, islandsBand, loopNoise, riverBand, seamGap, skyImage, treesBand } from '../../../src/art/tiles/backdrop';
+import { BARRANCAS_BACKDROP, signBand, cloudsBand, glareImage, hillsBand, islandsBand, loopNoise, riverBand, seamGap, skyImage, treesBand } from '../../../src/art/tiles/backdrop';
 import { backdropLayout } from '../../../src/art/tiles/backdropLayouts';
 
 describe('fondo de la Costanera', () => {
@@ -43,5 +43,14 @@ describe('fondo de Barrancas', () => {
     expect(new Set(keys).size).toBe(keys.length);
     expect(b.sky().pixels.every((c) => c >= 0)).toBe(true);
     expect(backdropLayout('zona-inventada')).toBe(a);
+  });
+  it('el cartel de PARANÁ aparece una sola vez en su banda, con el resto transparente', () => {
+    const img = signBand(1024, 110, BARRANCAS_BACKDROP);
+    const cols = Array.from({ length: img.width }, (_, x) => Array.from({ length: img.height }, (_, y) => img.pixels[y * img.width + x] ?? -1).some((c) => c >= 0));
+    expect(cols[0]).toBe(false);
+    expect(cols[img.width - 1]).toBe(false);
+    expect(cols[img.width / 2]).toBe(true);
+    // Hay letra blanca.
+    expect(img.pixels.includes(BARRANCAS_BACKDROP.sign?.letter ?? -2)).toBe(true);
   });
 });

@@ -260,3 +260,7 @@ Para igualar los personajes, el escenario y los enemigos se redibujaron por cód
 - Jefes generalizados: `BossSpec` es una unión (lancha | cortadora), `createBoss` y `BOSS_CUTSCENES` por tipo; cada jefe da sus `HarmBox` (caja, desde dónde empuja, si es casco que rebota, si es segura).
 - Música: tema propio en Fa mayor, 4/4 a 144 bpm, con rasguido. El jefe usa el tema de jefe común.
 - Atajos 3/4 para los actos de Barrancas. El cierre de la Costanera ahora anuncia Barrancas; el de Barrancas anuncia el Túnel ("Muy pronto").
+
+## 2026-12-22 · Volumen de fábrica y cartel de PARANÁ
+- Volumen de fábrica: música al 30 % (3 de 10) y efectos al 70 % (7 de 10). El guardado pasa a la versión 2. Un guardado v1 con la música en 7, el valor de fábrica anterior, pasa a 3; si alguien la había cambiado, se respeta.
+- Barrancas: en el parallax aparece cada tanto el cartel de letras grandes de PARANÁ. Está en su mirador, sobre una loma, con el río atrás. Es la banda `signBand`, una vez cada 1024 px de banda, que son unos 4600 px de nivel. Está dibujado por código, sin fotos.

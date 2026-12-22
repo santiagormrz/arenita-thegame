@@ -5,10 +5,15 @@
 import { ACTIONS, type Action } from '../core/input/actions';
 
 export const SAVE_KEY = 'arenita-vuelta-a-casa';
-export const SAVE_VERSION = 1;
+/** 2: la música de fábrica bajó de 7 a 3 (los guardados v1 con 7 pasan a 3). */
+export const SAVE_VERSION = 2;
+const OLD_DEFAULT_MUSIC = 7;
 
 /** Volúmenes en pasos de 0 a VOLUME_STEPS. */
 export const VOLUME_STEPS = 10;
+/** Volúmenes de fábrica: música al 30 %, efectos al 70 %. */
+export const DEFAULT_MUSIC_VOLUME = 3;
+export const DEFAULT_SFX_VOLUME = 7;
 
 export interface Options {
   music: number;
@@ -39,7 +44,7 @@ export interface KeyValueStore {
 }
 
 export function defaultOptions(): Options {
-  return { music: 7, sfx: 7, reduceFlashes: false };
+  return { music: DEFAULT_MUSIC_VOLUME, sfx: DEFAULT_SFX_VOLUME, reduceFlashes: false };
 }
 
 export function emptySave(): SaveData {
@@ -68,7 +73,7 @@ export function parseSave(raw: unknown): SaveData {
     const o = raw.options;
     const d = defaultOptions();
     out.options = {
-      music: clampVolume(o.music, d.music),
+      music: (typeof raw.version !== 'number' || raw.version < 2) && o.music === OLD_DEFAULT_MUSIC ? d.music : clampVolume(o.music, d.music),
       sfx: clampVolume(o.sfx, d.sfx),
       reduceFlashes: typeof o.reduceFlashes === 'boolean' ? o.reduceFlashes : d.reduceFlashes,
     };

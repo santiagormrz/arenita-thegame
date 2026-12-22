@@ -6,6 +6,7 @@ import {
   hillsBand,
   islandsBand,
   riverBand,
+  signBand,
   skyImage,
   treesBand,
   type BackdropImage,
@@ -62,6 +63,8 @@ const BARRANCAS: BackdropLayout = {
     { key: 'bg-barrancas-river', factor: 0.1, screenY: BARRANCAS_RIVER_Y, make: () => riverBand(256, 140, B) },
     { key: 'bg-barrancas-islands', factor: 0.07, screenY: BARRANCAS_RIVER_Y - 20, make: () => islandsBand(512, 22, B) },
     { key: 'bg-barrancas-hills', factor: 0.22, screenY: 112, make: () => hillsBand(512, 128, B) },
+    // Las letras de PARANÁ en su mirador, una vez cada 1024 px de banda (unos 4600 px de nivel).
+    { key: 'bg-barrancas-sign', factor: 0.24, screenY: 76, make: () => signBand(1024, 110, B) },
     { key: 'bg-barrancas-trees', factor: 0.42, screenY: 162, make: () => treesBand(384, 200, 64, B) },
   ],
 };
