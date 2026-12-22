@@ -58,4 +58,10 @@ describe('guardado', () => {
     expect(isUnlocked(s, acts, 'c')).toBe(false);
     expect(isUnlocked(s, acts, 'zz')).toBe(false);
   });
+  it('trae la música al 30 % y los efectos al 70 %; los guardados viejos con la música de fábrica pasan al 30 %', () => {
+    expect(emptySave().options).toMatchObject({ music: 3, sfx: 7 });
+    expect(parseSave({ version: 1, options: { music: 7, sfx: 7 } }).options.music).toBe(3);
+    expect(parseSave({ version: 1, options: { music: 5, sfx: 7 } }).options.music).toBe(5);
+    expect(parseSave({ version: 2, options: { music: 7, sfx: 7 } }).options.music).toBe(7);
+  });
 });

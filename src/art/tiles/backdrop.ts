@@ -25,6 +25,8 @@ export interface BackdropPalette {
   trees: { outline: number; dark: number; mid: number; light: number; rim: number; ground: number; grass: number };
   /** Lomas con barranca (Barrancas). */
   hills?: { outline: number; grass: readonly [number, number, number, number]; cliff: readonly [number, number, number, number] };
+  /** Letras grandes del mirador (Barrancas). */
+  sign?: { letter: number; shade: number; outline: number; deck: number; deckShade: number; pot: number };
 }
 
 /** Colores del fondo de la Costanera al atardecer. */
@@ -50,6 +52,7 @@ export const BARRANCAS_BACKDROP: BackdropPalette = {
   glare: [0xffffff, 0xeef6fa, 0xd0e2ee],
   trees: { outline: 0x183026, dark: 0x22442e, mid: 0x2e5a38, light: 0x407444, rim: 0x649a52, ground: 0x2a4e32, grass: 0x36623c },
   hills: { outline: 0x2a3a2e, grass: [0x9cc86a, 0x7cb05a, 0x5f944c, 0x4a7a40], cliff: [0xe6b88a, 0xcc9668, 0xa87450, 0x86583e] },
+  sign: { letter: 0xf6f8fa, shade: 0xb4c2cc, outline: 0x4e5e6c, deck: 0xd8d4cc, deckShade: 0xa8a49c, pot: 0xeeeeea },
 };
 
 function image(width: number, height: number): BackdropImage {
@@ -310,6 +313,114 @@ export function hillsBand(width: number, height: number, pal: BackdropPalette = 
       put(img, x, y, color);
     }
   }
+  return img;
+}
+
+/** Letras de 7×11 del cartel (los "#" son la letra). */
+const SIGN_GLYPHS: Readonly<Record<string, readonly string[]>> = {
+  P: ['######.', '##...##', '##...##', '##...##', '##...##', '######.', '##.....', '##.....', '##.....', '##.....', '##.....'],
+  A: ['..###..', '.##.##.', '##...##', '##...##', '##...##', '#######', '##...##', '##...##', '##...##', '##...##', '##...##'],
+  R: ['######.', '##...##', '##...##', '##...##', '######.', '##.##..', '##..##.', '##..##.', '##...##', '##...##', '##...##'],
+  N: ['##...##', '###..##', '###..##', '####.##', '##.####', '##..###', '##..###', '##...##', '##...##', '##...##', '##...##'],
+};
+/** Tilde de la Á, sobre la letra. */
+const SIGN_ACCENT = ['....##.', '...##..'];
+export const SIGN_TEXT = 'PARANÁ';
+const GLYPH_W = 7;
+const GLYPH_H = 11;
+const GLYPH_GAP = 2;
+/** Cada píxel de letra ocupa 2×2: letras de 14×22, grandes como las del mirador. */
+const GLYPH_SCALE = 2;
+
+/**
+ * Las letras grandes de PARANÁ en el mirador, sobre una loma con un deck, como se ven desde el
+ * parque. Va una sola vez por banda (el resto es transparente), así aparece cada tanto.
+ */
+export function signBand(width: number, height: number, pal: BackdropPalette = BARRANCAS_BACKDROP): BackdropImage {
+  const img = image(width, height);
+  const H = pal.hills ?? BARRANCAS_BACKDROP.hills;
+  const S = pal.sign ?? BARRANCAS_BACKDROP.sign;
+  if (!H || !S) return img;
+  const letters = [...SIGN_TEXT];
+  const step = (GLYPH_W + GLYPH_GAP) * GLYPH_SCALE;
+  const textW = letters.length * step - GLYPH_GAP * GLYPH_SCALE;
+  const cx = Math.floor(width / 2);
+  const deckY = height - 52;
+  const deckHalf = Math.ceil(textW / 2) + 12;
+  // La loma: sube suave desde los costados hasta el deck y baja hasta el borde de abajo.
+  const knollHalf = deckHalf + 80;
+  const knollTop = deckY + 2;
+  for (let x = cx - knollHalf; x <= cx + knollHalf; x++) {
+    const t = Math.min(1, Math.max(0, (Math.abs(x - cx) - deckHalf) / (knollHalf - deckHalf)));
+    const top = knollTop + ((1 - Math.cos(Math.PI * t)) / 2) * (height - knollTop);
+    for (let y = Math.floor(top); y < height; y++) {
+      const fromTop = y - top;
+      // Mismo sombreado que las lomas de atrás (más oscuro cuanto más abajo).
+      const shade = fromTop < 1 ? H.outline : fromTop < 3 ? H.grass[0] : (H.grass[y - knollTop > 34 + (bayer(x, y) - 0.5) * 6 ? 2 : 1] ?? H.grass[1]);
+      put(img, x, y, hash2(x >> 1, y >> 1) > 0.94 ? (H.grass[2] ?? shade) : shade);
+    }
+  }
+  // El deck de hormigón, con su canto.
+  for (let x = cx - deckHalf; x <= cx + deckHalf; x++) {
+    put(img, x, deckY - 1, H.outline);
+    put(img, x, deckY, S.deck);
+    put(img, x, deckY + 1, S.deck);
+    put(img, x, deckY + 2, S.deckShade);
+    put(img, x, deckY + 3, H.outline);
+  }
+  for (let y = deckY - 1; y <= deckY + 3; y++) {
+    put(img, cx - deckHalf - 1, y, H.outline);
+    put(img, cx + deckHalf + 1, y, H.outline);
+  }
+  // Las letras, con volumen (un canto abajo a la derecha) y contorno.
+  const ink = new Set<number>();
+  const body = new Set<number>();
+  const key = (x: number, y: number) => y * width + (((x % width) + width) % width);
+  const top = deckY - 1 - GLYPH_H * GLYPH_SCALE;
+  letters.forEach((ch, i) => {
+    const base = ch === 'Á' ? 'A' : ch;
+    const G = GLYPH_SCALE;
+    const rows = [...(ch === 'Á' ? SIGN_ACCENT.map((r, k) => ({ r, y: top + (k - 3) * G })) : []), ...(SIGN_GLYPHS[base] ?? []).map((r, k) => ({ r, y: top + k * G }))];
+    const x0 = cx - Math.floor(textW / 2) + i * step;
+    for (const { r, y } of rows)
+      for (let k = 0; k < r.length; k++) if (r[k] === '#') for (let d = 0; d < G * G; d++) body.add(key(x0 + k * G + (d % G), y + Math.floor(d / G)));
+  });
+  for (const k of body) {
+    const x = k % width;
+    const y = Math.floor(k / width);
+    for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [2, 1], [1, 2], [2, 2]] as const) if (!body.has(key(x + dx, y + dy))) ink.add(key(x + dx, y + dy));
+  }
+  const solid = new Set([...body, ...ink]);
+  for (const k of solid) {
+    const x = k % width;
+    const y = Math.floor(k / width);
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+      const n = key(x + dx, y + dy);
+      if (!solid.has(n) && y + dy < deckY - 1) put(img, x + dx, y + dy, S.outline);
+    }
+  }
+  for (const k of ink) if (Math.floor(k / width) < deckY - 1) put(img, k % width, Math.floor(k / width), S.shade);
+  for (const k of body) put(img, k % width, Math.floor(k / width), S.letter);
+  // Una maceta blanca con una planta a la izquierda y matas a los costados.
+  const potX = cx - deckHalf - 10;
+  const potTop = deckY - 6;
+  for (let y = potTop; y < deckY + 2; y++)
+    for (let x = potX - 4; x <= potX + 4; x++) {
+      const edge = x === potX - 4 || x === potX + 4 || y === deckY + 1;
+      put(img, x, y, edge ? S.outline : x > potX + 1 ? S.shade : S.pot);
+    }
+  const bush = (bx: number, by: number, r: number) => {
+    for (let y = by - r; y <= by; y++)
+      for (let x = bx - r - 1; x <= bx + r + 1; x++) {
+        const d = ((x - bx) / (r + 1)) ** 2 + ((y - by) / r) ** 2;
+        if (d > 1) continue;
+        put(img, x, y, d > 0.7 ? pal.trees.outline : hash2(x, y) > 0.6 ? pal.trees.light : pal.trees.mid);
+      }
+  };
+  bush(potX, potTop, 4);
+  bush(cx + deckHalf + 8, deckY + 1, 4);
+  bush(cx + deckHalf + 15, deckY + 3, 3);
+  bush(cx - deckHalf - 20, deckY + 3, 3);
   return img;
 }
 
