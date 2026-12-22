@@ -46,5 +46,6 @@ Los objetos "de piso" se ubican con un punto **en el piso** (o un rectángulo cu
 | `enemigo` | punto (centro) | `tipo`: `aspiradora` \| `mosquito` \| `pescado` \| `paloma` |
 | `agua` | rectángulo | `y` = superficie |
 | `cambio-capa` | rectángulo | `izquierda`, `derecha`: `A` \| `B` (plano al cruzarlo hacia cada lado) |
+| `jefe` | rectángulo = la arena (un ancho de pantalla, 424 px); su borde de arriba es el piso | `tipo`: `lancha`; `superficie`: y del agua del canal (por defecto piso + 16) |
 
 Los errores leves (un tipo desconocido, una propiedad inválida) se avisan por consola y el objeto se ignora; un mapa sin `inicio` o con tiles que no son de 16 px no carga.

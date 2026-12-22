@@ -31,6 +31,10 @@ import { CharacterSprite } from '../ui/characterSprite';
 import { Hud } from '../ui/hud';
 import { renderCollisionMap } from '../ui/levelRenderer';
 import { EnemyRenderer } from '../ui/enemyRenderer';
+import { BossRenderer } from '../ui/bossRenderer';
+import { DialogBox } from '../ui/dialogBox';
+import { Cutscene } from '../game/cutscene';
+import { CUTSCENES } from '../game/cutscenes';
 import { ObjectRenderer } from '../ui/objectRenderer';
 import { drawPhysicsDebug } from '../ui/physicsDebugDraw';
 import { pixelText } from '../ui/text';
@@ -69,6 +73,17 @@ const ARRIVAL_SFX: Readonly<Partial<Record<ArrivalEvent, SfxName>>> = {
   tallyDone: 'lifeUp',
 };
 
+/** Sonidos del jefe. */
+const BOSS_SFX: Readonly<Partial<Record<Extract<GameEvent, { type: 'boss' }>['what'], SfxName>>> = {
+  arrived: 'spring',
+  fire: 'spring',
+  stuck: 'crunch',
+  hit: 'shieldLost',
+  blast: 'pop',
+  defeated: 'lifeUp',
+  escaped: 'monitor',
+};
+
 /** Qué sonido provisorio suena para cada evento. */
 const EVENT_SFX: Readonly<Partial<Record<GameEvent['type'], SfxName>>> = {
   croqueta: 'croqueta',
@@ -97,6 +112,10 @@ export class GameScene extends Phaser.Scene {
   private carry: GameSceneData['carry'] = undefined;
   private santi: SantiView | null = null;
   private tally!: TallyPanel;
+  private bossView!: BossRenderer;
+  private dialog!: DialogBox;
+  /** Escena del final de una zona (después de la tabla de puntaje). */
+  private zoneOutro: Cutscene | null = null;
   private leaving = false;
   private loop!: FixedStepLoop;
   private session!: PlaySession;
@@ -133,6 +152,7 @@ export class GameScene extends Phaser.Scene {
     this.carry = data.carry;
     this.santi = null;
     this.leaving = false;
+    this.zoneOutro = null;
     this.paused = false;
     this.backdrop = null;
     this.parallax = null;
@@ -164,6 +184,7 @@ export class GameScene extends Phaser.Scene {
     if (level.goal) this.santi = new SantiView(this, level.goal.x, level.goal.y);
     this.objectsView = new ObjectRenderer(this);
     this.enemiesView = new EnemyRenderer(this);
+    this.bossView = new BossRenderer(this);
     // Alaska va detrás de Arenita.
     this.alaska = new CharacterSprite(this, alaskaSheet(), this.session.companion.body, 'dog');
     this.arenita = new CharacterSprite(this, arenitaSheet(), this.session.body, 'cat');
@@ -195,8 +216,9 @@ export class GameScene extends Phaser.Scene {
 
     this.hud = new Hud(this);
     this.tally = new TallyPanel(this, level.name);
+    this.dialog = new DialogBox(this);
     this.levelTitle = pixelText(this, GAME_WIDTH / 2, 40, level.name, 0xffd39a).setOrigin(0.5).setScrollFactor(0).setDepth(20);
-    this.helpText = pixelText(this, 4, GAME_HEIGHT - 22, '1 2 actos  0 sandbox  F1 debug  F2 vuelo  R reiniciar', 0x8899bb)
+    this.helpText = pixelText(this, 4, GAME_HEIGHT - 22, '1 2 actos  0 sandbox  F1 debug  F2 vuelo  F4 jefe  R reiniciar', 0x8899bb)
       .setScrollFactor(0)
       .setDepth(20);
     this.pauseText = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2, '¡Pausa!').setOrigin(0.5).setScrollFactor(0).setDepth(20);
@@ -214,6 +236,14 @@ export class GameScene extends Phaser.Scene {
   private celebrating(body: { grounded: boolean; gsp: number }): boolean {
     const a = this.session.arrival;
     return a !== null && (a.phase === 'pet' || a.phase === 'tally' || a.phase === 'done') && body.grounded && Math.abs(body.gsp) < 0.1;
+  }
+
+  /** Terminó la tabla: si la zona termina acá, primero su escena; después, al acto siguiente. */
+  private finishLevel(): void {
+    if (this.zoneOutro) return; // la escena ya está en curso: termina sola o con el salto
+    const outro = levelEntry(this.levelId).outro;
+    if (outro) this.zoneOutro = new Cutscene(CUTSCENES[outro]);
+    else this.leaveLevel();
   }
 
   /** Terminó la tabla: al acto siguiente con el puntaje y las vidas (o de vuelta al primero). */
@@ -253,8 +283,16 @@ export class GameScene extends Phaser.Scene {
       debug.resetRequested = false;
       this.session.restart();
     }
+    if (debug.bossRequested) {
+      debug.bossRequested = false;
+      this.session.warpToBoss();
+    }
     if (p1.pressed('pause')) this.paused = !this.paused;
     if (this.paused) return;
+
+    if (this.zoneOutro) {
+      if (this.zoneOutro.step(p1.pressed('jump')).includes('done')) this.leaveLevel();
+    }
 
     const s = this.session;
     const events = s.step({ p1: toPhysicsInput(p1), p2: toPhysicsInput(input.player(1)), fly: debug.fly });
@@ -265,7 +303,11 @@ export class GameScene extends Phaser.Scene {
       if (e.type === 'arrival') {
         const name = ARRIVAL_SFX[e.what];
         if (name) this.sfx.play(name);
-        if (e.what === 'finished') this.leaveLevel();
+        if (e.what === 'finished') this.finishLevel();
+      }
+      if (e.type === 'boss') {
+        const name = BOSS_SFX[e.what];
+        if (name) this.sfx.play(name);
       }
     }
 
@@ -287,7 +329,7 @@ export class GameScene extends Phaser.Scene {
     this.water?.render(s.objects, s.ticks, { x: camX, y: camY, width: GAME_WIDTH, height: GAME_HEIGHT });
     // El nombre del nivel se ve unos segundos al arrancar.
     this.levelTitle.setVisible(s.ticks < TITLE_FRAMES);
-    this.helpText.setVisible(s.ticks < HELP_FRAMES || debug.visible);
+    this.helpText.setVisible((s.ticks < HELP_FRAMES || debug.visible) && !s.cutscene && !this.zoneOutro);
 
     this.objectsView.render(s.objects, s.ticks);
     this.enemiesView.render(s.enemies, s.ticks);
@@ -298,7 +340,9 @@ export class GameScene extends Phaser.Scene {
     this.renderCompanion();
     this.hud.render(s.stats, s.ticks, s.elapsed, TALLY.timeWarnFrames);
     this.santi?.render(s.arrival, p.x, s.ticks);
-    this.tally.render(s.arrival, s.stats.score, s.ticks);
+    this.tally.render(this.zoneOutro ? null : s.arrival, s.stats.score, s.ticks);
+    this.bossView.render(s.bossFight?.boss ?? null, s.ticks);
+    this.dialog.render(this.zoneOutro ?? s.cutscene, s.ticks);
 
     this.pauseText.setVisible(this.paused);
     this.gameOverText.setVisible(s.gameOverTimer !== null);

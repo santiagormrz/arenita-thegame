@@ -1,0 +1,33 @@
+import type { CutsceneStep } from './cutscene';
+
+/** Los guiones de las escenas cortas del juego. */
+export const CUTSCENES = {
+  /** La Aspiradora sale del agua en su lancha (Costanera, acto 2). */
+  costaneraBossIntro: [
+    { kind: 'say', speaker: 'aspiradora', text: '¡Bip bup! ¿Así que ustedes son las que me andan rompiendo las aspiradoras?' },
+    { kind: 'say', speaker: 'aspiradora', text: '¡Esta costanera va a quedar impecable! ¡Sin un solo pelo de gato!' },
+    { kind: 'say', speaker: 'alaska', text: '¡Guau! ¡Guau!' },
+    { kind: 'say', speaker: 'arenita', text: '¡Mrrrau!' },
+  ],
+  /** La Aspiradora se escapa volando. */
+  costaneraBossOutro: [{ kind: 'say', speaker: 'aspiradora', text: '¡Se me mojaron los circuitos! ¡Esto no termina acá, bichos peludos!' }],
+  /** Entre la Costanera y la zona siguiente. */
+  costaneraEnd: [
+    { kind: 'card', title: '¡Zona Costanera superada!', frames: 150 },
+    { kind: 'say', speaker: 'narrador', text: 'La Aspiradora se escapó río arriba, rumbo a las Barrancas.' },
+    { kind: 'say', speaker: 'santi', text: '¡Muy bien, chicas! Falta poco para llegar a casa.' },
+    { kind: 'say', speaker: 'narrador', text: 'Arenita y Alaska siguen camino a casa por el Parque Urquiza...' },
+    { kind: 'card', title: 'Próxima zona: Barrancas', subtitle: 'Muy pronto', frames: 180 },
+  ],
+} as const satisfies Record<string, readonly CutsceneStep[]>;
+
+export type CutsceneId = keyof typeof CUTSCENES;
+
+/** Nombre que se muestra en la caja de diálogo. */
+export const SPEAKER_NAMES = {
+  aspiradora: 'La Aspiradora',
+  santi: 'Santi',
+  arenita: 'Arenita',
+  alaska: 'Alaska',
+  narrador: '',
+} as const;

@@ -40,6 +40,7 @@ export const SYSTEM_KEYS = {
   debug: ['F1'],
   fly: ['F2'],
   sprites: ['F3'],
+  boss: ['F4'],
   reset: ['KeyR'],
   act1: ['Digit1'],
   act2: ['Digit2'],

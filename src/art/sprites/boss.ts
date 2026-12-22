@@ -1,0 +1,239 @@
+import { compose, Raster } from '../pixel/Raster';
+import { bandTone, lit, litTone, type Ramp } from '../pixel/shading';
+import type { AnimationDef, SheetSpec, SpriteFrame } from '../spritesheet';
+
+/**
+ * Jefe de la Costanera: La Aspiradora (una aspiradora robot grande, con visor de ojos enojados
+ * y cañón de arpones) arriba de una lancha. Mismo estilo que los personajes y los enemigos.
+ * Cuadros de 96×48 con origen en el centro (48, 24). Todo mira a la izquierda; se espeja.
+ * - `boat`: el casco; el centro del cuadro es el medio de la cubierta.
+ * - `pilot*`: La Aspiradora, por su centro.
+ * - `harpoon`: el arpón, por su centro (punta a la izquierda).
+ */
+
+const PALETTE: number[] = [0x000000];
+function ramp(...colors: number[]): Ramp {
+  const out: number[] = [];
+  for (const col of colors) {
+    out.push(PALETTE.length);
+    PALETTE.push(col);
+  }
+  return out;
+}
+const c = (r: Ramp, i: number): number => r[Math.min(r.length - 1, Math.max(0, i))] ?? 0;
+
+const OUTLINE = c(ramp(0x1e1418), 0);
+const WHITE = c(ramp(0xffffff), 0);
+const HULL = ramp(0xffffff, 0xeef0f4, 0xd0d4de, 0xa8aebe, 0x7c8296);
+const NAVY = ramp(0x4a5a8a, 0x34406a, 0x242c4e, 0x181c36);
+const RED = ramp(0xffa08a, 0xe8503f, 0xb3302f, 0x7c1f2a);
+const METAL = ramp(0xf6f8fc, 0xd8dce6, 0xaeb3c2, 0x80859a, 0x585c6e);
+const DARK = ramp(0x6a6e80, 0x4a4e5e, 0x33364a, 0x24263a);
+const LILAC = ramp(0xf0dcff, 0xc8a6f0, 0x9c76d4, 0x7050a8, 0x4e3880);
+const SCREEN = ramp(0x4a3a66, 0x2c2244, 0x1c162e);
+const EYE = ramp(0xffe0a0, 0xff7a4a, 0xd83a30);
+const GOLD = ramp(0xfff4b0, 0xffd84a, 0xd8a628, 0x9c741c);
+const SMOKE = ramp(0xd8d8e4, 0xa8a8bc, 0x7c7c94);
+const WOOD = ramp(0xe0a874, 0xb47c4e, 0x845634);
+
+const BOSS_PALETTE: readonly number[] = PALETTE;
+
+export const BOSS_FRAME_W = 96;
+export const BOSS_FRAME_H = 48;
+const CX = 48;
+const CY = 24;
+
+const layer = () => new Raster(BOSS_FRAME_W, BOSS_FRAME_H);
+const build = (...parts: Raster[]) =>
+  compose(
+    BOSS_FRAME_W,
+    BOSS_FRAME_H,
+    parts.map((p) => ({ layer: p, outline: true })),
+    OUTLINE,
+  );
+
+// ---------------------------------------------------------------------------
+// La lancha: proa a la izquierda, casco blanco con franja roja, fondo azul y motor atrás.
+
+function boatFrame(): Raster {
+  const deck = CY;
+  const bottom = CY + 14;
+  const motor = layer();
+  motor.fill(CX + 34, deck - 7, CX + 42, deck + 9, () => true, lit(CX + 37, deck - 3, 5, 8, DARK));
+  motor.fill(CX + 37, deck + 9, CX + 39, bottom + 3, () => true, (x) => c(METAL, x < CX + 38 ? 2 : 4));
+  const hull = layer();
+  hull.polygon(
+    [
+      [CX - 44, deck],
+      [CX + 36, deck],
+      [CX + 35, bottom],
+      [CX - 28, bottom],
+    ],
+    (x, y) => {
+      if (y < deck + 1.5) return c(HULL, 0);
+      if (y >= deck + 9) return bandTone(y, deck + 9, bottom, NAVY);
+      if (y >= deck + 5.5 && y < deck + 8.5) return y < deck + 6.5 ? c(RED, 1) : c(RED, 2);
+      return litTone(x, y, CX - 20, deck + 1, 50, 8, HULL, 0.2);
+    },
+  );
+  // Ojo de buey y baranda.
+  const detail = layer();
+  for (const px of [CX - 12, CX + 4, CX + 20]) {
+    detail.ellipse(px, deck + 3.5, 1.6, 1.4, (_x, y) => (y < deck + 3.5 ? c(NAVY, 0) : c(NAVY, 2)));
+  }
+  const rail = layer();
+  for (let x = CX - 36; x <= CX + 30; x += 11) rail.fill(x, deck - 5, x + 1, deck, () => true, (px) => c(METAL, px < x + 1 ? 1 : 3));
+  rail.fill(CX - 36, deck - 6, CX + 31, deck - 5, () => true, (_x, y) => c(METAL, y < deck - 5 ? 0 : 2));
+  const out = build(motor, rail, hull);
+  return out.draw(detail);
+}
+
+// ---------------------------------------------------------------------------
+// La Aspiradora: disco grande lila (más grande y más mala que las mini), visor con ojos
+// naranjas enojados, cejas, cañón de arpones arriba apuntando adelante.
+
+type PilotPose = 'idle' | 'aim' | 'hurt' | 'fly0' | 'fly1';
+
+function pilotFrame(pose: PilotPose): Raster {
+  const top = CY - 10;
+  const bottom = CY + 12;
+  const left = CX - 17;
+  const right = CX + 17;
+  const tilt = pose === 'hurt' ? 1 : 0;
+
+  const prop = layer();
+  if (pose === 'fly0' || pose === 'fly1') {
+    prop.fill(CX - 1, top - 9, CX + 1, top - 2, () => true, (x) => c(METAL, x < CX ? 1 : 3));
+    const w = pose === 'fly0' ? 14 : 5;
+    prop.fill(CX - w, top - 11, CX + w, top - 9, () => true, (_x, y) => c(METAL, y < top - 10 ? 0 : 2));
+  }
+
+  const cannon = layer();
+  if (pose !== 'fly0' && pose !== 'fly1') {
+    const by = top - 1 + tilt;
+    cannon.fill(left - 7, by - 2, CX + 2, by + 2, () => true, (_x, y) => bandTone(y, by - 2, by + 2, METAL));
+    cannon.fill(CX - 2, by - 3, CX + 6, by + 4, () => true, lit(CX + 1, by - 1, 4, 4, DARK));
+    if (pose === 'aim') cannon.fill(left - 9, by - 2, left - 7, by + 2, () => true, (_x, y) => c(y < by ? GOLD : EYE, y < by ? 0 : 1));
+    // Punta del arpón cargado.
+    else cannon.polygon([[left - 11, by], [left - 7, by - 2.5], [left - 7, by + 2.5]], (x) => c(METAL, x < left - 9 ? 0 : 2));
+  }
+
+  const body = layer();
+  body.fill(left, top + 4, right, bottom, (x, y) => {
+    const dx = x < left + 6 ? left + 6 - x : x > right - 6 ? x - (right - 6) : 0;
+    const dy = y < top + 10 ? top + 10 - y : y > bottom - 4 ? y - (bottom - 4) : 0;
+    return dx * dx + dy * dy <= 40;
+  }, lit(CX - 5, top + 7, 17, 12, LILAC, 0.35));
+  body.fill(left + 2, bottom - 3, right - 2, bottom, (x, y) => body.get(Math.floor(x), Math.floor(y)) !== 0, c(LILAC, 4));
+
+  const lid = layer();
+  lid.ellipse(CX + 2, top + 5 + tilt, 13, 4.2, lit(CX - 1, top + 3, 13, 4, METAL));
+  lid.ellipse(CX + 5, top + 1.5 + tilt, 5, 2.8, lit(CX + 4, top + 0.5, 5, 2.8, METAL, 0.2));
+
+  const bumper = layer();
+  bumper.fill(left - 2, top + 8, left + 4, bottom - 3, (x, y) => (x - (left + 4)) ** 2 / 36 + (y - (top + bottom + 5) / 2) ** 2 / 49 <= 1, lit(left, top + 10, 5, 7, DARK));
+
+  const visor = layer();
+  const vy0 = top + 9;
+  const vy1 = top + 16;
+  visor.fill(left + 3, vy0, CX + 4, vy1, (x, y) => !((x < left + 4 || x > CX + 3) && (y < vy0 + 1 || y > vy1 - 1)), (_x, y) => bandTone(y, vy0, vy1, SCREEN));
+
+  const face = layer();
+  const eyeY = top + 13;
+  for (const ex of [left + 8, left + 16]) {
+    if (pose === 'hurt') {
+      // Ojos en cruz.
+      for (let d = -1.5; d <= 1.5; d += 0.5) {
+        face.set(Math.round(ex + d), Math.round(eyeY + d), c(EYE, 1));
+        face.set(Math.round(ex + d), Math.round(eyeY - d), c(EYE, 1));
+      }
+    } else {
+      face.ellipse(ex, eyeY, 2, 1.8, (_x, y) => (y < eyeY ? c(EYE, 0) : c(EYE, 1)));
+      // Ceja enojada: baja hacia el centro de la cara.
+      const inner = ex < left + 12 ? 1 : -1;
+      face.segment([ex - 2.5, eyeY - 3 - inner], [ex + 2.5, eyeY - 3 + inner], 0.5, c(EYE, 2));
+    }
+  }
+  // Luces de estado y rejilla.
+  face.set(right - 6, top + 11, pose === 'aim' ? c(RED, 1) : c(GOLD, 1));
+  face.set(right - 4, top + 11, c(RED, 2));
+  for (let x = right - 10; x <= right - 3; x += 2) face.set(x, bottom - 6, c(LILAC, 4));
+
+  const extra = layer();
+  if (pose === 'hurt') {
+    for (const [sx, sy, r] of [
+      [right - 2, top - 2, 2.6],
+      [right + 3, top - 7, 2],
+      [left + 4, top - 1, 1.8],
+    ] as const)
+      extra.ellipse(sx, sy, r, r, lit(sx - 0.5, sy - 0.5, r, r, SMOKE));
+  }
+  return build(prop, cannon, body, lid, bumper, visor, extra).draw(face);
+}
+
+// ---------------------------------------------------------------------------
+// Arpón: punta de metal a la izquierda, palo de madera, aletas rojas atrás.
+
+function harpoonFrame(): Raster {
+  const tip = layer();
+  tip.polygon(
+    [
+      [CX - 12, CY],
+      [CX - 6, CY - 3.5],
+      [CX - 6, CY + 3.5],
+    ],
+    (x, y) => c(METAL, y < CY ? (x < CX - 9 ? 0 : 1) : 3),
+  );
+  const shaft = layer();
+  shaft.fill(CX - 6, CY - 1, CX + 10, CY + 1, () => true, (_x, y) => c(WOOD, y < CY - 0.5 ? 0 : y < CY + 0.5 ? 1 : 2));
+  const fins = layer();
+  fins.polygon(
+    [
+      [CX + 6, CY - 1],
+      [CX + 12, CY - 4],
+      [CX + 12, CY + 4],
+      [CX + 6, CY + 1],
+    ],
+    (_x, y) => c(RED, y < CY ? 1 : 2),
+  );
+  const out = build(fins, shaft, tip);
+  out.set(CX - 10, CY - 1, WHITE);
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+
+function buildFrames(): SpriteFrame[] {
+  return [
+    { name: 'boat', raster: boatFrame() },
+    { name: 'pilot', raster: pilotFrame('idle') },
+    { name: 'pilotAim', raster: pilotFrame('aim') },
+    { name: 'pilotHurt', raster: pilotFrame('hurt') },
+    { name: 'pilotFly0', raster: pilotFrame('fly0') },
+    { name: 'pilotFly1', raster: pilotFrame('fly1') },
+    { name: 'harpoon', raster: harpoonFrame() },
+  ];
+}
+
+const loop = (frames: string[], each: number): AnimationDef => ({ frames, timing: { kind: 'fixed', frames: each }, loop: true });
+
+let cached: SheetSpec | null = null;
+
+export function bossSheet(): SheetSpec {
+  cached ??= {
+    key: 'boss',
+    frameWidth: BOSS_FRAME_W,
+    frameHeight: BOSS_FRAME_H,
+    originX: CX,
+    originY: CY,
+    palette: BOSS_PALETTE,
+    frames: buildFrames(),
+    animations: {
+      boat: loop(['boat'], 60),
+      pilot: loop(['pilot', 'pilotAim', 'pilotHurt'], 40),
+      fly: loop(['pilotFly0', 'pilotFly1'], 3),
+      harpoon: loop(['harpoon'], 60),
+    },
+  };
+  return cached;
+}

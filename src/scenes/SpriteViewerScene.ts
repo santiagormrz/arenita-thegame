@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { alaskaSheet } from '../art/sprites/alaska';
 import { arenitaSheet } from '../art/sprites/arenita';
 import { enemiesSheet } from '../art/sprites/enemies';
+import { bossSheet } from '../art/sprites/boss';
 import { objectsSheet } from '../art/sprites/objects';
 import { propsSheet } from '../art/sprites/props';
 import { santiSheet } from '../art/sprites/santi';
@@ -21,6 +22,7 @@ const SHEETS: readonly { title: string; make: () => SheetSpec }[] = [
   { title: 'Alaska: pelota y bolsa', make: propsSheet },
   { title: 'Objetos del nivel', make: objectsSheet },
   { title: 'Enemigos y bichitos', make: enemiesSheet },
+  { title: 'Jefe: La Aspiradora en lancha', make: bossSheet },
   { title: 'Santi', make: santiSheet },
 ];
 
