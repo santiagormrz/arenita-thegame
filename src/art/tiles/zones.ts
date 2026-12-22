@@ -1,3 +1,4 @@
+import { BARRANCAS_GROUND, barrancasTileset } from './barrancas';
 import { COSTANERA_GROUND, costaneraTileset } from './costanera';
 import type { DecoTileset } from './tileset';
 
@@ -15,6 +16,13 @@ export interface GroundStyle {
   mortar: readonly number[];
   /** Plataformas atravesables (madera): brillo, claro, medio, oscuro. */
   plank: readonly [number, number, number, number];
+  /**
+   * Si está, la superficie es pasto (no vereda): brillo, claro, oscuro y el borde de abajo, que
+   * queda dentado contra la tierra.
+   */
+  grass?: readonly [number, number, number, number];
+  /** Tamaño de los bloques (si no, ladrillos de 16×8). */
+  block?: { w: number; h: number };
 }
 
 /** Arte de cada zona: tileset de decoración y colores del suelo. */
@@ -25,6 +33,7 @@ export interface ZoneArt {
 
 const ZONES: Readonly<Record<string, ZoneArt>> = {
   costanera: { tileset: costaneraTileset, ground: COSTANERA_GROUND },
+  barrancas: { tileset: barrancasTileset, ground: BARRANCAS_GROUND },
 };
 
 export function zoneArt(zone: string): ZoneArt {

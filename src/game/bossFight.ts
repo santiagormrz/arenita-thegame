@@ -1,19 +1,36 @@
 import type { CameraBounds } from '../core/camera/ClassicCamera';
 import type { BossEvent } from '../entities/bosses/Boss';
+import type { BossBase } from '../entities/bosses/Boss';
 import { BOSS } from '../entities/bosses/bossConstants';
 import { HarpoonBoat } from '../entities/bosses/HarpoonBoat';
+import { Mower } from '../entities/bosses/Mower';
+import type { CutsceneId } from './cutscenes';
 import { overlaps, touchBox, type Box } from '../objects/geometry';
 import type { PlayerBody } from '../physics/player/PlayerBody';
 
 /** Un jefe tal como se coloca en el nivel: la arena (un ancho de pantalla) y quién pelea. */
-export interface BossSpec {
-  kind: 'lancha';
-  x0: number;
-  x1: number;
-  /** Piso de la arena (muelles). */
-  floor: number;
-  /** Superficie del agua (si hay). */
-  surface: number;
+export type BossSpec =
+  /** La lancha: piso de los muelles y superficie del agua del canal. */
+  | { kind: 'lancha'; x0: number; x1: number; floor: number; surface: number }
+  /** La cortadora: piso del llano de abajo y cuánto sube la pendiente hasta el de arriba. */
+  | { kind: 'cortadora'; x0: number; x1: number; floor: number; rise: number };
+
+/** Con la cortadora, cuánto se ve debajo del llano de abajo (px): deja lugar al cuadro de diálogo. */
+const ARENA_FLOOR_MARGIN = 64;
+
+/** Escenas de entrada y de huida de cada jefe. */
+export const BOSS_CUTSCENES: Readonly<Record<BossSpec['kind'], { intro: CutsceneId; outro: CutsceneId }>> = {
+  lancha: { intro: 'costaneraBossIntro', outro: 'costaneraBossOutro' },
+  cortadora: { intro: 'barrancasBossIntro', outro: 'barrancasBossOutro' },
+};
+
+export function createBoss(spec: BossSpec): BossBase {
+  switch (spec.kind) {
+    case 'lancha':
+      return new HarpoonBoat({ x0: spec.x0, x1: spec.x1, floor: spec.floor, surface: spec.surface });
+    case 'cortadora':
+      return new Mower({ x0: spec.x0, x1: spec.x1, floor: spec.floor, rise: spec.rise });
+  }
 }
 
 /**
@@ -39,13 +56,14 @@ export interface BossContact {
  */
 export class BossFight {
   state: ArenaState = 'idle';
-  readonly boss: HarpoonBoat;
+  readonly boss: BossBase;
   /** Límite derecho original de la cámara (para devolverlo al terminar). */
   private savedRight: number | null = null;
   private savedLeft: number | null = null;
+  private savedBottom: number | null = null;
 
   constructor(readonly spec: BossSpec) {
-    this.boss = new HarpoonBoat({ x0: spec.x0, x1: spec.x1, floor: spec.floor, surface: spec.surface });
+    this.boss = createBoss(spec);
   }
 
   /** Hay un jefe en pantalla (bloquea el evento pelota de Alaska). */
@@ -71,6 +89,11 @@ export class BossFight {
       this.savedLeft = bounds.left;
       this.savedRight = bounds.right;
       bounds.right = x1;
+      // La cortadora: la cámara no baja más que el llano, así se ve la pendiente entera.
+      if (this.spec.kind === 'cortadora') {
+        this.savedBottom = bounds.bottom;
+        bounds.bottom = Math.min(bounds.bottom, this.spec.floor + ARENA_FLOOR_MARGIN);
+      }
     }
     if (this.state === 'closing') {
       // El borde izquierdo avanza solo hasta encuadrar la arena (aunque Arenita se quede quieta).
@@ -107,14 +130,16 @@ export class BossFight {
   private open(bounds: CameraBounds): void {
     this.state = 'open';
     if (this.savedRight !== null) bounds.right = this.savedRight;
+    if (this.savedBottom !== null) bounds.bottom = this.savedBottom;
     this.savedRight = null;
     this.savedLeft = null;
+    this.savedBottom = null;
   }
 
   /**
    * Un personaje contra el jefe. Atacando (salto, bolita, spin dash o invencible): pegarle a
-   * La Aspiradora le saca vida y rebota; contra el casco solo rebota. Sin atacar, el casco
-   * lastima. El arpón en vuelo lastima siempre (salvo invencible).
+   * La Aspiradora le saca vida y rebota; contra la máquina solo rebota. Sin atacar, la máquina
+   * lastima (salvo cuando está frenada). Los proyectiles lastiman siempre (salvo invencible).
    */
   touch(p: PlayerBody, attacking: boolean, invincible: boolean): BossContact {
     const out: BossContact = { hit: false, defeated: false, hurtFrom: null };
@@ -128,13 +153,10 @@ export class BossFight {
       bounceOff(p, weak);
       return out;
     }
-    const [hull, ...shots] = b.harmBoxes();
-    if (hull && overlaps(tb, hull)) {
-      if (attacking) bounceOff(p, hull);
-      else if (!invincible) out.hurtFrom = b.x;
-    }
-    if (!invincible && out.hurtFrom === null) {
-      for (const s of shots) if (overlaps(tb, s)) out.hurtFrom = b.harpoon === 'fly' ? b.hx - b.hdir * 8 : b.x;
+    for (const h of b.harmBoxes()) {
+      if (!overlaps(tb, h.box)) continue;
+      if (h.hull && attacking) bounceOff(p, h.box);
+      else if (!invincible && !h.safe && out.hurtFrom === null) out.hurtFrom = h.fromX;
     }
     return out;
   }
@@ -144,7 +166,8 @@ export class BossFight {
     if (this.won) return;
     if (this.savedLeft !== null) bounds.left = this.savedLeft;
     if (this.savedRight !== null) bounds.right = this.savedRight;
-    this.savedLeft = this.savedRight = null;
+    if (this.savedBottom !== null) bounds.bottom = this.savedBottom;
+    this.savedLeft = this.savedRight = this.savedBottom = null;
     this.state = 'idle';
     this.boss.reset();
   }

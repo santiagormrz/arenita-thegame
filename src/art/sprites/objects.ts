@@ -326,6 +326,23 @@ function plankFrame(): Raster {
   return r;
 }
 
+/** Tablón suelto de un puente que cede (16×6), con contorno propio y dos clavos. */
+function bridgePlankFrame(): Raster {
+  const r = blank();
+  for (let y = FLOOR - 5; y <= FLOOR; y++)
+    for (let x = 8; x <= 23; x++) {
+      let c: number;
+      if (y === FLOOR - 5 || y === FLOOR || x === 8 || x === 23) c = OUTLINE;
+      else if (y === FLOOR - 4) c = t(PLANK, 0);
+      else if (y === FLOOR - 1) c = t(PLANK, 3);
+      else if ((x === 10 || x === 21) && y === FLOOR - 3) c = t(PLANK, 3);
+      else if ((x * 7 + y * 3) % 11 === 0) c = t(PLANK, 2);
+      else c = t(PLANK, 1);
+      r.set(x, y, c);
+    }
+  return r;
+}
+
 // ---------------------------------------------------------------------------
 // Tazón de Arenita
 
@@ -430,6 +447,7 @@ function buildFrames(): SpriteFrame[] {
   for (let i = 0; i < 3; i++) f.push({ name: `booster${i}`, raster: boosterFrame(i) });
   f.push({ name: 'spikes', raster: spikesFrame() });
   f.push({ name: 'plank', raster: plankFrame() });
+  f.push({ name: 'bridgePlank', raster: bridgePlankFrame() });
   for (let i = 0; i <= 4; i++) f.push({ name: `bowl${i}`, raster: bowlFrame(i) });
   f.push({ name: 'fallingKibble', raster: fallingKibbleFrame() });
   for (let i = 0; i < 2; i++) f.push({ name: `shield${i}`, raster: shieldFrame(i) });

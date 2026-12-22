@@ -96,6 +96,21 @@ export const OBJ = {
     bob: 1,
     bobPeriod: 120,
   },
+  bridge: {
+    /** Ancho de cada tablón y grosor (px). */
+    plank: 16,
+    thickness: 6,
+    /** Cuánto cede el tablón pisado (los vecinos, la mitad) y a qué velocidad (px/frame). */
+    sag: 3,
+    sagSpeed: 0.5,
+    /** Frames que tiembla antes de caerse; caída (px/frame²) y velocidad máxima. */
+    fallDelay: 22,
+    gravity: 0.3,
+    maxFall: 8,
+    /** Frames que se lo ve caer y después de cuántos vuelve. */
+    fallFrames: 60,
+    respawnFrames: 300,
+  },
   bubbles: {
     /** Cada tanto larga una burbujita (adorno). */
     smallEvery: 40,

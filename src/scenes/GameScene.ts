@@ -104,6 +104,8 @@ const EVENT_SFX: Readonly<Partial<Record<GameEvent['type'], SfxName>>> = {
   shieldLost: 'shieldLost',
   enemy: 'pop',
   jump: 'jump',
+  plank: 'creak',
+  dazed: 'daze',
   splash: 'splash',
   bark: 'bark',
 };
@@ -159,6 +161,7 @@ export class GameScene extends Phaser.Scene {
   private debugGfx!: Phaser.GameObjects.Graphics;
   private backdrop: Phaser.GameObjects.TileSprite | null = null;
   private parallax: ParallaxBackground | null = null;
+  private dazeStars: Phaser.GameObjects.Graphics | null = null;
   private water: WaterRenderer | null = null;
   private flyText!: Phaser.GameObjects.BitmapText;
   private helpText!: Phaser.GameObjects.BitmapText;
@@ -176,6 +179,7 @@ export class GameScene extends Phaser.Scene {
     this.leaving = false;
     this.zoneOutro = null;
     this.backdrop = null;
+    this.dazeStars = null;
     this.parallax = null;
     this.water = null;
     this.stars = [];
@@ -195,7 +199,7 @@ export class GameScene extends Phaser.Scene {
     useWorldCamera(this).setBackgroundColor(BACKGROUND_COLOR);
     if (level.art) {
       const art = zoneArt(level.art.zone);
-      this.parallax = new ParallaxBackground(this, level.start.y - GAME_HEIGHT * 0.6);
+      this.parallax = new ParallaxBackground(this, level.start.y - GAME_HEIGHT * 0.6, level.art.zone);
       renderTerrain(this, level.map, `terrain-${this.levelId}`, art.ground, -2);
       renderDeco(this, level.art, art.tileset());
       if (level.water.length > 0) this.water = new WaterRenderer(this, level.water);
@@ -434,6 +438,19 @@ export class GameScene extends Phaser.Scene {
     this.alaska.step(s.companion.body, companionOverride(s.companion) ?? (alaskaSits ? 'eat' : this.celebrating(s.companion.body) ? 'celebrate' : null));
   }
 
+  /** Mareada: tres estrellitas girando sobre la cabeza de Arenita. */
+  private renderDaze(x: number, y: number, dazed: number, ticks: number): void {
+    this.dazeStars ??= this.add.graphics().setDepth(4);
+    const g = this.dazeStars.clear();
+    if (dazed <= 0) return;
+    for (let i = 0; i < 3; i++) {
+      const a = ticks * 0.15 + (i * Math.PI * 2) / 3;
+      const sx = Math.round(x + Math.cos(a) * 9);
+      const sy = Math.round(y + Math.sin(a) * 3);
+      g.fillStyle(Math.sin(a) > 0 ? 0xffe066 : 0xc8a040, 1).fillRect(sx - 1, sy, 3, 1).fillRect(sx, sy - 1, 1, 3);
+    }
+  }
+
   private renderState(): void {
     const { debug } = services();
     const s = this.session;
@@ -454,6 +471,7 @@ export class GameScene extends Phaser.Scene {
     const blink = hurt && !steady && Math.floor(s.ticks / FX.blinkFrames) % 2 === 0;
     this.arenita.image.setVisible(!blink && s.gameOverTimer === null).setAlpha(hurt && steady ? STEADY_ALPHA : 1);
     this.arenita.render(p.x, p.y, p.underwater);
+    this.renderDaze(p.x, p.y - p.heightRadius - 6, s.dazed, s.ticks);
     this.renderEffects();
     this.renderCompanion();
     this.hud.render(s.stats, s.ticks, s.elapsed, TALLY.timeWarnFrames);

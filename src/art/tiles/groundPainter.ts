@@ -42,8 +42,8 @@ export const GROUND_BANDS = {
   cap: 90,
 } as const;
 
-const BRICK_W = 16;
-const BRICK_H = 8;
+const BRICK_W16 = 16;
+const BRICK_H8 = 8;
 /** Período del patrón de variaciones de ladrillo (en ladrillos), para que se repitan los tiles. */
 const BRICK_PERIOD_X = 4;
 const BRICK_PERIOD_Y = 4;
@@ -139,7 +139,17 @@ function solidColor(wx: number, wy: number, d: number, solidAt: Sampler, s: Grou
   // Contorno: arriba (superficie), abajo (techos) y a los costados (paredes).
   if (d === 0 || !solidAt(wx, wy + 1) || !solidAt(wx - 1, wy) || !solidAt(wx + 1, wy)) return s.outline;
   const B = GROUND_BANDS;
-  if (d <= B.curb) {
+  if (s.grass) {
+    // Pasto: matas más largas y más cortas (borde dentado), con hojitas más claras.
+    const bottom = grassDepth(wx);
+    if (d <= bottom) {
+      if (d === 1) return s.grass[0];
+      const blade = hash2(wx, 5) > 0.6 && d < bottom - 1;
+      if (d >= bottom - 1) return s.grass[2];
+      return blade ? s.grass[0] : s.grass[1];
+    }
+    if (d === bottom + 1) return s.grass[3];
+  } else if (d <= B.curb) {
     // Vereda: brillo arriba, sombra abajo, juntas cada tanto y alguna piedrita.
     if (wx % B.jointEvery === 0) return d === 1 ? s.curb[2] : s.joint;
     if (wx % B.jointEvery === 1 && d > 1) return s.curb[0];
@@ -149,12 +159,18 @@ function solidColor(wx: number, wy: number, d: number, solidAt: Sampler, s: Grou
     if (d === 4) return speck ? s.curb[3] : s.curb[2];
     return s.curb[3];
   }
-  if (d === B.curb + 1) return s.outline;
+  if (!s.grass && d === B.curb + 1) return s.outline;
   // Paredes: canto iluminado a la izquierda, en sombra a la derecha.
   const leftEdge = !solidAt(wx - 2, wy) || !solidAt(wx - 3, wy);
   const rightEdge = !solidAt(wx + 2, wy) || !solidAt(wx + 3, wy);
   const shift = depthShift(d, wx, wy) + (rightEdge ? 1 : 0) - (leftEdge ? 1 : 0);
   return brickColor(wx, wy, shift, s);
+}
+
+/** Profundidad del pasto en la columna `wx` (se repite cada 64 px para que los tiles se repitan). */
+export function grassDepth(wx: number): number {
+  const clump = Math.floor(wx / 4) % 16;
+  return GROUND_BANDS.curb + Math.floor(hash2(clump, 3) * 3);
 }
 
 /** Tonos a correr hacia lo oscuro según la profundidad, con tramado en las transiciones. */
@@ -170,6 +186,8 @@ function depthShift(d: number, wx: number, wy: number): number {
 }
 
 function brickColor(wx: number, wy: number, shift: number, s: GroundStyle): number {
+  const BRICK_W = s.block?.w ?? BRICK_W16;
+  const BRICK_H = s.block?.h ?? BRICK_H8;
   const row = Math.floor(wy / BRICK_H);
   const offset = (row % 2) * (BRICK_W / 2);
   const bx = (wx + offset) % BRICK_W;

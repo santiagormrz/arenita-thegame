@@ -1,5 +1,5 @@
 import { box, type Box } from '../../objects/geometry';
-import { BossBase, type BossContext, type BossEvent } from './Boss';
+import { BossBase, type BossContext, type BossEvent, type HarmBox } from './Boss';
 import { BOSS, HARPOON_BOAT as H } from './bossConstants';
 
 /** La arena del jefe: dos muelles con un canal de agua en el medio. */
@@ -84,11 +84,11 @@ export class HarpoonBoat extends BossBase {
   }
 
   /** Centro de La Aspiradora. */
-  get pilotX(): number {
+  override get pilotX(): number {
     return this.x + this.pilotDrift;
   }
 
-  get pilotY(): number {
+  override get pilotY(): number {
     return this.deckY - H.pilotHalfHeight - this.pilotLift;
   }
 
@@ -117,12 +117,12 @@ export class HarpoonBoat extends BossBase {
     return box(this.pilotX, this.pilotY, H.pilotHalfWidth, H.pilotHalfHeight);
   }
 
-  harmBoxes(): Box[] {
+  harmBoxes(): HarmBox[] {
     if (!this.engaged) return [];
     const hullTop = this.deckY;
     const bottom = this.waterline + H.draft;
-    const out = [{ x0: this.x - H.hullHalfWidth, y0: hullTop, x1: this.x + H.hullHalfWidth, y1: bottom }];
-    if (this.harpoon === 'fly') out.push(box(this.hx, this.hy, H.harpoonHalfWidth, H.harpoonHalfHeight));
+    const out: HarmBox[] = [{ box: { x0: this.x - H.hullHalfWidth, y0: hullTop, x1: this.x + H.hullHalfWidth, y1: bottom }, fromX: this.x, hull: true }];
+    if (this.harpoon === 'fly') out.push({ box: box(this.hx, this.hy, H.harpoonHalfWidth, H.harpoonHalfHeight), fromX: this.hx - this.hdir * 8 });
     return out;
   }
 

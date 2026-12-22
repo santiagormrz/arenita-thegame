@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cloudsBand, glareImage, islandsBand, loopNoise, riverBand, seamGap, skyImage, treesBand } from '../../../src/art/tiles/backdrop';
+import { BARRANCAS_BACKDROP, cloudsBand, glareImage, hillsBand, islandsBand, loopNoise, riverBand, seamGap, skyImage, treesBand } from '../../../src/art/tiles/backdrop';
+import { backdropLayout } from '../../../src/art/tiles/backdropLayouts';
 
 describe('fondo de la Costanera', () => {
   it('el ruido se repite en su período', () => {
@@ -25,5 +26,22 @@ describe('fondo de la Costanera', () => {
     const g = glareImage(64, 60);
     expect(g.pixels.some((c) => c < 0)).toBe(true);
     expect(g.pixels.some((c) => c >= 0)).toBe(true);
+  });
+});
+
+describe('fondo de Barrancas', () => {
+  it('las lomas empalman y tocan el borde de abajo', () => {
+    const hills = hillsBand(512, 128, BARRANCAS_BACKDROP);
+    expect(seamGap(hills)).toBeLessThanOrEqual(2);
+    for (let x = 0; x < hills.width; x++) expect(hills.pixels[(hills.height - 1) * hills.width + x]).toBeGreaterThanOrEqual(0);
+  });
+
+  it('cada zona tiene su fondo, con claves de textura distintas', () => {
+    const a = backdropLayout('costanera');
+    const b = backdropLayout('barrancas');
+    const keys = [a.skyKey, ...a.bands.map((x) => x.key), b.skyKey, ...b.bands.map((x) => x.key)];
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(b.sky().pixels.every((c) => c >= 0)).toBe(true);
+    expect(backdropLayout('zona-inventada')).toBe(a);
   });
 });

@@ -44,6 +44,8 @@ export const SYSTEM_KEYS = {
   reset: ['KeyR'],
   act1: ['Digit1'],
   act2: ['Digit2'],
+  act3: ['Digit3'],
+  act4: ['Digit4'],
   sandbox: ['Digit0'],
 } as const satisfies Record<string, readonly string[]>;
 

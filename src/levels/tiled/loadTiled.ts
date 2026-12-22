@@ -300,6 +300,9 @@ function readObjects(list: Json[], warnings: string[]): ParsedObjects {
       case 'camalote':
         out.objects.push({ type: 'camalote', x, y, width: w || 48 });
         break;
+      case 'puente':
+        out.objects.push({ type: 'bridge', x, y, width: w || 96 });
+        break;
       case 'burbujas':
         out.objects.push({ type: 'bubbles', x: cx, y: floor });
         break;
@@ -326,7 +329,10 @@ function readObjects(list: Json[], warnings: string[]): ParsedObjects {
           warnings.push(`Jefe desconocido "${name}" (válidos: ${Object.keys(BOSS_NAMES).join(', ')})`);
           break;
         }
-        out.boss = { kind: 'lancha', x0: x, x1: x + w, floor: y, surface: Number(p.get('superficie') ?? y + 16) };
+        // Lancha: `superficie` = y del agua. Cortadora: el borde de abajo es el piso del llano de
+        // abajo y el de arriba el del llano de arriba (la pendiente va entre los dos).
+        if (name === 'cortadora') out.boss = { kind: 'cortadora', x0: x, x1: x + w, floor: y + h, rise: h };
+        else out.boss = { kind: 'lancha', x0: x, x1: x + w, floor: y, surface: Number(p.get('superficie') ?? y + 16) };
         break;
       }
       default:

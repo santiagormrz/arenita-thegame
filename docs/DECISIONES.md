@@ -247,3 +247,16 @@ Para igualar los personajes, el escenario y los enemigos se redibujaron por cód
   - También hay sonidos nuevos para salto, ladrido, salpicadura, arpón, golpes al jefe, explosión, tabla de puntaje y menús.
   - El mismo efecto no se repite antes de 30 ms.
 - El navegador arranca el audio suspendido: se reanuda con la primera tecla, clic o gamepad.
+
+## 2026-12-22 · Fase 11a: Barrancas
+- Arte: paleta propia (cielo azul de media mañana, verdes del Parque Urquiza, tierra ocre). El suelo tiene pasto dentado arriba (`grass`, se repite cada 64 px) y bloques de piedra de 32×14. El fondo son lomas que muestran tierra roja donde son empinadas, el río y las islas atrás, y una fila de árboles. Cada zona describe su parallax en `backdropLayouts.ts`.
+- Decoración: árboles, palmeras, mirador (glorieta), faroles, cascadas, bancos, balaustradas, helechos, piedras y flores.
+- Puentes de madera (`Bridge`): tablones de 16 px. El tablón pisado se hunde (y los vecinos la mitad), tiembla 22 frames y cae; vuelve a los 5 s. Así se puede cruzar corriendo, pero no quedarse parado.
+- Ratas: olfatean, corren hacia Arenita cuando la ven y derrapan para dar la vuelta. No pasan paredes ni bordes, ni se alejan mucho de su lugar.
+- Chicharras robot: avisan (titilan), chirrían y largan un anillo. Si el anillo toca a Arenita, la marea 50 frames (sin control, estrellitas, sin daño). Aturdida con el ladrido de Alaska, no chirría.
+- Las palomas y las mini aspiradoras de la Costanera se repiten como 3.º y 4.º enemigo.
+- Jefe "La Aspiradora en cortadora de pasto": arena de una pantalla con llano abajo (96 px), pendiente y llano arriba (96 px). Acelera el motor, baja la pendiente y se estrella contra la pared de la izquierda. Mareada, el chasis no hace daño y se le puede saltar encima a La Aspiradora. Escupe terrones de pasto. Vuelve a subir y repite; 8 golpes.
+- La cámara en esa arena no baja más de 64 px debajo del llano, así se ve la pendiente entera y queda lugar para el diálogo.
+- Jefes generalizados: `BossSpec` es una unión (lancha | cortadora), `createBoss` y `BOSS_CUTSCENES` por tipo; cada jefe da sus `HarmBox` (caja, desde dónde empuja, si es casco que rebota, si es segura).
+- Música: tema propio en Fa mayor, 4/4 a 144 bpm, con rasguido. El jefe usa el tema de jefe común.
+- Atajos 3/4 para los actos de Barrancas. El cierre de la Costanera ahora anuncia Barrancas; el de Barrancas anuncia el Túnel ("Muy pronto").

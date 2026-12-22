@@ -33,6 +33,7 @@ export class ObjectRenderer {
   private springs: Phaser.GameObjects.Image[] = [];
   private boosters: Phaser.GameObjects.Image[] = [];
   private platforms: Phaser.GameObjects.Image[][] = [];
+  private bridges: Phaser.GameObjects.Image[][] = [];
   private bowls: Phaser.GameObjects.Image[] = [];
   private falling: Phaser.GameObjects.Image[][] = [];
   private loose: Phaser.GameObjects.Image[] = [];
@@ -74,6 +75,15 @@ export class ObjectRenderer {
 
     world.platforms.forEach((p, i) => {
       this.platforms[i]?.forEach((img, k) => img.setPosition(p.bounds.x0 + CHUNK / 2 + k * CHUNK, p.bounds.y1));
+    });
+
+    world.bridges.forEach((b, i) => {
+      b.planks.forEach((p, k) => {
+        const img = this.bridges[i]?.[k];
+        if (!img) return;
+        img.setVisible(p.state !== 'gone').setPosition(p.bounds.x0 + CHUNK / 2 + p.shake, p.bounds.y1);
+        img.setAngle(p.state === 'falling' ? Math.min(30, p.fall) * (k % 2 ? 1 : -1) : 0);
+      });
     });
 
     world.bowls.forEach((b, i) => {
@@ -148,6 +158,7 @@ export class ObjectRenderer {
       const n = Math.ceil(p.width / CHUNK);
       return Array.from({ length: n }, () => this.add(0, 0, 'plank', DEPTH.back));
     });
+    this.bridges = world.bridges.map((b) => b.planks.map((p) => this.add(p.x + CHUNK / 2, p.bounds.y1, 'bridgePlank', DEPTH.back)));
     this.bowls = world.bowls.map((b) => this.add(b.x, b.y, 'bowl0', DEPTH.back));
     this.falling = world.bowls.map(() => Array.from({ length: FALLING_KIBBLES }, () => this.add(0, 0, 'fallingKibble', DEPTH.back)));
   }

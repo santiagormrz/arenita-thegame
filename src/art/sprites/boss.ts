@@ -3,7 +3,7 @@ import { bandTone, lit, litTone, type Ramp } from '../pixel/shading';
 import type { AnimationDef, SheetSpec, SpriteFrame } from '../spritesheet';
 
 /**
- * Jefe de la Costanera: La Aspiradora (una aspiradora robot grande, con visor de ojos enojados
+ * Jefes: La Aspiradora (una aspiradora robot grande, con visor de ojos enojados
  * y cañón de arpones) arriba de una lancha. Mismo estilo que los personajes y los enemigos.
  * Cuadros de 96×48 con origen en el centro (48, 24). Todo mira a la izquierda; se espeja.
  * - `boat`: el casco; el centro del cuadro es el medio de la cubierta.
@@ -35,6 +35,10 @@ const EYE = ramp(0xffe0a0, 0xff7a4a, 0xd83a30);
 const GOLD = ramp(0xfff4b0, 0xffd84a, 0xd8a628, 0x9c741c);
 const SMOKE = ramp(0xd8d8e4, 0xa8a8bc, 0x7c7c94);
 const WOOD = ramp(0xe0a874, 0xb47c4e, 0x845634);
+const MOWER_RED = ramp(0xffb08a, 0xf06a4a, 0xc8483a, 0x922e2e, 0x641e26);
+const BAG = ramp(0xc4e486, 0x8cc05a, 0x5e9640, 0x3e6a32);
+const TIRE = ramp(0x5a5a6a, 0x3c3c4a, 0x28283a);
+const EARTH = ramp(0xc89068, 0xa06c48, 0x784c34);
 
 const BOSS_PALETTE: readonly number[] = PALETTE;
 
@@ -202,6 +206,72 @@ function harpoonFrame(): Raster {
 }
 
 // ---------------------------------------------------------------------------
+// La cortadora de pasto gigante (Barrancas): carcasa roja con las cuchillas adelante, ruedas,
+// bolsa de pasto verde atrás y el manubrio. La base (ruedas) queda en CY + 20.
+
+export const MOWER_BASE = 20;
+
+function mowerFrame(i: number): Raster {
+  const base = CY + MOWER_BASE;
+  const handle = layer();
+  handle.segment([CX + 18, base - 22], [CX + 38, base - 40], 1.6, (x) => c(DARK, x < CX + 28 ? 0 : 1));
+  handle.fill(CX + 34, base - 43, CX + 44, base - 40, () => true, (_x, y) => c(DARK, y < base - 41 ? 0 : 2));
+  const bag = layer();
+  bag.fill(CX + 12, base - 24, CX + 34, base - 4, (x, y) => (x - (CX + 23)) ** 2 / 130 + (y - (base - 14)) ** 2 / 120 <= 1, lit(CX + 20, base - 18, 11, 10, BAG));
+  const seams = layer();
+  for (const sx of [CX + 18, CX + 25]) seams.fill(sx, base - 22, sx, base - 6, (x, y) => bag.get(Math.floor(x), Math.floor(y)) !== 0, c(BAG, 3));
+  const deck = layer();
+  deck.polygon(
+    [
+      [CX - 34, base - 6],
+      [CX - 30, base - 18],
+      [CX - 16, base - 27],
+      [CX + 8, base - 28],
+      [CX + 18, base - 20],
+      [CX + 18, base - 6],
+    ],
+    (x, y) => (y > base - 9 ? c(MOWER_RED, 3) : litTone(x, y, CX - 12, base - 22, 30, 14, MOWER_RED, 0.1)),
+  );
+  const stripe = layer();
+  stripe.fill(CX - 31, base - 13, CX + 17, base - 11, (x, y) => deck.get(Math.floor(x), Math.floor(y)) !== 0, (_x, y) => (y < base - 12 ? c(GOLD, 1) : c(GOLD, 2)));
+  // Cuchillas girando abajo adelante (asoman por debajo de la carcasa).
+  const blade = layer();
+  blade.ellipse(CX - 26, base - 4, 9, 2.6, (x) => {
+    const k = Math.floor((x + i * 3) / 3) % 2;
+    return k === 0 ? c(METAL, 0) : c(METAL, 2);
+  });
+  const wheels = layer();
+  for (const [wx, rad] of [
+    [CX - 16, 7],
+    [CX + 12, 6],
+  ] as const) {
+    wheels.ellipse(wx, base - rad, rad, rad, lit(wx, base - rad, rad, rad, TIRE));
+    wheels.ellipse(wx, base - rad, rad * 0.45, rad * 0.45, lit(wx, base - rad, rad * 0.45, rad * 0.45, METAL));
+    const a = (i * Math.PI) / 3;
+    wheels.set(Math.round(wx + Math.cos(a) * rad * 0.7), Math.round(base - rad + Math.sin(a) * rad * 0.7), c(TIRE, 0));
+  }
+  const pipe = layer();
+  pipe.fill(CX + 2, base - 34, CX + 5, base - 27, () => true, (x) => c(METAL, x < CX + 3 ? 1 : 3));
+  pipe.fill(CX + 1, base - 35, CX + 6, base - 34, () => true, c(DARK, 1));
+  return build(handle, bag, pipe, deck, wheels, blade).draw(seams).draw(stripe);
+}
+
+/** Terrón de pasto con tierra que escupe la cortadora. */
+function clumpFrame(): Raster {
+  const dirt = layer();
+  dirt.ellipse(CX, CY + 1, 5, 4.5, lit(CX - 1, CY, 5, 4.5, EARTH));
+  const grass = layer();
+  for (const [dx, h] of [
+    [-3, 4],
+    [-1, 6],
+    [1, 5],
+    [3, 4],
+  ] as const)
+    grass.fill(CX + dx, CY - 3 - h, CX + dx, CY - 2, () => true, (_x, y) => c(BAG, y < CY - 2 - h / 2 ? 0 : 2));
+  return build(grass, dirt);
+}
+
+// ---------------------------------------------------------------------------
 
 function buildFrames(): SpriteFrame[] {
   return [
@@ -212,6 +282,10 @@ function buildFrames(): SpriteFrame[] {
     { name: 'pilotFly0', raster: pilotFrame('fly0') },
     { name: 'pilotFly1', raster: pilotFrame('fly1') },
     { name: 'harpoon', raster: harpoonFrame() },
+    { name: 'mower0', raster: mowerFrame(0) },
+    { name: 'mower1', raster: mowerFrame(1) },
+    { name: 'mower2', raster: mowerFrame(2) },
+    { name: 'clump', raster: clumpFrame() },
   ];
 }
 
@@ -233,6 +307,8 @@ export function bossSheet(): SheetSpec {
       pilot: loop(['pilot', 'pilotAim', 'pilotHurt'], 40),
       fly: loop(['pilotFly0', 'pilotFly1'], 3),
       harpoon: loop(['harpoon'], 60),
+      mower: loop(['mower0', 'mower1', 'mower2'], 2),
+      clump: loop(['clump'], 60),
     },
   };
   return cached;

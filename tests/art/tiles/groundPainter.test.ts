@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { COSTANERA_GROUND as S } from '../../../src/art/tiles/costanera';
-import { GROUND_BANDS, paintGround, type GroundSource } from '../../../src/art/tiles/groundPainter';
+import { BARRANCAS_GROUND as G } from '../../../src/art/tiles/barrancas';
+import { grassDepth, GROUND_BANDS, paintGround, type GroundSource } from '../../../src/art/tiles/groundPainter';
 import { loadTiledLevel } from '../../../src/levels/tiled/loadTiled';
 import type { TileCollisionMap } from '../../../src/physics/collision/TileCollisionMap';
 
@@ -42,6 +43,22 @@ describe('pintor del suelo', () => {
     expect(pixel(p, 20, 32 + GROUND_BANDS.curb + 1)).toBe(S.outline);
     const deep = pixel(p, 20, 60);
     expect([...S.brick, ...S.mortar]).toContain(deep);
+  });
+
+  it('suelo de pasto: borde dentado sin contorno abajo y bloques de tierra', () => {
+    const p = paintGround(flat(8, 8, 2), G);
+    const grass = G.grass ?? [];
+    const depths = new Set<number>();
+    for (let x = 0; x < 128; x++) {
+      expect(pixel(p, x, 32)).toBe(G.outline);
+      expect(pixel(p, x, 33)).toBe(grass[0]);
+      const d = grassDepth(x);
+      depths.add(d);
+      expect(pixel(p, x, 32 + d + 1)).toBe(grass[3]);
+    }
+    expect(depths.size).toBeGreaterThan(1);
+    expect([...G.brick, ...G.mortar]).toContain(pixel(p, 40, 80));
+    expect(grassDepth(5)).toBe(grassDepth(5 + 64));
   });
 
   it('las paredes de un pozo llevan contorno', () => {

@@ -3,6 +3,7 @@ import { enemiesSheet } from '../art/sprites/enemies';
 import { frameAt } from '../art/spritesheet';
 import { ENEMY } from '../entities/enemies/enemyConstants';
 import type { EnemyWorld } from '../entities/enemies/EnemyWorld';
+import { reduceFlashes } from './flashes';
 import { pixelText, setPixelText } from './text';
 
 /** Profundidades: enemigos con los personajes; bichitos y puntos delante. */
@@ -10,6 +11,9 @@ const DEPTH = { enemy: 1.5, effects: 4 } as const;
 /** Aturdido: temblequeo horizontal (px) y un signo de pregunta arriba. */
 const STUN_SHAKE = 1;
 const POPUP_TINT = 0xfff2c0;
+/** Anillos del chirrido. */
+const WAVE_COLOR = 0xfff6a8;
+const WAVE_DIM = 0xa8d86a;
 
 /**
  * Dibuja los enemigos de un `EnemyWorld` y los efectos que dejan (nubecita, bichito, puntos).
@@ -22,6 +26,7 @@ export class EnemyRenderer {
   private critters: Phaser.GameObjects.Sprite[] = [];
   private poofs: Phaser.GameObjects.Sprite[] = [];
   private popups: Phaser.GameObjects.BitmapText[] = [];
+  private waves: Phaser.GameObjects.Graphics | null = null;
   private readonly sheet = enemiesSheet();
   private readonly key = this.sheet.key;
 
@@ -54,6 +59,21 @@ export class EnemyRenderer {
       img.setPosition(Math.round(p.x), Math.round(p.y)).setFrame(`poof${Math.min(2, Math.floor((p.age / ENEMY.poof.lifetime) * 3))}`);
     });
     this.syncTextPool(world);
+    this.renderWaves(world, ticks);
+  }
+
+  /** Chirrido de las chicharras: dos anillos que crecen (finitos y quietos con "reducir destellos"). */
+  private renderWaves(world: EnemyWorld, ticks: number): void {
+    this.waves ??= this.scene.add.graphics().setDepth(DEPTH.effects);
+    const g = this.waves.clear();
+    const steady = reduceFlashes();
+    for (const e of world.enemies) {
+      const w = e.present ? e.shockwave?.() : null;
+      if (!w) continue;
+      const bright = steady || Math.floor(ticks / 2) % 2 === 0;
+      g.lineStyle(2, bright ? WAVE_COLOR : WAVE_DIM, steady ? 0.6 : 0.9).strokeCircle(Math.round(w.x), Math.round(w.y), Math.round(w.radius));
+      if (w.radius > 20) g.lineStyle(1, WAVE_DIM, 0.6).strokeCircle(Math.round(w.x), Math.round(w.y), Math.round(w.radius * 0.6));
+    }
   }
 
   private frame(anim: string, t: number): string {

@@ -57,6 +57,36 @@ export const ENEMY = {
     /** Se pierde de vista después de tantos frames yéndose. */
     leaveFrames: 150,
   },
+  rat: {
+    halfWidth: 10,
+    halfHeight: 6,
+    /** Sale corriendo si Arenita está a esta distancia (y más o menos a su altura). */
+    sight: 150,
+    sightHeight: 64,
+    speed: 2.25,
+    /** Se pasa de largo esto antes de frenar; no se aleja de su lugar más que la correa. */
+    overshoot: 40,
+    leash: 220,
+    /** Derrape (aviso) antes de dar media vuelta. */
+    skidFrames: 24,
+    skidSpeed: 1.5,
+  },
+  cicada: {
+    halfWidth: 8,
+    halfHeight: 8,
+    /** Empieza a vibrar si Arenita está a esta distancia. */
+    sight: 120,
+    /** Frames que vibra antes del chirrido (aviso). */
+    telegraph: 45,
+    /** La onda crece de waveMin a waveMax px durante el chirrido. */
+    chirpFrames: 36,
+    waveMin: 10,
+    waveMax: 64,
+    /** Descanso después de chirriar. */
+    rest: 120,
+    /** Frames que Arenita queda mareada (sin control) si la toca la onda. */
+    dazeFrames: 50,
+  },
 
   critter: {
     lifetime: 240,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GAME_WIDTH } from '../../src/config';
 import { BOSS } from '../../src/entities/bosses/bossConstants';
+import type { HarpoonBoat } from '../../src/entities/bosses/HarpoonBoat';
 import { BossFight, type BossSpec } from '../../src/game/bossFight';
 import { PlaySession, type GameEvent, type SessionInput } from '../../src/game/PlaySession';
 import type { Level } from '../../src/levels/Level';
@@ -145,7 +146,7 @@ describe('contactos con el jefe', () => {
 
   it('tocar el casco sin atacar lastima; atacando solo rebota', () => {
     const f = fight();
-    const p = new PlayerBody(f.boss.x, f.boss.deckY + 16);
+    const p = new PlayerBody(f.boss.x, (f.boss as HarpoonBoat).deckY + 16);
     expect(f.touch(p, false, false).hurtFrom).not.toBeNull();
     p.grounded = false;
     p.ysp = 2;
@@ -157,7 +158,7 @@ describe('contactos con el jefe', () => {
 
   it('invencible no se lastima con nada', () => {
     const f = fight();
-    const p = new PlayerBody(f.boss.x, f.boss.deckY + 16);
+    const p = new PlayerBody(f.boss.x, (f.boss as HarpoonBoat).deckY + 16);
     expect(f.touch(p, true, true).hurtFrom).toBeNull();
   });
 

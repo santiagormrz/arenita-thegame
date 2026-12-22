@@ -61,3 +61,43 @@ export const HARPOON_BOAT = {
   bobAmplitude: 1.5,
   bobPeriod: 70,
 } as const;
+
+/** La Aspiradora en una cortadora de pasto gigante (jefe de Barrancas). */
+export const MOWER = {
+  /** Llano de abajo (izquierda) y de arriba (derecha) de la arena; en el medio, la pendiente. */
+  flatBottom: 96,
+  flatTop: 96,
+  /** Medio ancho y alto de la cortadora (cuchillas, motor, ruedas). */
+  bodyHalfWidth: 30,
+  bodyHeight: 28,
+  /** La Aspiradora sentada arriba, un poco hacia atrás. */
+  pilotOffsetX: 8,
+  pilotHalfWidth: 17,
+  pilotHalfHeight: 12,
+  /** Entrada desde la derecha, fuera de la pantalla. */
+  introSpeed: 1.5,
+  /** Acelera el motor antes de bajar (aviso), al principio y con la vida al mínimo. */
+  revFrames: 80,
+  revFramesMin: 40,
+  /** Bajada: aceleración y velocidad máxima (px/frame). */
+  chargeAccel: 0.14,
+  chargeSpeed: 4,
+  chargeSpeedMax: 6,
+  /** Mareada después de estrolarse (la ventana para pegarle) y el rebotecito. */
+  crashFrames: 110,
+  crashFramesMin: 75,
+  crashBounce: 1.2,
+  crashBounceFrames: 14,
+  /** Subida marcha atrás. */
+  climbSpeed: 0.9,
+  climbSpeedMax: 1.5,
+  /** Con esta vida o menos, al subir escupe terrones cada tanto. */
+  clumpHp: 5,
+  clumpEvery: 50,
+  /** Terrón: medio tamaño, velocidad hacia arriba, gravedad, frames de vuelo y tope horizontal. */
+  clumpHalfSize: 5,
+  clumpVy: -4.2,
+  clumpGravity: 0.16,
+  clumpFlight: 52,
+  clumpMaxVx: 3.2,
+} as const;

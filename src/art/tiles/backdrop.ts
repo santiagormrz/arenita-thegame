@@ -1,7 +1,8 @@
 import { hash2 } from '../pixel/shapes';
 
 /**
- * Capas del fondo de la Costanera al atardecer, como imágenes RGB (−1 = transparente).
+ * Capas del fondo de cada zona, como imágenes RGB (−1 = transparente). Cada generador recibe la
+ * paleta de la zona (por defecto, la Costanera al atardecer).
  * Las bandas se repiten en x sin costura (todo el ruido y las figuras dan la vuelta en el
  * ancho de la textura). Lógica pura: la escena solo las sube a Phaser.
  */
@@ -12,8 +13,22 @@ export interface BackdropImage {
   pixels: Int32Array;
 }
 
-/** Colores del fondo. */
-export const BACKDROP = {
+/** Colores de un fondo. */
+export interface BackdropPalette {
+  sky: readonly number[];
+  sun: readonly [number, number, number, number];
+  cloud: { outline: number; shade: number; body: number; light: number; rim: number };
+  islands: { far: number; mid: number; light: number; rim: number };
+  river: readonly number[];
+  ripple: { light: number; dark: number };
+  glare: readonly number[];
+  trees: { outline: number; dark: number; mid: number; light: number; rim: number; ground: number; grass: number };
+  /** Lomas con barranca (Barrancas). */
+  hills?: { outline: number; grass: readonly [number, number, number, number]; cliff: readonly [number, number, number, number] };
+}
+
+/** Colores del fondo de la Costanera al atardecer. */
+export const BACKDROP: BackdropPalette = {
   sky: [0x35285f, 0x4a3172, 0x683e86, 0x8e4c8e, 0xb65a8c, 0xd8708a, 0xef8c7e, 0xf8a874, 0xffc47e, 0xffd994],
   sun: [0xfffbe0, 0xfff0b0, 0xffd98a, 0xffc070],
   cloud: { outline: 0xa25f80, shade: 0xc97c8e, body: 0xeea0a0, light: 0xffc8a8, rim: 0xffe4c0 },
@@ -22,7 +37,20 @@ export const BACKDROP = {
   ripple: { light: 0xd8b4c4, dark: 0x464c82 },
   glare: [0xfff4c8, 0xffdc9a, 0xf6b48a],
   trees: { outline: 0x221c38, dark: 0x2c2646, mid: 0x3a3358, light: 0x4c4268, rim: 0x6c5678, ground: 0x302a4c, grass: 0x3c3458 },
-} as const;
+};
+
+/** Barrancas y Parque Urquiza a media mañana: cielo celeste, el río allá abajo, lomas verdes. */
+export const BARRANCAS_BACKDROP: BackdropPalette = {
+  sky: [0x2f63b8, 0x3a6fc4, 0x4a80cc, 0x5a90d4, 0x6ca0dc, 0x7eb0e2, 0x92bee8, 0xa6ccec, 0xbad8f0, 0xd2e6f4],
+  sun: [0xffffff, 0xfffbe6, 0xfff2c8, 0xe8f0f4],
+  cloud: { outline: 0x7d98c4, shade: 0xffffff, body: 0xf0f5fb, light: 0xdae4f2, rim: 0xbccbe4 },
+  islands: { far: 0x5a8a8e, mid: 0x669a94, light: 0x7eae9a, rim: 0x9cc4a4 },
+  river: [0xa8c4d4, 0x92b4c8, 0x80a4bc, 0x7094b0, 0x6486a4, 0x5a7a98],
+  ripple: { light: 0xd4e6ee, dark: 0x5a7896 },
+  glare: [0xffffff, 0xeef6fa, 0xd0e2ee],
+  trees: { outline: 0x183026, dark: 0x22442e, mid: 0x2e5a38, light: 0x407444, rim: 0x649a52, ground: 0x2a4e32, grass: 0x36623c },
+  hills: { outline: 0x2a3a2e, grass: [0x9cc86a, 0x7cb05a, 0x5f944c, 0x4a7a40], cliff: [0xe6b88a, 0xcc9668, 0xa87450, 0x86583e] },
+};
 
 function image(width: number, height: number): BackdropImage {
   return { width, height, pixels: new Int32Array(width * height).fill(-1) };
@@ -67,9 +95,9 @@ const wrapDx = (dx: number, w: number) => ((((dx + w / 2) % w) + w) % w) - w / 2
 // ---------------------------------------------------------------------------
 
 /** Cielo (fijo en pantalla): degradé con tramado y el sol bajo, con halo. */
-export function skyImage(width: number, height: number, sunX: number, sunY: number): BackdropImage {
+export function skyImage(width: number, height: number, sunX: number, sunY: number, pal: BackdropPalette = BACKDROP): BackdropImage {
   const img = image(width, height);
-  const g = BACKDROP.sky;
+  const g = pal.sky;
   const bands = g.length - 1;
   for (let y = 0; y < height; y++) {
     const t = Math.min(bands - 0.001, (y / (height * 0.6)) * bands);
@@ -77,7 +105,7 @@ export function skyImage(width: number, height: number, sunX: number, sunY: numb
     const f = t - i;
     for (let x = 0; x < width; x++) put(img, x, y, (f > bayer(x, y) ? g[i + 1] : g[i]) ?? 0);
   }
-  const [core, inner, ring, halo] = BACKDROP.sun;
+  const [core, inner, ring, halo] = pal.sun;
   for (let y = sunY - 30; y <= sunY + 30; y++)
     for (let x = sunX - 30; x <= sunX + 30; x++) {
       const d = Math.hypot(x - sunX, y - sunY);
@@ -90,9 +118,9 @@ export function skyImage(width: number, height: number, sunX: number, sunY: numb
 }
 
 /** Nubes de atardecer: cúmulos de círculos con base plana, iluminados desde abajo por el sol. */
-export function cloudsBand(width: number, height: number): BackdropImage {
+export function cloudsBand(width: number, height: number, pal: BackdropPalette = BACKDROP): BackdropImage {
   const img = image(width, height);
-  const C = BACKDROP.cloud;
+  const C = pal.cloud;
   const clouds = 7;
   for (let k = 0; k < clouds; k++) {
     const cx = Math.floor((k + hash2(k, 1) * 0.6) * (width / clouds));
@@ -124,9 +152,9 @@ export function cloudsBand(width: number, height: number): BackdropImage {
 }
 
 /** Islas del otro lado del río: monte bajo con copas redondas y el borde tocado por el sol. */
-export function islandsBand(width: number, height: number): BackdropImage {
+export function islandsBand(width: number, height: number, pal: BackdropPalette = BACKDROP): BackdropImage {
   const img = image(width, height);
-  const I = BACKDROP.islands;
+  const I = pal.islands;
   const top = new Float32Array(width);
   for (let x = 0; x < width; x++) {
     let h = 5 + bandNoise(x, 0, 48, width) * 7 + bandNoise(x, 3, 9, width) * 3;
@@ -150,9 +178,9 @@ export function islandsBand(width: number, height: number): BackdropImage {
 }
 
 /** El río: más claro en el horizonte, con ondas cortas claras y oscuras. */
-export function riverBand(width: number, height: number): BackdropImage {
+export function riverBand(width: number, height: number, pal: BackdropPalette = BACKDROP): BackdropImage {
   const img = image(width, height);
-  const R = BACKDROP.river;
+  const R = pal.river;
   for (let y = 0; y < height; y++) {
     const t = Math.min(R.length - 1.001, Math.pow(y / height, 0.7) * (R.length - 1));
     const i = Math.floor(t);
@@ -165,21 +193,21 @@ export function riverBand(width: number, height: number): BackdropImage {
       const h = hash2(Math.floor(x / (len * 3)) % Math.floor(width / (len * 3)), y);
       if (h < 0.68) continue;
       const ox = Math.floor(h * len * 2);
-      const color = h > 0.9 ? BACKDROP.ripple.light : BACKDROP.ripple.dark;
+      const color = h > 0.9 ? pal.ripple.light : pal.ripple.dark;
       for (let k = 0; k < len; k++) put(img, x + ox + k, y, color);
-      if (color === BACKDROP.ripple.light) put(img, x + ox + 1, y + 1, BACKDROP.ripple.dark);
+      if (color === pal.ripple.light) put(img, x + ox + 1, y + 1, pal.ripple.dark);
     }
   }
   return img;
 }
 
 /** Brillo del sol en el agua (fijo en pantalla, debajo del sol): rayitas que se abren hacia abajo. */
-export function glareImage(width: number, height: number): BackdropImage {
+export function glareImage(width: number, height: number, pal: BackdropPalette = BACKDROP): BackdropImage {
   const img = image(width, height);
   const cx = width / 2;
   for (let y = 0; y < height; y += 2) {
     const spread = 4 + y * 0.35;
-    const color = BACKDROP.glare[Math.min(2, Math.floor((y / height) * 3))] ?? 0;
+    const color = pal.glare[Math.min(2, Math.floor((y / height) * 3))] ?? 0;
     for (let k = 0; k < 3 + Math.floor(y / 12); k++) {
       const h = hash2(k, y);
       if (h < 0.25) continue;
@@ -192,9 +220,9 @@ export function glareImage(width: number, height: number): BackdropImage {
 }
 
 /** Arboleda de la barranca (la capa más cercana): copas redondas sombreadas sobre la barranca. */
-export function treesBand(width: number, height: number, crownBase: number): BackdropImage {
+export function treesBand(width: number, height: number, crownBase: number, pal: BackdropPalette = BACKDROP): BackdropImage {
   const img = image(width, height);
-  const T = BACKDROP.trees;
+  const T = pal.trees;
   // Copas: círculos repartidos que dan la vuelta.
   const crowns: [number, number, number][] = [];
   const count = Math.floor(width / 11);
@@ -239,6 +267,49 @@ export function treesBand(width: number, height: number, crownBase: number): Bac
       if (occluded) color = T.dark;
       put(img, x, y, color);
     }
+  return img;
+}
+
+/**
+ * Lomas de la barranca (Barrancas): ondulaciones con pasto, tajos de tierra colorada donde la
+ * barranca se cae y algún árbol suelto. Toca el borde de abajo.
+ */
+export function hillsBand(width: number, height: number, pal: BackdropPalette = BARRANCAS_BACKDROP): BackdropImage {
+  const img = image(width, height);
+  const H = pal.hills ?? BARRANCAS_BACKDROP.hills;
+  if (!H) return img;
+  const top = new Float32Array(width);
+  for (let x = 0; x < width; x++) top[x] = height * 0.18 + bandNoise(x, 0, 96, width) * height * 0.32 + bandNoise(x, 5, 24, width) * 6;
+  const topAt = (x: number) => top[((x % width) + width) % width] ?? height;
+  for (let x = 0; x < width; x++) {
+    const t = topAt(x);
+    // Pendiente local: los tajos de tierra salen donde la loma baja fuerte.
+    const slope = topAt(x + 3) - topAt(x - 3);
+    const cliffNoise = bandNoise(x, 9, 20, width);
+    for (let y = Math.floor(t); y < height; y++) {
+      const fromTop = y - t;
+      let color: number;
+      if (fromTop < 1) color = H.outline;
+      else if (fromTop < 3) color = H.grass[0];
+      else {
+        // Donde la loma cae de golpe, la barranca muestra la tierra colorada debajo del pasto.
+        const steep = Math.abs(slope) * (0.6 + cliffNoise);
+        const cliff = steep > 2.2 && fromTop < 3 + (steep - 2.2) * 5;
+        if (cliff) {
+          const band = Math.floor((fromTop + bandNoise(x, 2, 6, width) * 4) / 5) % 3;
+          color = H.cliff[band === 0 ? 0 : band === 1 ? 1 : 2] ?? H.cliff[1];
+          if (hash2(x >> 1, y) > 0.92) color = H.cliff[3];
+        } else {
+          const shade = fromTop > height * 0.45 ? 3 : fromTop > height * 0.25 ? 2 : 1;
+          // Surcos de pasto tramados cada tanto.
+          const furrow = bayer(x, y) > 0.5 && fromTop % 9 < 1 ? 1 : 0;
+          color = H.grass[Math.min(3, shade + furrow)] ?? H.grass[2];
+          if (hash2(x >> 1, y >> 1) > 0.93) color = H.grass[Math.max(0, shade - 1)] ?? color;
+        }
+      }
+      put(img, x, y, color);
+    }
+  }
   return img;
 }
 

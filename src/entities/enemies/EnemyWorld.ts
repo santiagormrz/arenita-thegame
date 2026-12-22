@@ -105,6 +105,19 @@ export class EnemyWorld {
     return n;
   }
 
+  /** ¿Alguna onda de chirrido toca la caja `b`? */
+  dazes(b: Box, view: View): boolean {
+    for (const e of this.enemies) {
+      if (!e.present || !this.isActive(e, view)) continue;
+      const w = e.shockwave?.();
+      if (!w) continue;
+      const nx = Math.max(b.x0, Math.min(w.x, b.x1));
+      const ny = Math.max(b.y0, Math.min(w.y, b.y1));
+      if (Math.hypot(nx - w.x, ny - w.y) <= w.radius) return true;
+    }
+    return false;
+  }
+
   /** Hay un enemigo despierto cerca (hace ladrar a Alaska). */
   anyNear(x: number, y: number, radius: number, view: View): boolean {
     return this.enemies.some((e) => e.present && e.stun === 0 && this.isActive(e, view) && Math.hypot(e.x - x, e.y - y) <= radius);
