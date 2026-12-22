@@ -188,3 +188,10 @@ El suelo se dibuja a partir del mapa de colisión: borde de vereda clara siguien
 
 ## 2026-12-21 · Personajes tomados de la hoja de referencia
 Los personajes dibujados por código no llegaban al nivel de la referencia (pedido del usuario: "arruina la experiencia de juego"). Ahora Arenita, Alaska y Santi usan **los cuadros de `docs/referencias/personajes.webp`**, la hoja que el usuario aportó y autorizó a usar, extraídos a su resolución nativa por `scripts/reference/extract_characters.py`. Un píxel de la referencia es un píxel del mundo, así que los personajes quedan algo más grandes que antes (Arenita ~40 px de alto) con el mismo cuerpo físico. Las animaciones que la referencia no trae se arman con sus cuadros: la bolita es un disco de pelaje que gira, morir es el salto dado vuelta, servir el tazón usa el cuadro agachado de Santi, y lo demás reutiliza poses parecidas (ver `arenita.ts` y `alaska.ts`). El render a 2× sigue para el snorkel y para escalar mejor la ventana.
+
+## 2026-12-22 · Escenario y enemigos al nivel de los personajes
+Para igualar los personajes, el escenario y los enemigos se redibujaron por código con el mismo lenguaje visual: contorno oscuro (el de los personajes), luz de arriba a la izquierda, 4 o 5 tonos por material y algo de ruido en los límites entre tonos (`src/art/pixel/shading.ts`).
+- **Suelo** (`groundPainter.ts`, puro): se pinta píxel por píxel en coordenadas del mundo (los ladrillos siguen de un tile al otro), con contorno en toda la silueta (también paredes y techos), vereda de piedra con brillo y juntas, ladrillos con luz y sombra propias que se oscurecen con la profundidad (con tramado). Los tiles iguales se reutilizan (~1.800 por acto).
+- **Fondo** (`backdrop.ts`, puro): cielo con más tonos y sol con halo, nubes de cúmulos con contorno iluminadas desde abajo, islas con copas, río con ondas y un brillo del sol fijo debajo del sol, arboleda con copas sombreadas.
+- **Decoración**: baranda, farol, banco, lapacho, arbusto, lancha, muelle y piedras con sombreado completo.
+- **Enemigos**: cuadro de 40×40 (antes 32×32) para acompañar el tamaño nuevo de los personajes; las cajas de choque no cambian.
