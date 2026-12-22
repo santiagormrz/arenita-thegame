@@ -19,6 +19,8 @@ const CHORDS: Readonly<Record<string, { arp: readonly string[]; root: string; fi
   Cm: { arp: ['C4', 'Eb4', 'G4'], root: 'C3', fifth: 'G2', third: 'Eb3' },
   Ab: { arp: ['Ab3', 'C4', 'Eb4'], root: 'Ab2', fifth: 'Eb3', third: 'C3' },
   Fm: { arp: ['F3', 'Ab3', 'C4'], root: 'F2', fifth: 'C3', third: 'Ab2' },
+  Dm: { arp: ['D4', 'F4', 'A4'], root: 'D3', fifth: 'A2', third: 'F2' },
+  Bb: { arp: ['Bb3', 'D4', 'F4'], root: 'Bb2', fifth: 'F2', third: 'D3' },
 };
 
 function chord(name: string): (typeof CHORDS)[string] {
@@ -103,6 +105,36 @@ const COSTANERA: SongDef = {
     { instrument: 'kick', text: repeat('k . . . . . | . . . . . .', 8) },
     { instrument: 'snare', text: repeat('. . s . s . | . . s . s h', 8) },
     { instrument: 'hat', text: repeat('. h . h . h', 16) },
+  ],
+};
+
+// ---------------------------------------------------------------------------
+// Barrancas: corrida a media mañana por el parque, en Fa mayor y 4/4, con aire de rasguido.
+
+const BARRANCAS_CHORDS = ['F', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb/C', 'F', 'Dm', 'Am', 'Bb', 'C', 'F', 'Dm', 'Bb/C', 'F'];
+const BARRANCAS: SongDef = {
+  bpm: 144,
+  loop: true,
+  tracks: [
+    {
+      instrument: 'lead',
+      text: `F5 - A5 - C6 - A5 - | G5 - - - E5 - C5 - | D5 - F5 - A5 - F5 - | D5 - - - . . . . |
+             F5 - A5 - C6 - D6 - | E6 - D6 - C6 - G5 - | Bb5 - A5 - G5 - E5 - | F5 - - - - - . . |
+             A5 - F5 - D5 - F5 - | E5 - - - C5 - E5 - | F5 - D5 - Bb4 - D5 - | E5 - G5 - C6 - - - |
+             A5 - C6 - A5 - F5 - | D6 - C6 - A5 - F5 - | D5 - F5 - E5 - G5 - | F5 - - - - - . .`,
+    },
+    {
+      instrument: 'harmony',
+      text: `A4 - C5 - F5 - C5 - | E5 - - - C5 - G4 - | A4 - D5 - F5 - D5 - | Bb4 - - - . . . . |
+             A4 - C5 - F5 - A5 - | C6 - G5 - E5 - E5 - | F5 - F5 - E5 - C5 - | C5 - - - - - . . |
+             F5 - D5 - A4 - D5 - | C5 - - - A4 - C5 - | D5 - Bb4 - F4 - Bb4 - | C5 - E5 - G5 - - - |
+             F5 - A5 - F5 - C5 - | A5 - A5 - F5 - D5 - | Bb4 - D5 - C5 - E5 - | C5 - - - - - . .`,
+    },
+    { instrument: 'arp', text: arpeggio(BARRANCAS_CHORDS, 8) },
+    { instrument: 'bass', text: rockBass(BARRANCAS_CHORDS) },
+    { instrument: 'kick', text: repeat('k . . k k . . .', 16) },
+    { instrument: 'snare', text: repeat('. . s . . . s s', 16) },
+    { instrument: 'hat', text: repeat('h h h h h h h h', 16) },
   ],
 };
 
@@ -203,6 +235,7 @@ const ACT_CLEAR: SongDef = {
 const DEFS = {
   title: TITLE,
   costanera: COSTANERA,
+  barrancas: BARRANCAS,
   boss: BOSS,
   invincible: INVINCIBLE,
   gameOver: GAME_OVER,
@@ -225,5 +258,5 @@ export function song(id: SongId): Song {
 
 /** Tema de cada zona (las que todavía no tienen el suyo usan el de la Costanera). */
 export function zoneSong(zone: string): SongId {
-  return zone === 'costanera' ? 'costanera' : 'costanera';
+  return zone === 'barrancas' ? 'barrancas' : 'costanera';
 }

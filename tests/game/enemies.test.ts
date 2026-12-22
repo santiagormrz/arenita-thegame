@@ -109,3 +109,22 @@ describe('enemigos en la partida', () => {
     expect(s.enemies.enemies[0]?.alive).toBe(true);
   });
 });
+
+describe('chicharra en la partida', () => {
+  it('el chirrido marea a Arenita: queda sin control un rato, sin lastimarse', () => {
+    const s = session([]);
+    const at = { x: s.body.x + 40, y: s.body.y - 10 };
+    const s2 = session([{ kind: 'cicada', x: at.x, y: at.y }]);
+    s2.stats.croquetas = 5;
+    const evs = run(s2, ENEMY.cicada.telegraph + 20);
+    expect(evs.some((e) => e.type === 'dazed')).toBe(true);
+    expect(evs.some((e) => e.type === 'hurt')).toBe(false);
+    expect(s2.dazed).toBeGreaterThan(0);
+    // Mareada, apretar a la derecha no la mueve.
+    const x = s2.body.x;
+    run(s2, 10, p1(input({ right: true })));
+    expect(Math.abs(s2.body.x - x)).toBeLessThan(1);
+    run(s2, ENEMY.cicada.dazeFrames + 5, p1(input({ left: true })));
+    expect(s2.body.x).toBeLessThan(x - 2);
+  });
+});

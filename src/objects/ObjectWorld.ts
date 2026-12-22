@@ -2,6 +2,7 @@ import type { CollisionMap } from '../physics/collision/types';
 import type { PlayerBody, StepEvents } from '../physics/player/PlayerBody';
 import { waterSurfaceAt, type WaterZone } from '../physics/player/water';
 import { Booster } from './Booster';
+import { Bridge } from './Bridge';
 import { BubbleVent } from './BubbleVent';
 import { Camalote } from './Camalote';
 import { Bowl } from './Bowl';
@@ -24,7 +25,9 @@ export type ObjectEvent =
   | { type: 'booster' }
   | { type: 'ramp' }
   | { type: 'bowl'; bowl: Bowl }
-  | { type: 'spikes'; x: number };
+  | { type: 'spikes'; x: number }
+  /** Un tablón de puente empezó a caer. */
+  | { type: 'plank'; x: number; y: number };
 
 /** Dónde estaba el personaje antes de su paso físico. */
 export interface PrevState {
@@ -49,6 +52,7 @@ export class ObjectWorld {
   spikes: Spikes[] = [];
   camalotes: Camalote[] = [];
   vents: BubbleVent[] = [];
+  bridges: Bridge[] = [];
   readonly bowls: Bowl[] = [];
   /** El último tazón activado (punto de reaparición). */
   checkpoint: Bowl | null = null;
@@ -77,6 +81,7 @@ export class ObjectWorld {
     this.spikes = [];
     this.camalotes = [];
     this.vents = [];
+    this.bridges = [];
     for (const s of this.specs) {
       switch (s.type) {
         case 'croqueta':
@@ -105,18 +110,24 @@ export class ObjectWorld {
         case 'camalote':
           this.camalotes.push(new Camalote(s.x, s.y, s.width));
           break;
+        case 'bridge':
+          this.bridges.push(new Bridge(s.x, s.y, s.width));
+          break;
         case 'bubbles':
           this.vents.push(new BubbleVent(s.x, s.y, waterSurfaceAt(this.water, s.x) ?? s.y - 64));
           break;
       }
     }
-    this.solids = [...this.monitors, ...this.springs, ...this.ramps, ...this.platforms, ...this.camalotes, ...this.spikes];
+    this.solids = [...this.monitors, ...this.springs, ...this.ramps, ...this.platforms, ...this.camalotes, ...this.spikes, ...this.bridges.flatMap((b) => b.planks)];
   }
 
   /** Antes de los pasos físicos: mueve las plataformas y arrastra a quien esté encima. */
-  stepPlatforms(riders: readonly PlayerBody[]): void {
+  stepPlatforms(riders: readonly PlayerBody[]): ObjectEvent[] {
+    const out: ObjectEvent[] = [];
     for (const p of this.platforms) p.step(riders);
     for (const c of this.camalotes) c.step(riders);
+    for (const b of this.bridges) if (b.step(riders) > 0) out.push({ type: 'plank', x: b.x + b.width / 2, y: b.y });
+    return out;
   }
 
   /** Prepara el mapa para el paso físico de Arenita. */

@@ -3,7 +3,8 @@ import { bandTone, lit, litTone, type Ramp } from '../pixel/shading';
 import type { AnimationDef, SheetSpec, SpriteFrame } from '../spritesheet';
 
 /**
- * Enemigos de la Zona Costanera (mini aspiradora, mosquito, pescado robot, paloma), los
+ * Enemigos (Costanera: mini aspiradora, mosquito, pescado robot, paloma; Barrancas: rata,
+ * chicharra robot), los
  * bichitos que se liberan (mariposa, pajarito) y la nubecita al reventarlos.
  * Mismo estilo que los personajes: contorno oscuro, sombreado suave con luz de arriba a la
  * izquierda y varios tonos por material.
@@ -47,6 +48,10 @@ const LEG = ramp(0xffb2c2, 0xe07a92);
 const LILAC = ramp(0xf0e2ff, 0xd0b0f6, 0xa682dc, 0x7858b0);
 const YELLOW = ramp(0xfffbd0, 0xffe878, 0xe8b838, 0xa87c24);
 const CLOUD = ramp(0xffffff, 0xf0f2fa, 0xd4d8e8, 0xaeb2c8);
+const RAT = ramp(0xd8d4dc, 0xaea8b8, 0x88809a, 0x66607a, 0x4a4560);
+const RAT_PINK = ramp(0xffd6e0, 0xf4a6b8, 0xd07890);
+const CICADA = ramp(0xd8f4a0, 0xa8d86a, 0x78b048, 0x50843a, 0x36602e);
+const DUST = ramp(0xf4ead8, 0xd8c8ac);
 
 const ENEMIES_PALETTE: readonly number[] = PALETTE;
 
@@ -118,6 +123,111 @@ function vacuumFrame(i: number, turning: boolean): Raster {
   brush.ellipse(6.5, bottom, 2.5, 1.8, lit(6, bottom, 2.5, 1.8, GOLD));
   for (const [x, y] of bristles) brush.set(x, y, c(GOLD, 2));
   return overlay(build(wheels, body, lid, bumper, face, brush), extra);
+}
+
+// ---------------------------------------------------------------------------
+// Rata: lomo gris redondeado, orejas y cola rosas, hocico con bigotes. Corre en cuatro patas.
+
+const RAT_FLOOR = 26;
+
+function ratFrame(pose: 'sniff0' | 'sniff1' | 'run0' | 'run1' | 'run2' | 'skid'): Raster {
+  const run = pose.startsWith('run');
+  const skid = pose === 'skid';
+  const step = run ? Number(pose.slice(3)) : 0;
+  const lean = skid ? 2 : 0;
+  const tail = layer();
+  const tailY = RAT_FLOOR - 6;
+  tail.bezier(
+    [
+      [30, tailY],
+      [34, tailY - 2 + (step % 2) * 2],
+      [37, tailY - 6],
+      [39, tailY - 4 - (step === 1 ? 2 : 0)],
+    ],
+    1,
+    0.5,
+    c(RAT_PINK, 1),
+  );
+  const legs = layer();
+  const feet: readonly (readonly [number, number])[] = run
+    ? [
+        [[11, 15], [13, 18], [10, 13]][step] ?? [11, 15],
+        [[27, 23], [24, 28], [26, 22]][step] ?? [27, 23],
+      ].flat().map((x) => [x, RAT_FLOOR] as const)
+    : [
+        [12, RAT_FLOOR],
+        [16, RAT_FLOOR],
+        [24, RAT_FLOOR],
+        [28, RAT_FLOOR],
+      ];
+  for (const [fx, fy] of feet) legs.segment([fx + lean, fy - 4], [fx, fy], 1, c(RAT_PINK, 2));
+  const body = layer();
+  body.ellipse(21 + lean, RAT_FLOOR - 8, 10, 6.5, lit(19 + lean, RAT_FLOOR - 11, 10, 6.5, RAT));
+  const head = layer();
+  const hx = 10 + lean + (pose === 'sniff1' ? -1 : 0);
+  head.ellipse(hx, RAT_FLOOR - 9, 6, 5, lit(hx - 1, RAT_FLOOR - 11, 6, 5, RAT, 0.1));
+  head.polygon(
+    [
+      [hx - 3, RAT_FLOOR - 11],
+      [hx - 10, RAT_FLOOR - 7],
+      [hx - 3, RAT_FLOOR - 5],
+    ],
+    (x, y) => litTone(x, y, hx - 5, RAT_FLOOR - 9, 4, 3, RAT, 0.2),
+  );
+  const ear = layer();
+  ear.ellipse(hx + 3, RAT_FLOOR - 15, 3.4, 3.6, lit(hx + 2, RAT_FLOOR - 16, 3.4, 3.6, RAT));
+  const face = layer();
+  face.ellipse(hx + 3, RAT_FLOOR - 15, 1.6, 1.8, c(RAT_PINK, 1));
+  face.set(hx - 10, RAT_FLOOR - 7, c(RAT_PINK, 2));
+  face.set(hx - 9, RAT_FLOOR - 8, c(RAT_PINK, 1));
+  cuteEye(face, hx - 1, RAT_FLOOR - 10, 1.9);
+  // Bigotes.
+  for (const dy of [-1, 1]) face.segment([hx - 7, RAT_FLOOR - 7], [hx - 11, RAT_FLOOR - 7 + dy * 2], 0.3, c(RAT, 4));
+  const dust = layer();
+  if (skid)
+    for (const [dx, rad] of [
+      [3, 2.5],
+      [7, 2],
+    ] as const)
+      dust.ellipse(dx, RAT_FLOOR - rad, rad, rad, lit(dx, RAT_FLOOR - rad, rad, rad, DUST));
+  return overlay(build(tail, legs, body, ear, head, dust), face);
+}
+
+// ---------------------------------------------------------------------------
+// Chicharra robot: cuerpo de lata verde con placas, alas transparentes, ojos LED rojos y un
+// parlantito en la panza. Vibra antes de chirriar y abre las alas al chirriar.
+
+function cicadaFrame(pose: 'idle' | 'warn0' | 'warn1' | 'chirp'): Raster {
+  const ox = pose === 'warn0' ? -1 : pose === 'warn1' ? 1 : 0;
+  const open = pose === 'chirp';
+  const wings = layer();
+  if (open) {
+    wings.ellipse(26 + ox, 12, 9, 4, lit(25, 11, 9, 4, WING));
+    wings.ellipse(27 + ox, 26, 8, 3.5, lit(26, 25, 8, 3.5, WING, -0.2));
+  } else {
+    wings.ellipse(27 + ox, 18, 10, 4.5, lit(26, 17, 10, 4.5, WING));
+  }
+  const legs = layer();
+  for (const lx of [16, 20, 24]) legs.segment([lx + ox, 23], [lx + ox - 2, 28], 0.6, c(DARK, 1));
+  const body = layer();
+  body.ellipse(21 + ox, 20, 9, 5.5, lit(19 + ox, 18, 9, 5.5, CICADA));
+  const plates = layer();
+  for (const px of [20, 24, 28]) plates.fill(px + ox, 16, px + ox, 24, (x, y) => body.get(Math.floor(x), Math.floor(y)) !== 0, c(CICADA, 3));
+  const head = layer();
+  head.ellipse(11 + ox, 19, 5.5, 5, lit(10 + ox, 17, 5.5, 5, CICADA, 0.1));
+  const face = layer();
+  for (const [ex, ey] of [
+    [9, 16],
+    [13, 15.5],
+  ] as const)
+    face.ellipse(ex + ox, ey, 1.6, 1.6, (_x, y) => (y < ey ? c(RED, 0) : c(RED, open ? 1 : 2)));
+  // Parlantito en la panza.
+  face.ellipse(19 + ox, 22, 2, 1.6, open ? c(GOLD, 1) : c(DARK, 1));
+  face.set(19 + ox, 22, c(DARK, 3));
+  const antenna = layer();
+  antenna.segment([10 + ox, 14], [6 + ox, 8], 0.5, c(DARK, 1));
+  antenna.set(6 + ox, 8, c(RED, 1));
+  return overlay(build(antenna, wings, legs, body, head), overlay(plates, face));
 }
 
 // ---------------------------------------------------------------------------
@@ -399,6 +509,8 @@ function buildFrames(): SpriteFrame[] {
   for (let i = 0; i < 2; i++) f.push({ name: `fishUp${i}`, raster: fishFrame(true, i) });
   for (let i = 0; i < 2; i++) f.push({ name: `fishDown${i}`, raster: fishFrame(false, i) });
   for (const p of ['perch', 'warn', 'dive', 'fly0', 'fly1'] as const) f.push({ name: `pigeon_${p}`, raster: pigeonFrame(p) });
+  for (const p of ['sniff0', 'sniff1', 'run0', 'run1', 'run2', 'skid'] as const) f.push({ name: `rat_${p}`, raster: ratFrame(p) });
+  for (const p of ['idle', 'warn0', 'warn1', 'chirp'] as const) f.push({ name: `cicada_${p}`, raster: cicadaFrame(p) });
   for (let i = 0; i < 2; i++) f.push({ name: `butterfly${i}`, raster: butterflyFrame(i) });
   for (let i = 0; i < 2; i++) f.push({ name: `bird${i}`, raster: birdFrame(i) });
   for (let i = 0; i < 3; i++) f.push({ name: `poof${i}`, raster: poofFrame(i) });
@@ -429,6 +541,12 @@ export function enemiesSheet(): SheetSpec {
       pigeonWarn: loop(['pigeon_warn', 'pigeon_perch'], 4),
       pigeonDive: loop(['pigeon_dive'], 60),
       pigeonFly: loop(['pigeon_fly0', 'pigeon_fly1'], 5),
+      ratSniff: loop(['rat_sniff0', 'rat_sniff1'], 10),
+      ratRun: loop(['rat_run0', 'rat_run1', 'rat_run2'], 4),
+      ratSkid: loop(['rat_skid'], 60),
+      cicada: loop(['cicada_idle'], 60),
+      cicadaWarn: loop(['cicada_warn0', 'cicada_warn1'], 2),
+      cicadaChirp: loop(['cicada_chirp', 'cicada_idle'], 3),
       butterfly: loop(['butterfly0', 'butterfly1'], 6),
       bird: loop(['bird0', 'bird1'], 5),
       poof: { frames: ['poof0', 'poof1', 'poof2'], timing: { kind: 'fixed', frames: 6 }, loop: false },

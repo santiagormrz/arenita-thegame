@@ -17,7 +17,21 @@ export const CUTSCENES = {
     { kind: 'say', speaker: 'narrador', text: 'La Aspiradora se escapó río arriba, rumbo a las Barrancas.' },
     { kind: 'say', speaker: 'santi', text: '¡Muy bien, chicas! Falta poco para llegar a casa.' },
     { kind: 'say', speaker: 'narrador', text: 'Arenita y Alaska siguen camino a casa por el Parque Urquiza...' },
-    { kind: 'card', title: 'Próxima zona: Barrancas', subtitle: 'Muy pronto', frames: 180 },
+    { kind: 'card', title: 'Próxima zona: Barrancas', frames: 150 },
+  ],
+  /** La Aspiradora baja la pendiente en una cortadora de pasto gigante (Barrancas, acto 2). */
+  barrancasBossIntro: [
+    { kind: 'say', speaker: 'aspiradora', text: '¡Bip! ¡Este parque tiene el pasto demasiado largo! ¡Y demasiados pelos!' },
+    { kind: 'say', speaker: 'aspiradora', text: '¡Mi cortadora los va a dejar al ras! ¡Rrrrum!' },
+    { kind: 'say', speaker: 'alaska', text: '¡Guau!' },
+  ],
+  barrancasBossOutro: [{ kind: 'say', speaker: 'aspiradora', text: '¡Se me trabaron las cuchillas! ¡Ya van a ver en el túnel!' }],
+  /** Entre Barrancas y la zona siguiente. */
+  barrancasEnd: [
+    { kind: 'card', title: '¡Zona Barrancas superada!', frames: 150 },
+    { kind: 'say', speaker: 'narrador', text: 'La Aspiradora huyó hacia el túnel que pasa por debajo del río.' },
+    { kind: 'say', speaker: 'santi', text: '¡Qué lindo está el parque! Sigan así, que ya falta menos.' },
+    { kind: 'card', title: 'Próxima zona: Túnel', subtitle: 'Muy pronto', frames: 180 },
   ],
 } as const satisfies Record<string, readonly CutsceneStep[]>;
 

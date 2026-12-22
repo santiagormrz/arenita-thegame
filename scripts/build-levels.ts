@@ -13,6 +13,8 @@ import { TILE_SIZE } from '../src/config';
 import type { DecoTileset } from '../src/art/tiles/tileset';
 import { costaneraAct1 } from './levels/costanera1';
 import { costaneraAct2 } from './levels/costanera2';
+import { barrancasAct1 } from './levels/barrancas1';
+import { barrancasAct2 } from './levels/barrancas2';
 import { writeTmj } from './levels/tmjWriter';
 import { encodePng } from './png';
 
@@ -23,7 +25,7 @@ mkdirSync(tilesetDir, { recursive: true });
 const only = process.argv[2];
 const decoWritten = new Set<string>();
 
-for (const draft of [costaneraAct1(), costaneraAct2()]) {
+for (const draft of [costaneraAct1(), costaneraAct2(), barrancasAct1(), barrancasAct2()]) {
   if (only && draft.file !== only) continue;
   const { json, collisionMasks } = writeTmj(draft);
   writeFileSync(join(outDir, `${draft.file}.tmj`), JSON.stringify(json));

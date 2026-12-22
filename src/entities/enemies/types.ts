@@ -1,7 +1,14 @@
 import type { Box } from '../../objects/geometry';
 import type { CollisionMap } from '../../physics/collision/types';
 
-export type EnemyKind = 'vacuum' | 'mosquito' | 'fish' | 'pigeon';
+export type EnemyKind = 'vacuum' | 'mosquito' | 'fish' | 'pigeon' | 'rat' | 'cicada';
+
+/** Onda que marea (chirrido de la chicharra): círculo en (x, y). */
+export interface Shockwave {
+  x: number;
+  y: number;
+  radius: number;
+}
 
 /** Enemigo tal como se coloca en el nivel (en la Fase 7 vendrá de Tiled). (x, y) es su centro. */
 export interface EnemySpec {
@@ -33,5 +40,7 @@ export interface Enemy {
   /** Estado para el dibujo (nombre de animación). */
   readonly pose: string;
   hitbox(): Box;
+  /** Onda que marea, si la está largando. */
+  shockwave?(): Shockwave | null;
   step(ctx: EnemyContext): void;
 }

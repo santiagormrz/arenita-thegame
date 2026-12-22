@@ -13,7 +13,19 @@ import { BOSS } from './bossConstants';
  */
 export type BossPhase = 'waiting' | 'intro' | 'ready' | 'fight' | 'defeated' | 'escape' | 'gone';
 
-export type BossKind = 'harpoonBoat';
+export type BossKind = 'harpoonBoat' | 'mower';
+
+/**
+ * Algo del jefe que lastima. `hull` es el cuerpo de la máquina: atacando se rebota contra él (no
+ * le saca vida); `safe` = en este momento no lastima (por ejemplo, la cortadora frenada).
+ */
+export interface HarmBox {
+  box: Box;
+  /** Desde qué x lastima (para salir despedida hacia el otro lado). */
+  fromX: number;
+  hull?: boolean;
+  safe?: boolean;
+}
 
 /** Lo que pasa en un paso del jefe (para sonido y efectos). */
 export type BossEvent =
@@ -140,7 +152,10 @@ export abstract class BossBase {
   /** La parte que se puede golpear (null = ninguna ahora). */
   abstract weakBox(): Box | null;
   /** Lo que lastima a quien lo toca (casco, proyectiles). */
-  abstract harmBoxes(): Box[];
+  abstract harmBoxes(): HarmBox[];
+  /** Centro de La Aspiradora (donde se le pega): para efectos y puntos. */
+  abstract get pilotX(): number;
+  abstract get pilotY(): number;
   /** Vuelve todo a como estaba antes de la pelea. */
   abstract reset(): void;
   /** Avanza la entrada; devuelve true cuando llegó a su lugar. */

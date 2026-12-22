@@ -1,0 +1,73 @@
+import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
+import {
+  BARRANCAS_BACKDROP,
+  cloudsBand,
+  glareImage,
+  hillsBand,
+  islandsBand,
+  riverBand,
+  skyImage,
+  treesBand,
+  type BackdropImage,
+} from './backdrop';
+
+/**
+ * Cómo se arma el fondo con parallax de cada zona: el cielo fijo y las bandas que se repiten en x,
+ * de atrás hacia adelante. Datos puros; `ParallaxBackground` los sube a Phaser.
+ */
+export interface BandLayout {
+  /** Clave de textura (única entre zonas). */
+  key: string;
+  /** Fracción del movimiento horizontal de la cámara (0 = fija en pantalla, en `fixedX`). */
+  factor: number;
+  /** Y en pantalla con la cámara en la altura de referencia. */
+  screenY: number;
+  /** Fracción vertical (si no, la de la capa). */
+  verticalFactor?: number;
+  /** X en pantalla del centro de una capa fija. */
+  fixedX?: number;
+  make: () => BackdropImage;
+}
+
+export interface BackdropLayout {
+  skyKey: string;
+  sky: () => BackdropImage;
+  bands: readonly BandLayout[];
+}
+
+/** El sol de la Costanera, bajo y fijo en pantalla. */
+const COSTANERA_SUN = { x: Math.round(GAME_WIDTH * 0.7), y: 92 } as const;
+const RIVER_Y = 128;
+
+const COSTANERA: BackdropLayout = {
+  skyKey: 'bg-sky',
+  sky: () => skyImage(GAME_WIDTH, GAME_HEIGHT, COSTANERA_SUN.x, COSTANERA_SUN.y),
+  bands: [
+    { key: 'bg-clouds', factor: 0.05, screenY: 14, make: () => cloudsBand(480, 76) },
+    { key: 'bg-river', factor: 0.18, screenY: RIVER_Y, make: () => riverBand(256, 140) },
+    { key: 'bg-glare', factor: 0, screenY: RIVER_Y + 2, verticalFactor: 0.18, fixedX: COSTANERA_SUN.x, make: () => glareImage(64, 60) },
+    { key: 'bg-islands', factor: 0.12, screenY: RIVER_Y - 26, make: () => islandsBand(512, 28) },
+    { key: 'bg-trees', factor: 0.4, screenY: 150, make: () => treesBand(384, 200, 70) },
+  ],
+};
+
+/** Barrancas: el sol alto, el río allá abajo con la otra orilla, lomas con tajos de tierra y la arboleda del parque. */
+const B = BARRANCAS_BACKDROP;
+const BARRANCAS_RIVER_Y = 104;
+const BARRANCAS: BackdropLayout = {
+  skyKey: 'bg-barrancas-sky',
+  sky: () => skyImage(GAME_WIDTH, GAME_HEIGHT, Math.round(GAME_WIDTH * 0.22), 30, B),
+  bands: [
+    { key: 'bg-barrancas-clouds', factor: 0.04, screenY: 6, make: () => cloudsBand(480, 70, B) },
+    { key: 'bg-barrancas-river', factor: 0.1, screenY: BARRANCAS_RIVER_Y, make: () => riverBand(256, 140, B) },
+    { key: 'bg-barrancas-islands', factor: 0.07, screenY: BARRANCAS_RIVER_Y - 20, make: () => islandsBand(512, 22, B) },
+    { key: 'bg-barrancas-hills', factor: 0.22, screenY: 112, make: () => hillsBand(512, 128, B) },
+    { key: 'bg-barrancas-trees', factor: 0.42, screenY: 162, make: () => treesBand(384, 200, 64, B) },
+  ],
+};
+
+const LAYOUTS: Readonly<Record<string, BackdropLayout>> = { costanera: COSTANERA, barrancas: BARRANCAS };
+
+export function backdropLayout(zone: string): BackdropLayout {
+  return LAYOUTS[zone] ?? COSTANERA;
+}

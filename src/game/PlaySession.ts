@@ -8,7 +8,7 @@ import { ENEMY } from '../entities/enemies/enemyConstants';
 import { EnemyWorld } from '../entities/enemies/EnemyWorld';
 import { chainPoints } from '../entities/enemies/scoring';
 import type { Enemy } from '../entities/enemies/types';
-import { box } from '../objects/geometry';
+import { box, touchBox } from '../objects/geometry';
 import type { Level } from '../levels/Level';
 import { OBJ } from '../objects/objectConstants';
 import { ObjectWorld, prevState, type ObjectEvent } from '../objects/ObjectWorld';
@@ -18,7 +18,7 @@ import { flyStep, hurtPlayer, killPlayer, stepPlayer, type PhysicsWorld } from '
 import { updateWater, waterSurfaceAt } from '../physics/player/water';
 import { ARRIVAL, Arrival, type ArrivalEvent } from './arrival';
 import { BOSS } from '../entities/bosses/bossConstants';
-import { BossFight } from './bossFight';
+import { BOSS_CUTSCENES, BossFight } from './bossFight';
 import { Cutscene } from './cutscene';
 import { CUTSCENES, type CutsceneId } from './cutscenes';
 import { EatTracker } from './eating';
@@ -36,6 +36,8 @@ export type GameEvent =
   | { type: 'gameOver' }
   | { type: 'restart' }
   | { type: 'jump' }
+  /** El chirrido de una chicharra la mareó. */
+  | { type: 'dazed' }
   /** Un enemigo eliminado, por quién y cuántos puntos dio. */
   | { type: 'enemy'; x: number; y: number; points: number; by: 'arenita' | 'alaska' | 'ball' }
   | { type: 'bark'; stunned: number }
@@ -143,6 +145,9 @@ export class PlaySession {
     return this.eat.eating || this.arrival?.phase === 'eat';
   }
 
+  /** Frames que le quedan mareada (sin control) por el chirrido de una chicharra. */
+  dazed = 0;
+
   step(input: SessionInput): GameEvent[] {
     this.ticks++;
     const out: GameEvent[] = [];
@@ -153,6 +158,11 @@ export class PlaySession {
 
     if (this.arrival) return this.stepArrival(this.arrival, input, out);
     if (this.cutscene) input = this.stepCutscene(this.cutscene, input, out);
+    // Mareada por el chirrido de una chicharra: sigue con su envión, pero sin control.
+    if (this.dazed > 0) {
+      this.dazed--;
+      input = { ...input, p1: NO_INPUT };
+    }
 
     const p = this.body;
     this.stats.tick();
@@ -163,7 +173,7 @@ export class PlaySession {
       flyStep(p, input.p1);
       this.deathTimer = null;
     } else {
-      this.objects.stepPlatforms([p, this.companion.body]);
+      for (const e of this.objects.stepPlatforms([p, this.companion.body])) out.push(e);
       const prev = prevState(p);
       this.objects.focusLeader(p);
       const ev = stepPlayer(p, input.p1, this.world);
@@ -274,6 +284,10 @@ export class PlaySession {
     const c = this.enemies.touchLeader(p, this.stats.invincible > 0, this.view);
     for (const e of c.defeated) this.defeat(e, chainPoints(this.chain++), 'arenita', out);
     if (c.hurtFrom !== null) this.damage(c.hurtFrom, out);
+    if (this.dazed === 0 && this.stats.invincible === 0 && !p.hurt && this.enemies.dazes(touchBox(p), this.view)) {
+      this.dazed = ENEMY.cicada.dazeFrames;
+      out.push({ type: 'dazed' });
+    }
   }
 
   private defeat(e: Enemy, points: number, by: 'arenita' | 'alaska' | 'ball', out: GameEvent[]): void {
@@ -341,6 +355,7 @@ export class PlaySession {
     this.objects.reset();
     this.enemies.reset();
     this.chain = 0;
+    this.dazed = 0;
     this.endCutscene(out);
     this.bossFight?.reset(this.cam.bounds);
     this.bossWasEscaping = false;
@@ -361,6 +376,7 @@ export class PlaySession {
     this.objects = new ObjectWorld(this.level.map, this.level.objects, this.level.water);
     this.enemies = new EnemyWorld(this.level.enemies);
     this.chain = 0;
+    this.dazed = 0;
     this.cutscene = null;
     this.cutsceneId = null;
     this.cam.bounds = { ...this.level.bounds };
@@ -449,7 +465,7 @@ export class PlaySession {
     const id = this.cutsceneId;
     if (c.step(input.p1.jumpPressed || input.p2.jumpPressed).includes('done')) {
       this.endCutscene(out);
-      if (id === 'costaneraBossIntro') this.bossFight?.boss.fight();
+      if (this.bossFight && id === BOSS_CUTSCENES[this.bossFight.spec.kind].intro) this.bossFight.boss.fight();
     }
     return { ...input, p1: NO_INPUT, p2: NO_INPUT };
   }
@@ -462,7 +478,7 @@ export class PlaySession {
     for (const e of f.step(this.body, this.cam.bounds)) {
       if (e.type === 'arrived') {
         out.push({ type: 'boss', what: 'arrived', x: b.x, y: b.y });
-        this.startCutscene('costaneraBossIntro', out);
+        this.startCutscene(BOSS_CUTSCENES[f.spec.kind].intro, out);
       } else if (e.type === 'blast') {
         this.enemies.poofs.acquire().start(e.x, e.y);
         out.push({ type: 'boss', what: 'blast', x: e.x, y: e.y });
@@ -471,7 +487,7 @@ export class PlaySession {
     }
     // Cuando empieza a escaparse, dice lo suyo.
     const escaping = b.phase === 'escape';
-    if (escaping && !this.bossWasEscaping) this.startCutscene('costaneraBossOutro', out);
+    if (escaping && !this.bossWasEscaping) this.startCutscene(BOSS_CUTSCENES[f.spec.kind].outro, out);
     this.bossWasEscaping = escaping;
     if (fly) return;
     const p = this.body;

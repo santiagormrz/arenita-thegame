@@ -48,6 +48,13 @@ export const SFX = {
   serve: tone('triangle', [392, 523], 0.07, 0.2),
   tick: [{ wave: 'pulse25', from: 1568, at: 0, dur: 0.03, volume: 0.07 }],
   tallyDone: tone('pulse50', [784, 1047, 1319, 1568], 0.06, 0.11),
+  /** Un tablón del puente que se suelta: crujido de madera y un golpe seco. */
+  creak: [
+    { wave: 'pulse12', from: 160, to: 120, at: 0, dur: 0.12, volume: 0.1 },
+    { wave: 'noise', from: 700, at: 0.04, dur: 0.08, volume: 0.14 },
+  ],
+  /** Chirrido de la chicharra que marea: trino agudo que tiembla y baja. */
+  daze: [0, 0.05, 0.1, 0.15].map((at, i): SfxSegment => ({ wave: 'pulse12', from: 2600 - i * 300, to: 2200 - i * 300, at, dur: 0.045, volume: 0.07 })),
   menuMove: [{ wave: 'pulse25', from: 880, at: 0, dur: 0.035, volume: 0.08 }],
   menuSelect: tone('pulse50', [660, 990], 0.05, 0.1),
 } as const satisfies Record<string, readonly SfxSegment[]>;

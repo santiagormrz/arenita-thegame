@@ -2,6 +2,7 @@ import { GAME_WIDTH } from '../../src/config';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { surfaceNear } from '../../scripts/levels/seat';
+import { HarpoonBoat } from '../../src/entities/bosses/HarpoonBoat';
 import { describe, expect, it } from 'vitest';
 import { PlaySession, type GameEvent } from '../../src/game/PlaySession';
 import type { Level } from '../../src/levels/Level';
@@ -87,7 +88,8 @@ describe('jefe de la Costanera (acto 2)', () => {
     expect(b.x1 - b.x0).toBe(GAME_WIDTH);
     expect(level.goal.x).toBeGreaterThan(b.x1);
     const mid = (b.x0 + b.x1) / 2;
-    expect(level.water.some((z) => mid >= z.x0 && mid < z.x1 && z.top === b.surface)).toBe(true);
+    const surface = b.kind === 'lancha' ? b.surface : NaN;
+    expect(level.water.some((z) => mid >= z.x0 && mid < z.x1 && z.top === surface)).toBe(true);
     // Los muelles son piso firme.
     expect(level.map.isSolid(b.x0 + 20, b.floor + 1, Layer.A, 'down')).toBe(true);
     expect(level.map.isSolid(b.x1 - 20, b.floor + 1, Layer.A, 'down')).toBe(true);
@@ -108,7 +110,7 @@ describe('jefe de la Costanera (acto 2)', () => {
     for (let f = 0; f < 60 * 60 * 3 && !won; f++) {
       const p = s.body;
       const fight = s.bossFight;
-      const boat = fight?.boss;
+      const boat = fight?.boss instanceof HarpoonBoat ? fight.boss : null;
       let right = false;
       let left = false;
       let jump = false;

@@ -128,7 +128,7 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - [x] Efectos: crunch del tazón, rebote de la pelota, sorpresa de Alaska (además de los de siempre)
 
 ## Fase 11 — Zonas 2 a 6 (una por sesión)
-- [ ] 11a Barrancas
+- [x] 11a Barrancas (2 actos, puentes que ceden, ratas y chicharras robot, jefe cortadora de pasto, tema propio)
 - [ ] 11b Túnel
 - [ ] 11c Centro
 - [ ] 11d Techos

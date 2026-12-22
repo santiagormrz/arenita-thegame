@@ -58,7 +58,7 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     useWorldCamera(this).setBackgroundColor(BACKGROUND_COLOR);
-    this.parallax = new ParallaxBackground(this, BACKDROP_Y);
+    this.parallax = new ParallaxBackground(this, BACKDROP_Y, 'costanera');
     this.drawGround();
     this.character(arenitaSheet(), 'sit0', GAME_WIDTH / 2 + 18, ARENITA_LAYOUT.ground);
     this.character(alaskaSheet(), 'sit', GAME_WIDTH / 2 - 26, ALASKA_LAYOUT.ground);
