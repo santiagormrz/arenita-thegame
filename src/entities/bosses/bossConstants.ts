@@ -101,3 +101,53 @@ export const MOWER = {
   clumpFlight: 52,
   clumpMaxVx: 3.2,
 } as const;
+
+/** La Aspiradora en un camión robot (jefe del Túnel): persecución sobre la ruta que corre. */
+export const TRUCK = {
+  /** Medio largo y alto del camión; la puerta de atrás está a la izquierda. */
+  bodyHalfWidth: 44,
+  bodyHeight: 46,
+  /** Dónde va el camión normalmente: a esto del borde derecho de la arena (su centro). */
+  homeFromRight: 72,
+  /** Velocidad de la ruta (lo que arrastra a quien pisa el piso), al principio y con la vida al mínimo. */
+  scroll: 2.2,
+  scrollMax: 3,
+  /** Cómo acelera la ruta al empezar y frena al final (px/frame por frame). */
+  scrollRamp: 0.03,
+  /** Entrada: viene desde atrás de la pantalla. */
+  introSpeed: 4,
+  /** Va y viene un poco mientras anda (amplitud y período). */
+  swayAmplitude: 6,
+  swayPeriod: 120,
+  /** Frames de crucero entre ataques, al principio y al final. */
+  cruiseFrames: 90,
+  cruiseFramesMin: 50,
+  /** Abre la puerta (aviso) y tira cubiertas. */
+  doorFrames: 34,
+  /** Después de tirar, La Aspiradora se asoma por la puerta: la ventana para pegarle. */
+  leanFrames: 90,
+  leanFramesMin: 62,
+  /** Mientras se asoma, el camión se arrima hacia atrás esto (px). */
+  leanBack: 70,
+  /** La Aspiradora asomada: alto sobre el piso y medio tamaño. */
+  pilotHeight: 32,
+  pilotHalfWidth: 10,
+  pilotHalfHeight: 11,
+  /** Cubierta: medio tamaño, velocidad hacia atrás sobre la ruta, salto inicial, gravedad y rebote. */
+  tireHalfSize: 7,
+  tireRoll: 1.6,
+  tireVy: -3,
+  tireGravity: 0.25,
+  tireBounce: 0.55,
+  /** Con esta vida o menos tira dos cubiertas, separadas por esto. */
+  doubleTireHp: 5,
+  secondTireDelay: 22,
+  /** Frenada (cada tantos ataques): luces de freno (aviso), marcha atrás y vuelta. */
+  brakeEvery: 3,
+  brakeFrames: 60,
+  brakeFramesMin: 40,
+  reverseSpeed: 5,
+  returnSpeed: 3.2,
+  /** Hasta dónde llega marcha atrás: a esto del borde izquierdo (su cola). */
+  reverseStop: 24,
+} as const;

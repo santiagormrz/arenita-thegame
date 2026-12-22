@@ -118,4 +118,28 @@ export const OBJ = {
     bigEvery: 300,
     riseSpeed: 0.5,
   },
+  tube: {
+    /** Adentro de un tubo se rueda sí o sí, por lo menos a esta velocidad (px/frame). */
+    minSpeed: 6,
+  },
+  car: {
+    /** Medio ancho y alto del auto (px). */
+    halfWidth: 20,
+    height: 18,
+    speed: 7,
+    /** Frames entre autos, y cuántos antes se prenden las luces y suena la bocina (aviso). */
+    period: 220,
+    warn: 70,
+  },
+  leak: {
+    /** Medio ancho del chorro (px). */
+    halfWidth: 7,
+    /** Frames que gotea (aviso) y que larga el chorro. */
+    drip: 110,
+    gush: 80,
+    /** En el chorro: frena en el piso y empuja hacia abajo en el aire. */
+    drag: 0.9,
+    push: 0.5,
+    airDrag: 0.94,
+  },
 } as const;

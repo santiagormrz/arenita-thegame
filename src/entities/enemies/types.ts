@@ -1,7 +1,7 @@
 import type { Box } from '../../objects/geometry';
 import type { CollisionMap } from '../../physics/collision/types';
 
-export type EnemyKind = 'vacuum' | 'mosquito' | 'fish' | 'pigeon' | 'rat' | 'cicada';
+export type EnemyKind = 'vacuum' | 'mosquito' | 'fish' | 'pigeon' | 'rat' | 'cicada' | 'roach';
 
 /** Onda que marea (chirrido de la chicharra): círculo en (x, y). */
 export interface Shockwave {
@@ -40,6 +40,8 @@ export interface Enemy {
   /** Estado para el dibujo (nombre de animación). */
   readonly pose: string;
   hitbox(): Box;
+  /** Giro para el dibujo (grados, horario): las cucarachas en paredes y techos. */
+  readonly angle?: number;
   /** Onda que marea, si la está largando. */
   shockwave?(): Shockwave | null;
   step(ctx: EnemyContext): void;

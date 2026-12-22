@@ -85,6 +85,9 @@ function walkTo(p: PlayerBody, x: number): boolean {
 /** F4 deja a Arenita esto antes de la arena del jefe (px). */
 const BOSS_WARP_BACK = 120;
 
+/** Los sonidos de objetos (bocinas, chorros) se oyen hasta esto fuera de la pantalla (px). */
+const NEAR_VIEW = 96;
+
 /** Alaska arranca un poco detrás de Arenita. */
 const COMPANION_START_OFFSET = 26;
 
@@ -177,6 +180,7 @@ export class PlaySession {
       const prev = prevState(p);
       this.objects.focusLeader(p);
       const ev = stepPlayer(p, input.p1, this.world);
+      this.bossFight?.carry(p);
       this.bossFight?.confine(p, this.cam.bounds);
       if (ev.spindashReleased) this.cam.lag();
       if (ev.jumped) out.push({ type: 'jump' });
@@ -184,7 +188,8 @@ export class PlaySession {
       for (const e of this.objects.interactLeader(p, prev, ev)) this.applyObjectEvent(e, out);
       if (!p.dead && p.y > this.level.deathY) this.kill(out);
     }
-    this.objects.step();
+    // Bocinas y chorros: solo los que están cerca de la pantalla.
+    for (const e of this.objects.step()) if (this.nearView(e)) out.push(e);
     this.enemies.step({ map: this.level.map, target: p }, this.view);
     if (!input.fly) this.leaderVsEnemies(out);
     this.stepBoss(input.fly, out);
@@ -254,6 +259,12 @@ export class PlaySession {
   private splash(p: PlayerBody, out: GameEvent[]): void {
     if (updateWater(p, this.level.water) === null) return;
     out.push({ type: 'splash', x: p.x, y: waterSurfaceAt(this.level.water, p.x) ?? p.y });
+  }
+
+  private nearView(e: ObjectEvent): boolean {
+    if (!('x' in e) || !('y' in e)) return true;
+    const v = this.view;
+    return e.x > v.x - NEAR_VIEW && e.x < v.x + v.w + NEAR_VIEW && e.y > v.y - NEAR_VIEW && e.y < v.y + v.h + NEAR_VIEW;
   }
 
   /** Daño a Arenita desde x (pinches; en la Fase 6, enemigos). */
@@ -326,7 +337,7 @@ export class PlaySession {
     let lives = 0;
     if (e.type === 'croqueta') lives = this.stats.addCroquetas(1);
     else if (e.type === 'monitor') lives = this.stats.applyMonitor(e.kind);
-    else if (e.type === 'spikes') this.damage(e.x, out);
+    else if (e.type === 'spikes' || e.type === 'car') this.damage(e.x, out);
     for (let i = 0; i < lives; i++) out.push({ type: 'lifeUp' });
   }
 
@@ -415,13 +426,16 @@ export class PlaySession {
       view,
       deathY: this.level.deathY,
       bossActive: this.bossFight?.active ?? false,
-      chaseActive: false,
+      chaseActive: this.bossFight?.chasing ?? false,
       weakEnemyNear: this.enemies.anyNear(a.x, a.y, COMPANION.barkRadius, view),
     };
     const prev = prevState(a);
     this.objects.focusCompanion(a);
     this.lastCompanionEvents = this.companion.step(this.body, input.p1, input.p2, ctx, this.world);
-    if (this.companion.mode !== 'respawn') this.bossFight?.confine(a, this.cam.bounds);
+    if (this.companion.mode !== 'respawn') {
+      this.bossFight?.carry(a);
+      this.bossFight?.confine(a, this.cam.bounds);
+    }
     if (this.companion.mode !== 'respawn') {
       this.splash(a, out);
       this.objects.interactCompanion(a, prev, { ...noStepEvents, hitWall: a.pushing });

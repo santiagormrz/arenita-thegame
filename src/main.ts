@@ -92,6 +92,8 @@ installSystemKeys({
   act2: () => playLevel('costanera-2'),
   act3: () => playLevel('barrancas-1'),
   act4: () => playLevel('barrancas-2'),
+  act5: () => playLevel('tunel-1'),
+  act6: () => playLevel('tunel-2'),
   sandbox: () => playLevel('sandbox'),
 });
 

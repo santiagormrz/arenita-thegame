@@ -71,6 +71,24 @@ export const ENEMY = {
     skidFrames: 24,
     skidSpeed: 1.5,
   },
+  roach: {
+    /** Medio largo y medio alto (en el piso; en las paredes se da vuelta). */
+    halfLength: 8,
+    halfHeight: 5,
+    speed: 0.9,
+    /** Cerca de Arenita corre más rápido. */
+    scurrySpeed: 2.2,
+    scurryRange: 80,
+    /** Busca la superficie más cercana a esta distancia al aparecer. */
+    reach: 24,
+    /** No se aleja de su lugar más que esto. */
+    leash: 160,
+    /** Las del techo se dejan caer si Arenita pasa abajo (distancia en x y alto máximo). */
+    dropRange: 18,
+    dropDepth: 200,
+    gravity: 0.25,
+    maxFall: 6,
+  },
   cicada: {
     halfWidth: 8,
     halfHeight: 8,

@@ -5,6 +5,10 @@ import {
   glareImage,
   hillsBand,
   islandsBand,
+  lampsBand,
+  laneBand,
+  tunnelWallBand,
+  vaultImage,
   riverBand,
   signBand,
   skyImage,
@@ -69,7 +73,18 @@ const BARRANCAS: BackdropLayout = {
   ],
 };
 
-const LAYOUTS: Readonly<Record<string, BackdropLayout>> = { costanera: COSTANERA, barrancas: BARRANCAS };
+/** Túnel bajo el río: la bóveda oscura, la pared de azulejos, las luces y el carril de enfrente. */
+const TUNEL: BackdropLayout = {
+  skyKey: 'bg-tunel-vault',
+  sky: () => vaultImage(GAME_WIDTH, GAME_HEIGHT),
+  bands: [
+    { key: 'bg-tunel-wall', factor: 0.3, screenY: 34, make: () => tunnelWallBand(384, 132) },
+    { key: 'bg-tunel-lamps', factor: 0.3, screenY: 18, make: () => lampsBand(96, 30) },
+    { key: 'bg-tunel-lane', factor: 0.4, screenY: 162, make: () => laneBand(256, 80) },
+  ],
+};
+
+const LAYOUTS: Readonly<Record<string, BackdropLayout>> = { costanera: COSTANERA, barrancas: BARRANCAS, tunel: TUNEL };
 
 export function backdropLayout(zone: string): BackdropLayout {
   return LAYOUTS[zone] ?? COSTANERA;

@@ -44,7 +44,7 @@ export class EnemyRenderer {
       mark.setVisible(visible && e.stun > 0);
       if (!visible) return;
       const shake = e.stun > 0 ? (Math.floor(ticks / 3) % 2 === 0 ? STUN_SHAKE : -STUN_SHAKE) : 0;
-      s.setPosition(Math.round(e.x) + shake, Math.round(e.y)).setFlipX(e.facing > 0);
+      s.setPosition(Math.round(e.x) + shake, Math.round(e.y)).setFlipX(e.facing > 0).setAngle(e.angle ?? 0);
       // Aturdido: queda quieto en el cuadro actual.
       if (e.stun === 0) s.setFrame(this.frame(e.pose, ticks));
       mark.setPosition(Math.round(e.x), Math.round(e.y) - 10);

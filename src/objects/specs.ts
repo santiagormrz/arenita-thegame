@@ -24,4 +24,10 @@ export type ObjectSpec =
   /** Puente de madera que cede: (x, y) borde izquierdo y superior. */
   | { type: 'bridge'; x: number; y: number; width: number }
   /** Burbujero en el fondo del agua: (x, y) = piso. Larga burbujas; las grandes dan aire. */
-  | { type: 'bubbles'; x: number; y: number };
+  | { type: 'bubbles'; x: number; y: number }
+  /** Tubo: rectángulo donde se rueda sí o sí hacia `dir`. */
+  | { type: 'tube'; x: number; y: number; width: number; height: number; dir: 1 | -1 }
+  /** Carril de autos de x a x + width, con el piso en y. `offset` desfasa el primer auto (frames). */
+  | { type: 'cars'; x: number; y: number; width: number; dir: 1 | -1; offset: number }
+  /** Filtración: grieta del techo en (x, y) y chorro hasta `floor`. */
+  | { type: 'leak'; x: number; y: number; floor: number; offset: number };

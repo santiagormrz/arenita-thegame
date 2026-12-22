@@ -129,7 +129,7 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 
 ## Fase 11 — Zonas 2 a 6 (una por sesión)
 - [x] 11a Barrancas (2 actos, puentes que ceden, ratas y chicharras robot, jefe cortadora de pasto, tema propio)
-- [ ] 11b Túnel
+- [x] 11b Túnel (2 actos, tubos, autos, filtraciones, cucarachas que trepan, persecución del camión robot, tema propio)
 - [ ] 11c Centro
 - [ ] 11d Techos
 - [ ] 11e Vicoer

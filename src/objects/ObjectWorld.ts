@@ -6,6 +6,9 @@ import { Bridge } from './Bridge';
 import { BubbleVent } from './BubbleVent';
 import { Camalote } from './Camalote';
 import { Bowl } from './Bowl';
+import { CarLane } from './CarLane';
+import { Leak } from './Leak';
+import { Tube } from './Tube';
 import type { LooseCroqueta} from './croquetas';
 import { Croqueta, scatterCroquetas } from './croquetas';
 import { touchBox } from './geometry';
@@ -27,7 +30,14 @@ export type ObjectEvent =
   | { type: 'bowl'; bowl: Bowl }
   | { type: 'spikes'; x: number }
   /** Un tablón de puente empezó a caer. */
-  | { type: 'plank'; x: number; y: number };
+  | { type: 'plank'; x: number; y: number }
+  /** Entró a un tubo. */
+  | { type: 'tube' }
+  /** Un auto la atropelló (lastima desde x). */
+  | { type: 'car'; x: number }
+  /** Bocina de un auto que viene, o chorro de una filtración (en x, y). */
+  | { type: 'horn'; x: number; y: number }
+  | { type: 'gush'; x: number; y: number };
 
 /** Dónde estaba el personaje antes de su paso físico. */
 export interface PrevState {
@@ -53,6 +63,9 @@ export class ObjectWorld {
   camalotes: Camalote[] = [];
   vents: BubbleVent[] = [];
   bridges: Bridge[] = [];
+  tubes: Tube[] = [];
+  cars: CarLane[] = [];
+  leaks: Leak[] = [];
   readonly bowls: Bowl[] = [];
   /** El último tazón activado (punto de reaparición). */
   checkpoint: Bowl | null = null;
@@ -82,6 +95,9 @@ export class ObjectWorld {
     this.camalotes = [];
     this.vents = [];
     this.bridges = [];
+    this.tubes = [];
+    this.cars = [];
+    this.leaks = [];
     for (const s of this.specs) {
       switch (s.type) {
         case 'croqueta':
@@ -112,6 +128,15 @@ export class ObjectWorld {
           break;
         case 'bridge':
           this.bridges.push(new Bridge(s.x, s.y, s.width));
+          break;
+        case 'tube':
+          this.tubes.push(new Tube(s.x, s.y, s.width, s.height, s.dir));
+          break;
+        case 'cars':
+          this.cars.push(new CarLane(s.x, s.x + s.width, s.y, s.dir, s.offset));
+          break;
+        case 'leak':
+          this.leaks.push(new Leak(s.x, s.y, s.floor, s.offset));
           break;
         case 'bubbles':
           this.vents.push(new BubbleVent(s.x, s.y, waterSurfaceAt(this.water, s.x) ?? s.y - 64));
@@ -150,6 +175,7 @@ export class ObjectWorld {
     for (const m of this.monitors) if (m.tryBreak(p, touch)) out.push({ type: 'monitor', kind: m.kind, x: m.x, y: m.floorY });
     this.interactMovers(p, prev, ev, out);
     for (const s of this.spikes) if (s.hurts(p)) out.push({ type: 'spikes', x: p.x + p.facing });
+    for (const c of this.cars) if (c.hurts(touch)) out.push({ type: 'car', x: c.carX });
     for (const b of this.bowls) {
       if (b.check(prev.x, prev.y, p)) {
         this.checkpoint = b;
@@ -170,6 +196,8 @@ export class ObjectWorld {
     for (const s of this.springs) if (s.interact(p, ev)) out.push({ type: 'spring' });
     for (const b of this.boosters) if (b.interact(p)) out.push({ type: 'booster' });
     for (const r of this.ramps) if (r.interact(p, prev.x, prev.grounded)) out.push({ type: 'ramp' });
+    for (const t of this.tubes) if (t.interact(p)) out.push({ type: 'tube' });
+    for (const l of this.leaks) l.interact(p);
   }
 
   /** Desparrama croquetas (al recibir daño). */
@@ -177,13 +205,17 @@ export class ObjectWorld {
     this.loose.push(...scatterCroquetas(x, y, count));
   }
 
-  /** Animaciones y croquetas sueltas. */
-  step(): void {
+  /** Animaciones, autos, filtraciones y croquetas sueltas. Devuelve bocinas y chorros. */
+  step(): ObjectEvent[] {
+    const out: ObjectEvent[] = [];
+    for (const c of this.cars) if (c.step() === 'horn') out.push({ type: 'horn', x: c.entryX, y: c.floor });
+    for (const l of this.leaks) if (l.step() === 'gush') out.push({ type: 'gush', x: l.x, y: l.floor });
     for (const c of this.loose) c.step(this.map.base);
     this.loose = this.loose.filter((c) => !c.gone);
     for (const m of this.monitors) m.step();
     for (const s of this.springs) s.step();
     for (const b of this.bowls) b.step();
     for (const v of this.vents) v.step();
+    return out;
   }
 }

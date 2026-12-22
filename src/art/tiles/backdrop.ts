@@ -424,6 +424,114 @@ export function signBand(width: number, height: number, pal: BackdropPalette = B
   return img;
 }
 
+// ---------------------------------------------------------------------------
+// Túnel bajo el río: bóveda oscura, pared de azulejos con la franja azul, luces de sodio y el
+// carril de enfrente.
+
+/** Colores del túnel. */
+export const TUNNEL_BACKDROP = {
+  vault: [0x10131c, 0x161a26, 0x1e2332, 0x262c3e, 0x2e364a],
+  tile: { light: [0xe6e0cc, 0xcfc8b2, 0xa8a290, 0x7c7868], mortar: [0xb6b09c, 0x9a947f, 0x77725f, 0x57534a] },
+  stripe: [0x5a88c8, 0x3e68a6, 0x2c4c80],
+  grime: 0x5e5a4c,
+  lamp: { core: 0xfff4c8, light: 0xffd07a, glow: 0xe89a48, housing: 0x3a3e4c },
+  road: [0x4a4e5c, 0x3c404c, 0x30333e],
+  rail: [0xd0d6e0, 0x9aa2b2, 0x646a7c],
+  sos: [0xffa040, 0xd86a2a],
+} as const;
+
+/** La bóveda: casi negra arriba, un poco más clara abajo (fija en pantalla). */
+export function vaultImage(width: number, height: number): BackdropImage {
+  const img = image(width, height);
+  const g = TUNNEL_BACKDROP.vault;
+  const bands = g.length - 1;
+  for (let y = 0; y < height; y++) {
+    const t = Math.min(bands - 0.001, (y / height) * bands);
+    const i = Math.floor(t);
+    for (let x = 0; x < width; x++) put(img, x, y, (t - i > bayer(x, y) ? g[i + 1] : g[i]) ?? 0);
+  }
+  return img;
+}
+
+/** Luz de las lámparas (0 a oscuras, 1 justo abajo): una cada `every` px. */
+function lampLight(x: number, every: number): number {
+  const d = Math.abs(((x % every) + every) % every - every / 2) / (every / 2);
+  return 1 - d * d;
+}
+
+/**
+ * La pared de enfrente: azulejos claros con una franja azul, sucia abajo, iluminada a manchas
+ * por las lámparas y con un tablerito naranja de emergencia (SOS) cada tanto.
+ */
+export function tunnelWallBand(width: number, height: number): BackdropImage {
+  const img = image(width, height);
+  const P = TUNNEL_BACKDROP;
+  const lampEvery = width / 4;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const light = lampLight(x, lampEvery) * (1 - y / (height * 1.6));
+      const shade = Math.min(3, Math.max(0, Math.floor((1 - light) * 3.2 + bayer(x, y) * 0.9)));
+      const joint = y % 7 === 6 || (x + (Math.floor(y / 7) % 2) * 6) % 12 === 11;
+      let c: number = (joint ? P.tile.mortar[shade] : P.tile.light[shade]) ?? 0;
+      // Franja azul.
+      const sy = y - Math.floor(height * 0.38);
+      if (sy >= 0 && sy < 6) c = (P.stripe[Math.min(2, (sy === 0 ? 0 : sy === 5 ? 2 : 1) + (shade > 2 ? 1 : 0))] ?? 0);
+      // Mugre abajo (tramada) y chorreaduras.
+      const grime = (y - height * 0.7) / (height * 0.3) + (hash2(x >> 2, 3) - 0.5) * 0.4;
+      if (grime > bayer(x, y) + 0.2) c = P.grime;
+      put(img, x, y, c);
+    }
+  // Tableritos de emergencia.
+  for (let k = 0; k < 2; k++) {
+    const x0 = Math.floor(width * (0.27 + k * 0.5));
+    const y0 = Math.floor(height * 0.5);
+    for (let y = y0; y < y0 + 12; y++)
+      for (let x = x0; x < x0 + 10; x++) {
+        const edge = x === x0 || y === y0 || x === x0 + 9 || y === y0 + 11;
+        put(img, x, y, edge ? P.lamp.housing : (y < y0 + 4 ? P.sos[0] : P.sos[1]));
+      }
+  }
+  return img;
+}
+
+/** Fila de lámparas de sodio en el techo con su resplandor. */
+export function lampsBand(width: number, height: number): BackdropImage {
+  const img = image(width, height);
+  const L = TUNNEL_BACKDROP.lamp;
+  const cx = width / 2;
+  const cy = 5;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const dx = (x - cx) / 26;
+      const dy = (y - cy) / 14;
+      const d = Math.hypot(dx, dy);
+      if (Math.abs(x - cx) <= 12 && y >= 2 && y <= 7) put(img, x, y, y === 2 || y === 7 || Math.abs(x - cx) === 12 ? L.housing : y === 6 ? L.light : L.core);
+      else if (y > 7 && d < 1 && bayer(x, y) > 0.35 + d * 0.65) put(img, x, y, d < 0.5 ? L.light : L.glow);
+    }
+  return img;
+}
+
+/** El carril de enfrente: baranda, banquina y el asfalto con la raya amarilla. */
+export function laneBand(width: number, height: number): BackdropImage {
+  const img = image(width, height);
+  const P = TUNNEL_BACKDROP;
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      let c: number;
+      if (y < 2) c = P.rail[0];
+      else if (y < 4) c = P.rail[1];
+      else if (y < 12) c = x % 32 < 2 ? P.rail[2] : -1;
+      else if (y < 14) c = P.rail[2];
+      else {
+        const shade = Math.min(2, Math.floor((y - 14) / ((height - 14) / 3)));
+        c = P.road[shade] ?? 0;
+        if (y === 22 && x % 32 < 16) c = 0xd8b040;
+      }
+      if (c >= 0) put(img, x, y, c);
+    }
+  return img;
+}
+
 /** ¿La imagen empalma en x? (la columna 0 sigue a la última sin salto de cobertura). */
 export function seamGap(img: BackdropImage): number {
   let diff = 0;

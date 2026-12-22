@@ -108,6 +108,9 @@ const EVENT_SFX: Readonly<Partial<Record<GameEvent['type'], SfxName>>> = {
   dazed: 'daze',
   splash: 'splash',
   bark: 'bark',
+  horn: 'horn',
+  gush: 'gush',
+  tube: 'tube',
 };
 
 /** Sonidos de la pelota de Alaska. */
@@ -459,7 +462,7 @@ export class GameScene extends Phaser.Scene {
     const camY = Math.round(s.cam.y);
     this.cameras.main.setScroll(camX, camY);
     this.backdrop?.setTilePosition(Math.floor(camX * 0.25), Math.floor(camY * 0.25));
-    this.parallax?.update(camX, camY);
+    this.parallax?.update(camX + (s.bossFight?.boss.travelled ?? 0), camY);
     this.water?.render(s.objects, s.ticks, { x: camX, y: camY, width: GAME_WIDTH, height: GAME_HEIGHT });
     this.titleCard.render(s.ticks);
     this.helpText.setVisible(debug.visible && !s.cutscene && !this.zoneOutro);

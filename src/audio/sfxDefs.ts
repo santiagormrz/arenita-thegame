@@ -55,6 +55,15 @@ export const SFX = {
   ],
   /** Chirrido de la chicharra que marea: trino agudo que tiembla y baja. */
   daze: [0, 0.05, 0.1, 0.15].map((at, i): SfxSegment => ({ wave: 'pulse12', from: 2600 - i * 300, to: 2200 - i * 300, at, dur: 0.045, volume: 0.07 })),
+  /** Bocina de auto (dos tonos desafinados) y su motor pasando. */
+  horn: [
+    { wave: 'pulse50', from: 392, at: 0, dur: 0.28, volume: 0.09 },
+    { wave: 'pulse25', from: 466, at: 0, dur: 0.28, volume: 0.07 },
+  ],
+  /** Chorro de una filtración: ruido que se abre. */
+  gush: [{ wave: 'noise', from: 500, to: 1600, at: 0, dur: 0.45, volume: 0.1 }],
+  /** Entrar a un tubo: "fiuuu" que sube. */
+  tube: [{ wave: 'pulse12', from: 300, to: 1400, at: 0, dur: 0.22, volume: 0.1 }, { wave: 'noise', from: 3000, at: 0, dur: 0.2, volume: 0.05 }],
   menuMove: [{ wave: 'pulse25', from: 880, at: 0, dur: 0.035, volume: 0.08 }],
   menuSelect: tone('pulse50', [660, 990], 0.05, 0.1),
 } as const satisfies Record<string, readonly SfxSegment[]>;

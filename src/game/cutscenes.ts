@@ -31,7 +31,20 @@ export const CUTSCENES = {
     { kind: 'card', title: '¡Zona Barrancas superada!', frames: 150 },
     { kind: 'say', speaker: 'narrador', text: 'La Aspiradora huyó hacia el túnel que pasa por debajo del río.' },
     { kind: 'say', speaker: 'santi', text: '¡Qué lindo está el parque! Sigan así, que ya falta menos.' },
-    { kind: 'card', title: 'Próxima zona: Túnel', subtitle: 'Muy pronto', frames: 180 },
+    { kind: 'card', title: 'Próxima zona: Túnel', frames: 180 },
+  ],
+  tunelBossIntro: [
+    { kind: 'say', speaker: 'aspiradora', text: '¡Bip! ¡Túnel despejado, sin gatas ni perras! ¡A toda máquina!' },
+    { kind: 'say', speaker: 'aspiradora', text: '¡Mi camión levanta toda la tierra de la ruta! ¡Y a ustedes también!' },
+    { kind: 'say', speaker: 'arenita', text: '¡Miau!' },
+  ],
+  tunelBossOutro: [{ kind: 'say', speaker: 'aspiradora', text: '¡Pinché las cuatro gomas! ¡Me voy por el centro!' }],
+  /** Entre el Túnel y la zona siguiente. */
+  tunelEnd: [
+    { kind: 'card', title: '¡Zona Túnel superada!', frames: 150 },
+    { kind: 'say', speaker: 'narrador', text: 'Del otro lado del túnel, La Aspiradora se escapó hacia las calles del centro.' },
+    { kind: 'say', speaker: 'santi', text: '¡Salieron enteras del túnel! ¡Qué valientes!' },
+    { kind: 'card', title: 'Próxima zona: Centro', subtitle: 'Muy pronto', frames: 180 },
   ],
 } as const satisfies Record<string, readonly CutsceneStep[]>;
 

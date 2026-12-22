@@ -180,6 +180,17 @@ export function pushPlayer(p: PlayerBody, gsp: number, lockFrames: number): void
   p.controlLock = Math.max(p.controlLock, lockFrames);
 }
 
+/** Tubo: en el piso, la hace bolita y la lleva hacia `dir` a por lo menos `minSpeed`. */
+export function rollPlayer(p: PlayerBody, minSpeed: number, dir: 1 | -1): void {
+  if (p.dead || !p.grounded) return;
+  if (!p.rolling) setBall(p, true, MODE_DOWN[modeFromAngle(p.angle)] ?? FLOOR_DOWN);
+  p.spindashing = false;
+  p.crouching = false;
+  p.spinrev = 0;
+  if (p.gsp * dir < minSpeed) p.gsp = dir * minSpeed;
+  p.facing = dir;
+}
+
 /** Modo de vuelo libre (debug): sin colisiones. */
 export function flyStep(p: PlayerBody, input: PhysicsInput): void {
   const speed = input.jumpHeld ? PHYS.flyFastSpeed : PHYS.flySpeed;

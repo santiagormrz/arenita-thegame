@@ -303,6 +303,15 @@ function readObjects(list: Json[], warnings: string[]): ParsedObjects {
       case 'puente':
         out.objects.push({ type: 'bridge', x, y, width: w || 96 });
         break;
+      case 'tubo':
+        out.objects.push({ type: 'tube', x, y, width: w, height: h, dir: sideOf(p.get('dir'), 1) });
+        break;
+      case 'autos':
+        out.objects.push({ type: 'cars', x, y: floor, width: w, dir: sideOf(p.get('dir'), 1), offset: Number(p.get('desfase') ?? 0) });
+        break;
+      case 'filtracion':
+        out.objects.push({ type: 'leak', x: cx, y, floor, offset: Number(p.get('desfase') ?? 0) });
+        break;
       case 'burbujas':
         out.objects.push({ type: 'bubbles', x: cx, y: floor });
         break;
@@ -330,8 +339,10 @@ function readObjects(list: Json[], warnings: string[]): ParsedObjects {
           break;
         }
         // Lancha: `superficie` = y del agua. Cortadora: el borde de abajo es el piso del llano de
-        // abajo y el de arriba el del llano de arriba (la pendiente va entre los dos).
-        if (name === 'cortadora') out.boss = { kind: 'cortadora', x0: x, x1: x + w, floor: y + h, rise: h };
+        // abajo y el de arriba el del llano de arriba (la pendiente va entre los dos). Camión: el
+        // borde de arriba es el piso de la ruta.
+        if (name === 'camion') out.boss = { kind: 'camion', x0: x, x1: x + w, floor: y };
+        else if (name === 'cortadora') out.boss = { kind: 'cortadora', x0: x, x1: x + w, floor: y + h, rise: h };
         else out.boss = { kind: 'lancha', x0: x, x1: x + w, floor: y, surface: Number(p.get('superficie') ?? y + 16) };
         break;
       }

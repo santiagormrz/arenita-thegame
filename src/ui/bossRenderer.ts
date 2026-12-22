@@ -4,7 +4,9 @@ import { bossSheet } from '../art/sprites/boss';
 import type { BossBase } from '../entities/bosses/Boss';
 import { HarpoonBoat } from '../entities/bosses/HarpoonBoat';
 import { Mower } from '../entities/bosses/Mower';
-import { MOWER_BASE } from '../art/sprites/boss';
+import { MOWER_BASE, TRUCK_BASE, TRUCK_LEFT, BOSS_FRAME_W } from '../art/sprites/boss';
+import { Truck } from '../entities/bosses/Truck';
+import { TRUCK } from '../entities/bosses/bossConstants';
 
 /** El jefe va con los personajes; el agua (más adelante) tapa la parte hundida del casco. */
 const DEPTH = { boat: 1.4, pilot: 1.6, harpoon: 2.5 } as const;
@@ -13,6 +15,8 @@ const ROPE_SHADE = 0x8a7a64;
 /** Titileo al recibir un golpe y del aviso antes de disparar (frames). */
 const BLINK = 3;
 const AIM_BLINK = 6;
+/** Rayas de la ruta del camión: cada cuánto (px); la mitad es raya. */
+const ROAD_DASH = 40;
 
 /** Dibuja a La Aspiradora en su máquina: la lancha (casco, arpón, soga) o la cortadora (y sus terrones). */
 export class BossRenderer {
@@ -23,6 +27,10 @@ export class BossRenderer {
   private readonly rope: Phaser.GameObjects.Graphics;
   private readonly mower: Phaser.GameObjects.Image;
   private readonly clumps: Phaser.GameObjects.Image[] = [];
+  private readonly truck: Phaser.GameObjects.Image;
+  private readonly tires: Phaser.GameObjects.Image[] = [];
+  /** Rayas de la ruta (abajo de los personajes). */
+  private readonly road: Phaser.GameObjects.Graphics;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.boat = scene.add.image(0, 0, this.key, 'boat').setDepth(DEPTH.boat).setVisible(false);
@@ -30,17 +38,68 @@ export class BossRenderer {
     this.harpoon = scene.add.image(0, 0, this.key, 'harpoon').setDepth(DEPTH.harpoon).setVisible(false);
     this.rope = scene.add.graphics().setDepth(DEPTH.harpoon - 0.1);
     this.mower = scene.add.image(0, 0, this.key, 'mower0').setDepth(DEPTH.boat).setVisible(false);
+    this.truck = scene.add.image(0, 0, this.key, 'truck0').setDepth(DEPTH.boat).setVisible(false);
+    this.road = scene.add.graphics().setDepth(0.4);
   }
 
   render(b: BossBase | null, ticks: number): void {
     this.rope.clear();
+    this.road.clear();
+    if (!(b instanceof Truck)) {
+      this.truck.setVisible(false);
+      for (const t of this.tires) t.setVisible(false);
+    }
     if (b instanceof HarpoonBoat) {
       this.mower.setVisible(false);
       this.renderBoat(b, ticks);
+    } else if (b instanceof Truck) {
+      for (const o of [this.boat, this.harpoon, this.mower]) o.setVisible(false);
+      for (const c of this.clumps) c.setVisible(false);
+      this.renderTruck(b, ticks);
     } else {
       for (const o of [this.boat, this.harpoon]) o.setVisible(false);
       this.renderMower(b instanceof Mower ? b : null, ticks);
     }
+  }
+
+  /** El camión, las cubiertas, las luces de freno y las rayas de la ruta que corre. */
+  private renderTruck(b: Truck, ticks: number): void {
+    const visible = b.visible;
+    const floor = b.arena.floor;
+    // Rayas de la ruta: se mueven con lo recorrido (también antes y después de la pelea).
+    if (b.travelled > 0 && b.phase !== 'gone') {
+      const off = b.travelled % ROAD_DASH;
+      for (let x = b.arena.x0 - off; x < b.arena.x1; x += ROAD_DASH) {
+        const x0 = Math.max(b.arena.x0, Math.round(x));
+        const x1 = Math.min(b.arena.x1, Math.round(x + ROAD_DASH / 2));
+        if (x1 > x0) this.road.fillStyle(0xffd23f, 1).fillRect(x0, floor + 6, x1 - x0, 2);
+      }
+    }
+    this.truck.setVisible(visible);
+    for (const t of this.tires) t.setVisible(false);
+    if (!visible) {
+      this.pilot.setVisible(false);
+      return;
+    }
+    const spin = b.scroll > 0 || b.phase === 'escape' ? Math.floor(ticks / 3) % 2 : 0;
+    const open = b.door > 0.5;
+    const shake = b.phase === 'defeated' ? (ticks % 6 < 3 ? 1 : 0) : 0;
+    // El camión ocupa del x TRUCK_LEFT al final del cuadro: se corre para que su centro quede en b.x.
+    const left = Math.round(b.x - TRUCK.bodyHalfWidth) - TRUCK_LEFT;
+    this.truck
+      .setFrame(`${open ? 'truckOpen' : 'truck'}${spin}`)
+      .setPosition(left + BOSS_FRAME_W / 2 + shake, floor - TRUCK_BASE)
+      .setFlipX(false);
+    // Luces de freno: titilan como aviso (fijas con "reducir destellos").
+    if (b.braking && (reduceFlashes() || Math.floor(ticks / 5) % 2 === 0)) {
+      this.rope.fillStyle(0xff3a2a, 1).fillRect(left + TRUCK_LEFT, floor - 16, 3, 5);
+      this.rope.fillStyle(0xff8a6a, 0.35).fillCircle(left + TRUCK_LEFT, floor - 14, 7);
+    }
+    const shown = (b.engaged && b.mode === 'lean') || b.phase === 'defeated' || b.phase === 'escape';
+    if (shown) this.pilotPose(b, false, ticks, b.pilotX, b.pilotY, false);
+    else this.pilot.setVisible(false);
+    while (this.tires.length < b.tires.length) this.tires.push(this.scene.add.image(0, 0, this.key, 'tire').setDepth(DEPTH.harpoon));
+    b.tires.forEach((t, i) => this.tires[i]?.setVisible(true).setPosition(Math.round(t.x), Math.round(t.y)).setAngle((-t.spin * 8) % 360));
   }
 
   /** La pose de La Aspiradora (igual en las dos máquinas). */

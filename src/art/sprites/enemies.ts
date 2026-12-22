@@ -52,6 +52,8 @@ const RAT = ramp(0xd8d4dc, 0xaea8b8, 0x88809a, 0x66607a, 0x4a4560);
 const RAT_PINK = ramp(0xffd6e0, 0xf4a6b8, 0xd07890);
 const CICADA = ramp(0xd8f4a0, 0xa8d86a, 0x78b048, 0x50843a, 0x36602e);
 const DUST = ramp(0xf4ead8, 0xd8c8ac);
+const ROACH = ramp(0xe8a868, 0xc07840, 0x965428, 0x6c3a1c, 0x4a2614);
+const ROACH_LEG = ramp(0x8a5030, 0x5c3420);
 
 const ENEMIES_PALETTE: readonly number[] = PALETTE;
 
@@ -191,6 +193,58 @@ function ratFrame(pose: 'sniff0' | 'sniff1' | 'run0' | 'run1' | 'run2' | 'skid')
     ] as const)
       dust.ellipse(dx, RAT_FLOOR - rad, rad, rad, lit(dx, RAT_FLOOR - rad, rad, rad, DUST));
   return overlay(build(tail, legs, body, ear, head, dust), face);
+}
+
+// ---------------------------------------------------------------------------
+// Cucaracha: caparazón marrón brillante con la raya del medio, cabecita con ojo tierno, antenas
+// largas y seis patitas. Mira a la izquierda; panza abajo en el borde de la caja (y = 25).
+
+const ROACH_BELLY = 25;
+
+function roachFrame(pose: 'crawl0' | 'crawl1' | 'fall'): Raster {
+  const step = pose === 'crawl1' ? 1 : 0;
+  const fall = pose === 'fall';
+  const legs = layer();
+  for (let k = 0; k < 3; k++) {
+    const lx = 14 + k * 5;
+    const swing = (k + step) % 2 === 0 ? -2 : 2;
+    if (fall) legs.segment([lx, ROACH_BELLY - 2], [lx + (k - 1) * 2, ROACH_BELLY + 3], 0.5, c(ROACH_LEG, 1));
+    else legs.segment([lx, ROACH_BELLY - 2], [lx + swing, ROACH_BELLY], 0.5, c(ROACH_LEG, 1));
+  }
+  const body = layer();
+  body.ellipse(21, ROACH_BELLY - 4, 8.5, 4.2, lit(19, ROACH_BELLY - 7, 8.5, 4.2, ROACH));
+  const head = layer();
+  head.ellipse(11.5, ROACH_BELLY - 3.5, 3.4, 3, lit(10.5, ROACH_BELLY - 5, 3.4, 3, ROACH, 0.15));
+  const antennae = layer();
+  const wave = step ? 1 : -1;
+  antennae.bezier(
+    [
+      [10, ROACH_BELLY - 6],
+      [7, ROACH_BELLY - 11],
+      [3, ROACH_BELLY - 12 + wave],
+      [1, ROACH_BELLY - 9 + wave],
+    ],
+    0.5,
+    0.5,
+    c(ROACH, 3),
+  );
+  antennae.bezier(
+    [
+      [11, ROACH_BELLY - 6],
+      [10, ROACH_BELLY - 13],
+      [7, ROACH_BELLY - 15 - wave],
+      [5, ROACH_BELLY - 14 - wave],
+    ],
+    0.5,
+    0.5,
+    c(ROACH, 3),
+  );
+  const shine = layer();
+  // Raya del medio de las alas y brillo.
+  shine.segment([14, ROACH_BELLY - 5], [29, ROACH_BELLY - 4], 0.3, c(ROACH, 4));
+  shine.segment([16, ROACH_BELLY - 7], [22, ROACH_BELLY - 7.5], 0.3, c(ROACH, 0));
+  cuteEye(shine, 10.5, ROACH_BELLY - 4, 1.4);
+  return overlay(build(antennae, legs, body, head), shine);
 }
 
 // ---------------------------------------------------------------------------
@@ -511,6 +565,7 @@ function buildFrames(): SpriteFrame[] {
   for (const p of ['perch', 'warn', 'dive', 'fly0', 'fly1'] as const) f.push({ name: `pigeon_${p}`, raster: pigeonFrame(p) });
   for (const p of ['sniff0', 'sniff1', 'run0', 'run1', 'run2', 'skid'] as const) f.push({ name: `rat_${p}`, raster: ratFrame(p) });
   for (const p of ['idle', 'warn0', 'warn1', 'chirp'] as const) f.push({ name: `cicada_${p}`, raster: cicadaFrame(p) });
+  for (const p of ['crawl0', 'crawl1', 'fall'] as const) f.push({ name: `roach_${p}`, raster: roachFrame(p) });
   for (let i = 0; i < 2; i++) f.push({ name: `butterfly${i}`, raster: butterflyFrame(i) });
   for (let i = 0; i < 2; i++) f.push({ name: `bird${i}`, raster: birdFrame(i) });
   for (let i = 0; i < 3; i++) f.push({ name: `poof${i}`, raster: poofFrame(i) });
@@ -547,6 +602,8 @@ export function enemiesSheet(): SheetSpec {
       cicada: loop(['cicada_idle'], 60),
       cicadaWarn: loop(['cicada_warn0', 'cicada_warn1'], 2),
       cicadaChirp: loop(['cicada_chirp', 'cicada_idle'], 3),
+      roachCrawl: loop(['roach_crawl0', 'roach_crawl1'], 4),
+      roachFall: loop(['roach_fall'], 60),
       butterfly: loop(['butterfly0', 'butterfly1'], 6),
       bird: loop(['bird0', 'bird1'], 5),
       poof: { frames: ['poof0', 'poof1', 'poof2'], timing: { kind: 'fixed', frames: 6 }, loop: false },

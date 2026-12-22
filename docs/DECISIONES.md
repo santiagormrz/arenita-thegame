@@ -264,3 +264,19 @@ Para igualar los personajes, el escenario y los enemigos se redibujaron por cód
 ## 2026-12-22 · Volumen de fábrica y cartel de PARANÁ
 - Volumen de fábrica: música al 30 % (3 de 10) y efectos al 70 % (7 de 10). El guardado pasa a la versión 2. Un guardado v1 con la música en 7, el valor de fábrica anterior, pasa a 3; si alguien la había cambiado, se respeta.
 - Barrancas: en el parallax aparece cada tanto el cartel de letras grandes de PARANÁ. Está en su mirador, sobre una loma, con el río atrás. Es la banda `signBand`, una vez cada 1024 px de banda, que son unos 4600 px de nivel. Está dibujado por código, sin fotos.
+
+## 2026-12-22 · Fase 11b: Túnel
+- Arte: túnel bajo el río inspirado en el Subfluvial, sin copiar ningún cartel ni logo real. Paleta propia: bóveda casi negra, pared de azulejos claros con una franja azul y mugre abajo, luces de sodio naranjas, hormigón gris. El suelo es de paneles de hormigón de 24×12 con cordón claro. El parallax: bóveda fija, pared con manchas de luz y tableritos de emergencia, fila de luces del techo y el carril de enfrente con su baranda.
+- Decoración: luces de sodio colgadas, ventiladores de chorro, carteles de salida y de 40, matafuegos, teléfono SOS, caños, conos, manchas de humedad, barandas y la boca de los carriles (de ahí salen los autos).
+- El techo del túnel está 128 px arriba del piso: corriendo por lo llano queda justo arriba de la pantalla (se ve en las bajadas), y los saltos entran. Las salas con loop son más altas.
+- Tubos (`Tube`, objeto `tubo`): pasajes cerrados de 56 px de alto. Adentro el personaje va hecho bolita, como mínimo a 6 px/frame en la dirección del tubo (`rollPlayer`). Así no se puede quedar trabado ni pararse.
+- Autos (`CarLane`, objeto `autos`): un carril entre dos bocas. Hay espera, aviso (luz de los faros y bocina) y el auto que cruza a 7 px/frame. Lastima como los pinches. Varios carriles se desfasan con `desfase`.
+- Filtraciones (`Leak`, objeto `filtracion`): gotean y cada tanto largan un chorro. En el piso frenan, en el aire empujan hacia abajo. No lastiman.
+- Los eventos de objetos (bocina, chorro) solo suenan cerca de la pantalla.
+- Cucarachas (`Cockroach`): caminan por piso, paredes y techo (se pegan a la superficie más cercana al empezar), dan la vuelta en bordes, paredes o lejos de su lugar, corren cuando Arenita está cerca, y las del techo se dejan caer si pasa abajo. Ratas y mini aspiradoras completan los enemigos.
+- Jefe "La Aspiradora en camión robot": persecución en una arena de una pantalla de ruta recta. La ruta corre (las rayas y el fondo se mueven con lo recorrido) y arrastra hacia atrás a quien está en la arena, en el piso o saltando (como en una persecución real: en el aire se conserva la velocidad respecto del piso). Hay que correr para no quedarse atrás.
+  - El camión abre la puerta de atrás y tira una cubierta que rueda y pica (con poca vida, dos). Después La Aspiradora se asoma por la puerta: ahí se le pega.
+  - Cada tres ataques frena (luces de freno titilando) y viene marcha atrás: hay que saltarlo.
+  - 8 golpes; al final la ruta frena, el camión sigue y La Aspiradora sale volando.
+- Música: tema propio en Re menor, 156 bpm, con bajo galopante.
+- Atajos 5/6 para los actos del Túnel. El cierre de Barrancas anuncia el Túnel; el del Túnel anuncia el Centro ("Muy pronto").

@@ -21,6 +21,7 @@ const CHORDS: Readonly<Record<string, { arp: readonly string[]; root: string; fi
   Fm: { arp: ['F3', 'Ab3', 'C4'], root: 'F2', fifth: 'C3', third: 'Ab2' },
   Dm: { arp: ['D4', 'F4', 'A4'], root: 'D3', fifth: 'A2', third: 'F2' },
   Bb: { arp: ['Bb3', 'D4', 'F4'], root: 'Bb2', fifth: 'F2', third: 'D3' },
+  Gm: { arp: ['G3', 'Bb3', 'D4'], root: 'G2', fifth: 'D3', third: 'Bb2' },
 };
 
 function chord(name: string): (typeof CHORDS)[string] {
@@ -139,6 +140,30 @@ const BARRANCAS: SongDef = {
 };
 
 // ---------------------------------------------------------------------------
+// Túnel: Re menor, rápido y de manejo, con el bajo galopando.
+
+/** Un acorde por compás de la melodía (cada uno dura dos compases del arpegio y el bajo). */
+const TUNEL_CHORDS = ['Dm', 'Dm', 'Bb', 'C', 'Dm', 'Dm', 'Gm', 'A', 'Bb', 'C', 'Am', 'Dm', 'Gm', 'C', 'A', 'A'].flatMap((c) => [c, c]);
+const TUNEL: SongDef = {
+  bpm: 156,
+  loop: true,
+  tracks: [
+    {
+      instrument: 'lead',
+      text: `D5 - F5 - A5 - F5 - D5 - . . A4 - D5 - | F5 - - - D5 - A4 - D5 - - - . . . . | D5 - F5 - Bb5 - F5 - D5 - F5 - Bb4 - D5 - | E5 - G5 - C6 - G5 - E5 - - - . . . . |
+             A5 - - - F5 - D5 - A5 - F5 - D6 - - - | C6 - A5 - F5 - D5 - . . D5 - F5 - A5 - | Bb5 - - - G5 - D5 - G5 - Bb5 - D6 - - - | C#6 - - - A5 - E5 - C#5 - E5 - A5 - - - |
+             D6 - - - Bb5 - F5 - D5 - F5 - Bb5 - F5 - | E5 - G5 - C6 - - - G5 - E5 - C5 - - - | A4 - C5 - E5 - A5 - - - E5 - C5 - - - | D5 - F5 - A5 - D6 - - - . . . . . . |
+             G5 - Bb5 - D6 - Bb5 - G5 - D5 - G4 - Bb4 - | C5 - E5 - G5 - C6 - G5 - E5 - C5 - - - | E5 - - - A5 - C#6 - E6 - - - C#6 - A5 - | E5 - - - - - - - . . . . A4 - C#5 -`,
+    },
+    { instrument: 'arp', text: arpeggio(TUNEL_CHORDS, 8) },
+    { instrument: 'bass', text: drivingBass(TUNEL_CHORDS) },
+    { instrument: 'kick', text: repeat('k . k . k . k .', 32) },
+    { instrument: 'snare', text: repeat('. . s . . . s .', 32) },
+    { instrument: 'hat', text: repeat('h h h h h h h o', 32) },
+  ],
+};
+
+// ---------------------------------------------------------------------------
 // Título: alegre y luminoso, en Do mayor.
 
 const TITLE_CHORDS = ['C', 'Am', 'F', 'G', 'C', 'Am', 'F/G', 'C'];
@@ -236,6 +261,7 @@ const DEFS = {
   title: TITLE,
   costanera: COSTANERA,
   barrancas: BARRANCAS,
+  tunel: TUNEL,
   boss: BOSS,
   invincible: INVINCIBLE,
   gameOver: GAME_OVER,
@@ -258,5 +284,5 @@ export function song(id: SongId): Song {
 
 /** Tema de cada zona (las que todavía no tienen el suyo usan el de la Costanera). */
 export function zoneSong(zone: string): SongId {
-  return zone === 'barrancas' ? 'barrancas' : 'costanera';
+  return zone === 'barrancas' || zone === 'tunel' ? zone : 'costanera';
 }
