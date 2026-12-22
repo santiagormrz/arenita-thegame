@@ -173,7 +173,7 @@ export class GameScene extends Phaser.Scene {
     if (level.art) {
       const art = zoneArt(level.art.zone);
       this.parallax = new ParallaxBackground(this, level.start.y - GAME_HEIGHT * 0.6);
-      renderTerrain(this, level.map, `terrain-${this.levelId}`, art.ground).setDepth(-2);
+      renderTerrain(this, level.map, `terrain-${this.levelId}`, art.ground, -2);
       renderDeco(this, level.art, art.tileset());
       if (level.water.length > 0) this.water = new WaterRenderer(this, level.water);
     } else {

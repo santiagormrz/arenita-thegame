@@ -7,27 +7,45 @@ import type { TileCollisionMap } from '../physics/collision/TileCollisionMap';
 
 const TILES_PER_ROW = 64;
 
-/**
- * Dibuja el suelo de un nivel a partir de su mapa de colisión (ver `paintGround`): sube los
- * tiles distintos a una textura y arma un tilemap de Phaser con ellos.
- */
-export function renderTerrain(scene: Phaser.Scene, map: TileCollisionMap, key: string, style: GroundStyle): Phaser.Tilemaps.TilemapLayer {
-  const painted = paintGround(
-    {
-      cols: map.cols,
-      rows: map.rows,
-      tileSize: TILE_SIZE,
-      solid: (col, row) => {
-        const a = map.tileset[map.tileAt(map.planes[0], col, row)];
-        const b = map.tileset[map.tileAt(map.planes[1], col, row)];
-        if (!a || !b) return a ?? b ?? null;
-        return a.map((v, i) => v | (b[i] ?? 0));
-      },
-      top: (col, row) => map.tileset[map.tileAt(map.top, col, row)] ?? null,
-    },
-    style,
-  );
+/** Tinte del tramo "de atrás" (solo capa B, como la mitad de un loop): más oscuro y frío. */
+export const FAR_TINT = 0x9a8ca8;
 
+type Mask = ArrayLike<number> | null;
+
+/**
+ * Dibuja el suelo de un nivel a partir de su mapa de colisión (ver `paintGround`). Lo que solo
+ * existe en la capa B (la mitad de salida de un loop) va en una capa aparte, oscurecida y detrás:
+ * así el loop se lee como una cinta que da la vuelta, no como un círculo cerrado.
+ */
+export function renderTerrain(scene: Phaser.Scene, map: TileCollisionMap, key: string, style: GroundStyle, depth: number): void {
+  const planes = (col: number, row: number): [Mask, Mask] => [
+    map.tileset[map.tileAt(map.planes[0], col, row)] ?? null,
+    map.tileset[map.tileAt(map.planes[1], col, row)] ?? null,
+  ];
+  const near = (col: number, row: number): Mask => planes(col, row)[0];
+  const far = (col: number, row: number): Mask => {
+    const [a, b] = planes(col, row);
+    if (!b) return null;
+    if (!a) return b;
+    const m = Array.from(b, (v, i) => (v && !a[i] ? 1 : 0));
+    return m.some((v) => v) ? m : null;
+  };
+  const top = (col: number, row: number): Mask => map.tileset[map.tileAt(map.top, col, row)] ?? null;
+  const none = (): Mask => null;
+  terrainLayer(scene, map, `${key}-far`, style, far, none)?.setTint(FAR_TINT).setDepth(depth - 0.1);
+  terrainLayer(scene, map, key, style, near, top)?.setDepth(depth);
+}
+
+function terrainLayer(
+  scene: Phaser.Scene,
+  map: TileCollisionMap,
+  key: string,
+  style: GroundStyle,
+  solid: (col: number, row: number) => Mask,
+  top: (col: number, row: number) => Mask,
+): Phaser.Tilemaps.TilemapLayer | null {
+  const painted = paintGround({ cols: map.cols, rows: map.rows, tileSize: TILE_SIZE, solid, top }, style);
+  if (painted.tiles.length === 0) return null;
   const canvasRows = Math.max(1, Math.ceil(painted.tiles.length / TILES_PER_ROW));
   const canvas = document.createElement('canvas');
   canvas.width = TILES_PER_ROW * TILE_SIZE;
