@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { reduceFlashes, STEADY_ALPHA } from './flashes';
 import { objectsSheet } from '../art/sprites/objects';
 import { OBJ } from '../objects/objectConstants';
 import type { ObjectWorld } from '../objects/ObjectWorld';
@@ -94,8 +95,9 @@ export class ObjectRenderer {
     const frame = `croqueta${Math.floor(ticks / 4) % 3}`;
     this.loose.forEach((img, i) => {
       const c = world.loose[i];
-      const visible = c !== undefined && !(c.blinking && ticks % 4 < 2);
-      img.setVisible(visible);
+      const steady = reduceFlashes();
+      const visible = c !== undefined && !(c.blinking && !steady && ticks % 4 < 2);
+      img.setVisible(visible).setAlpha(c?.blinking && steady ? STEADY_ALPHA : 1);
       if (c) img.setFrame(frame).setPosition(Math.floor(c.x), Math.floor(c.y) + HALF);
     });
   }

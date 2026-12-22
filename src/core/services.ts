@@ -1,8 +1,13 @@
+import type { SaveData } from '../game/save';
 import type { InputManager } from './input/InputManager';
 
 /** Servicios globales compartidos por todas las escenas. Se inicializan una sola vez en `main.ts`. */
 export interface Services {
   input: InputManager;
+  /** Progreso, récords y opciones (se guardan con `persist`). */
+  profile: { data: SaveData; persist(): void };
+  /** Pantalla completa: el navegador solo la deja pedir desde un evento del usuario. */
+  fullscreen: { toggle(): void; active(): boolean };
   /** Estado del overlay de debug (F1). */
   debug: {
     visible: boolean;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultBindings, PadButton, rebindKey } from '../../../src/core/input/bindings';
+import { defaultBindings, isReservedKey, PadButton, rebindKey, rebindKeySafe } from '../../../src/core/input/bindings';
+import { keyLabel, keysLabel } from '../../../src/core/input/keyNames';
 import { resolveHeld, type PadSnapshot } from '../../../src/core/input/resolve';
 
 const pad = (buttons: number[] = [], axes: number[] = [0, 0]): PadSnapshot => {
@@ -43,5 +44,27 @@ describe('resolveHeld', () => {
     expect(b.keys.jump).toEqual(['KeyA']);
     expect(b.keys.left).toEqual(['ArrowLeft']);
     expect(p1.keys.left).toContain('KeyA'); // el original no se modifica
+  });
+});
+
+describe('remapeo seguro y nombres de teclas', () => {
+  it('si la tecla era la única de otra acción, intercambia', () => {
+    const p = defaultBindings(0);
+    const one = { ...p, keys: { ...p.keys, jump: ['KeyZ'], pause: ['Enter'] } };
+    const b = rebindKeySafe(one, 'pause', 'KeyZ');
+    expect(b.keys.pause).toEqual(['KeyZ']);
+    expect(b.keys.jump).toEqual(['Enter']);
+  });
+
+  it('las teclas globales están reservadas', () => {
+    expect(isReservedKey('KeyF')).toBe(true);
+    expect(isReservedKey('KeyK')).toBe(false);
+  });
+
+  it('nombres cortos para mostrar', () => {
+    expect(keyLabel('KeyZ')).toBe('Z');
+    expect(keyLabel('ArrowLeft')).toBe('IZQ');
+    expect(keysLabel(['Space', 'Digit5', 'KeyJ'])).toBe('ESPACIO 5');
+    expect(keysLabel([])).toBe('-');
   });
 });

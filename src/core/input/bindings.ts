@@ -110,3 +110,31 @@ export function rebindKey(bindings: PlayerBindings, action: Action, code: string
   keys[action] = [code];
   return { ...bindings, keys };
 }
+
+/** Teclas que no se pueden asignar a una acción (las globales: pantalla completa, debug, …). */
+export function isReservedKey(code: string): boolean {
+  return Object.values(SYSTEM_KEYS).some((codes: readonly string[]) => codes.includes(code));
+}
+
+/**
+ * Como `rebindKey`, pero ninguna acción queda sin tecla: si la tecla era la única de otra
+ * acción, esa acción se queda con las teclas que tenía la que se cambió (intercambio).
+ */
+export function rebindKeySafe(bindings: PlayerBindings, action: Action, code: string): PlayerBindings {
+  const previous = bindings.keys[action].filter((k) => k !== code);
+  const next = rebindKey(bindings, action, code);
+  for (const a of Object.keys(next.keys) as Action[]) {
+    if (a !== action && next.keys[a].length === 0) next.keys[a] = previous.length > 0 ? previous : [...defaultBindings(0).keys[a]].filter((k) => k !== code);
+  }
+  return next;
+}
+
+/** Las teclas de un jugador con las cambiadas en Opciones encima de las por defecto. */
+export function withKeyOverrides(bindings: PlayerBindings, overrides: Partial<Record<Action, string[]>>): PlayerBindings {
+  const keys = structuredClone(bindings.keys);
+  for (const a of Object.keys(overrides) as Action[]) {
+    const codes = overrides[a];
+    if (codes && codes.length > 0) keys[a] = [...codes];
+  }
+  return { ...bindings, keys };
+}
