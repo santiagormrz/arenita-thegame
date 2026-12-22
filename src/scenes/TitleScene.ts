@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ALASKA_LAYOUT, alaskaSheet } from '../art/sprites/alaska';
 import { ARENITA_LAYOUT, arenitaSheet } from '../art/sprites/arenita';
 import type { SheetSpec } from '../art/spritesheet';
-import { Sfx } from '../audio/sfx';
+import { gameAudio, type GameAudio } from '../audio/audio';
 import { BACKGROUND_COLOR, GAME_HEIGHT, GAME_WIDTH, MAX_STEPS_PER_FRAME, SIM_HZ } from '../config';
 import { FixedStepLoop } from '../core/FixedStepLoop';
 import { useWorldCamera } from '../core/scaling';
@@ -10,7 +10,7 @@ import { services } from '../core/services';
 import { formatClock } from '../game/clock';
 import { Menu, MenuRepeat, type MenuEvent, type MenuItem } from '../game/menu';
 import { newRun } from '../game/run';
-import { isUnlocked, VOLUME_STEPS } from '../game/save';
+import { isUnlocked } from '../game/save';
 import { ACT_ORDER, FIRST_LEVEL, levelEntry, SANDBOX_LEVEL, ZONES } from '../levels/catalog';
 import { MenuView } from '../ui/menuView';
 import { OptionsFlow } from '../ui/optionsFlow';
@@ -43,7 +43,7 @@ export class TitleScene extends Phaser.Scene {
   private zones!: Menu;
   private options!: OptionsFlow;
   private readonly repeat = new MenuRepeat();
-  private sfx!: Sfx;
+  private audio!: GameAudio;
   private leaving = false;
 
   constructor() {
@@ -80,7 +80,7 @@ export class TitleScene extends Phaser.Scene {
       { kind: 'action', id: 'options', label: 'Opciones' },
     ]);
     this.zones = new Menu('Elegir acto', []);
-    this.sfx = new Sfx(this.sound instanceof Phaser.Sound.WebAudioSoundManager ? this.sound.context : null, () => services().profile.data.options.sfx / VOLUME_STEPS);
+    this.audio = gameAudio(this.sound instanceof Phaser.Sound.WebAudioSoundManager ? this.sound.context : null);
     this.options = new OptionsFlow((e) => this.optionChanged(e));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.options.destroy());
 
@@ -99,6 +99,8 @@ export class TitleScene extends Phaser.Scene {
     input.poll();
     this.ticks++;
     this.camX += SCROLL_SPEED;
+    // El tema del título (y los volúmenes de Opciones al instante); al irse, se corta.
+    this.audio.song(this.leaving ? null : 'title');
     if (this.leaving) return;
     const p1 = input.player(0);
     const confirm = p1.pressed('jump') || p1.pressed('pause');
@@ -106,7 +108,7 @@ export class TitleScene extends Phaser.Scene {
 
     if (this.screen === 'press') {
       if (confirm) {
-        this.sfx.play('monitor');
+        this.audio.play('menuSelect');
         this.screen = 'main';
       }
       return;
@@ -118,11 +120,11 @@ export class TitleScene extends Phaser.Scene {
     const menu = this.screen === 'main' ? this.main : this.zones;
     const before = menu.cursor;
     for (const e of menu.step(nav)) if (e.type === 'select') this.select(e.id);
-    if (menu.cursor !== before) this.sfx.play('croqueta');
+    if (menu.cursor !== before) this.audio.play('menuMove');
   }
 
   private select(id: string): void {
-    this.sfx.play('monitor');
+    this.audio.play('menuSelect');
     if (id === 'play') this.startLevel(FIRST_LEVEL);
     else if (id === 'zones') {
       this.zones.items = this.zoneItems();
@@ -165,7 +167,7 @@ export class TitleScene extends Phaser.Scene {
   }
 
   private optionChanged(e: MenuEvent): void {
-    if (e.id === 'sfx') this.sfx.play('croqueta');
+    if (e.id === 'sfx') this.audio.play('menuMove');
   }
 
   private renderState(): void {

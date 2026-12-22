@@ -39,6 +39,8 @@ export type GameEvent =
   /** Un enemigo eliminado, por quién y cuántos puntos dio. */
   | { type: 'enemy'; x: number; y: number; points: number; by: 'arenita' | 'alaska' | 'ball' }
   | { type: 'bark'; stunned: number }
+  /** La pelota de Alaska: picó (con su velocidad), Alaska la revoleó, o se sorprendió. */
+  | { type: 'ball'; what: 'bounce' | 'toss' | 'surprise'; speed: number }
   /** Alguien entró o salió del agua: salpicadura en la superficie. */
   | { type: 'splash'; x: number; y: number }
   /** Llegó a Santi (se corta el control) y lo que pasa durante la llegada. */
@@ -408,6 +410,7 @@ export class PlaySession {
       this.splash(a, out);
       this.objects.interactCompanion(a, prev, { ...noStepEvents, hitWall: a.pushing });
     }
+    this.ballEvents(out);
     this.companionVsEnemies(out);
     this.companionVsBoss(out);
     const start = this.ballTriggers.check(leaderPrevX, this.body.x, this.ticks, {
@@ -416,6 +419,15 @@ export class PlaySession {
       companionReady: this.companion.readyForBall,
     });
     if (start) this.companion.startBallEvent(ctx.view, this.body.facing);
+  }
+
+  private ballEvents(out: GameEvent[]): void {
+    const c = this.companion;
+    const ev = c.ballEvent;
+    const ball = ev?.ball ?? c.looseBall;
+    if (ball && ball.bounced > 0) out.push({ type: 'ball', what: 'bounce', speed: ball.bounced });
+    if (ev?.tossed) out.push({ type: 'ball', what: 'toss', speed: 0 });
+    if (ev?.surprised) out.push({ type: 'ball', what: 'surprise', speed: 0 });
   }
 
   /** Empieza una escena corta (los personajes quedan sin control hasta que termine). */

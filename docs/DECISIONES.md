@@ -226,3 +226,24 @@ Para igualar los personajes, el escenario y los enemigos se redibujaron por cód
 - **Transiciones**: fundido a negro al entrar y al salir de cada acto, y un cartel con la zona y el acto que entra y sale de costado.
 - **Game over y continues**: cada partida empieza con 3 vidas y **2 continues**. Sin vidas, aparece "¿Continuar?" con una cuenta de 9 a 0 (Saltar = sí). Continuar repite el acto desde el principio con 3 vidas y el puntaje en cero. Sin continues aparece "¡Fin del juego!" y se vuelve al título. Todavía no hay forma de ganar continues: queda para la etapa especial.
 - **Guardado** (`src/game/save.ts`, clave `arenita-vuelta-a-casa` de localStorage): actos terminados, mejor tiempo y puntaje por acto, opciones y teclas. Un guardado roto o de otra versión no rompe el juego (lo que no sirve queda por defecto), y si el navegador no deja guardar, se juega igual.
+
+## 2026-12-22 · Fase 10: audio
+- **Motor** (`src/audio/`): todo sintetizado con WebAudio, sin archivos de audio.
+  - Partes puras: `notes`, `track` (pistas escritas como texto: notas, "-" ligadura, "." silencio, k/s/h/o percusión), `song` y el `Sequencer`, que dice qué notas caen en cada ventana de tiempo y repite los temas con loop.
+  - El `MusicPlayer` programa las notas con 0,25 s de anticipación (lookahead) y un temporizador cada 30 ms. Cada tema tiene su propio bus, así que al cambiar de tema lo ya programado se corta enseguida.
+- **Sonido estilo 16 bits**: ondas de pulso de 12,5/25/50 %, triángulo para el bajo y el bombo (con caída de tono) y ruido filtrado para redoblante y platillos. Envolvente ADSR y vibrato que entra tarde en la melodía. Dos buses, música y efectos, con los volúmenes de Opciones; la música baja en la pausa.
+- **Temas originales** (`themes.ts`), compuestos para el juego:
+  - **Costanera**: un chamamé en 3/4 y Sol mayor, por el litoral entrerriano.
+  - **Título**: Do mayor, alegre.
+  - **Jefe**: La menor, empuja.
+  - **Invencible**: Re mayor, rápido.
+  - **Fin del juego** y **fin de acto**: suenan una sola vez.
+  - Las zonas que todavía no existen usan el tema de la Costanera hasta tener el suyo.
+- **Qué suena cuándo** (`chooseSong`, puro): fin del juego > llegada a Santi (fanfarria y después silencio) > jefe explotando o escapándose (silencio) > invencible > jefe > tema de la zona. Al terminar la invencibilidad, el tema de la zona vuelve a empezar.
+- **Efectos** (`sfxDefs.ts`, datos): tramos con forma de onda, rampa de frecuencia, momento y volumen.
+  - El crunch del tazón son tres mordiscos de ruido sobre golpecitos graves.
+  - La pelota hace un "boing" con volumen según la fuerza del pique.
+  - La sorpresa de Alaska son dos notas que suben.
+  - También hay sonidos nuevos para salto, ladrido, salpicadura, arpón, golpes al jefe, explosión, tabla de puntaje y menús.
+  - El mismo efecto no se repite antes de 30 ms.
+- El navegador arranca el audio suspendido: se reanuda con la primera tecla, clic o gamepad.

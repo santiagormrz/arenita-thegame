@@ -123,9 +123,9 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - [x] Game over, continues, guardado en localStorage
 
 ## Fase 10 — Audio
-- [ ] Motor chiptune (secuenciador + síntesis) y efectos
-- [ ] Temas: título, cada zona, jefe, invencibilidad, game over, fin de acto
-- [ ] Efectos: crunch del tazón, rebote de la pelota, sorpresa de Alaska (además de los de siempre)
+- [x] Motor chiptune (secuenciador + síntesis) y efectos
+- [x] Temas: título, cada zona, jefe, invencibilidad, game over, fin de acto
+- [x] Efectos: crunch del tazón, rebote de la pelota, sorpresa de Alaska (además de los de siempre)
 
 ## Fase 11 — Zonas 2 a 6 (una por sesión)
 - [ ] 11a Barrancas
