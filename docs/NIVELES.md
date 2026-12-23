@@ -53,10 +53,15 @@ Los objetos "de piso" se ubican con un punto **en el piso** (o un rectángulo cu
 | `carrito` | rectángulo = recorrido | borde de abajo = piso por el que anda; va y viene de punta a punta |
 | `cable` | rectángulo | el borde de arriba es la punta alta (del lado contrario a `dir`) y el de abajo la baja; `dir`: hacia dónde baja (`derecha` por defecto). Se agarra la manija saltando |
 | `carrera` | punto en el piso | dónde arranca El Jefe de la banda; corre hasta Santi (necesita `meta`) |
+| `hamaca` | punto en el piso | hamaca de la plaza (el asiento queda a 14 px del piso). Se sube saltando contra el asiento y sale despedida al saltar |
+| `subibaja` | punto en el piso (el eje) | `abajo`: qué punta toca el piso (`izquierda` por defecto). Cayendo sobre la punta alta tira bien alto |
+| `arenero` | rectángulo; su borde de abajo es el piso | adentro se camina despacio |
+| `manguera` | rectángulo; abajo la punta, el alto es el del chorro | `desfase` (frames). Gotea (aviso) y larga un chorro que tira para arriba |
+| `perro` | rectángulo; su borde de abajo es el piso | perro tras la reja (la reja se dibuja sola): la sigue y la empuja si pasa despacio; no se le pega |
 | `pelota` | punto o rectángulo | — trigger del evento de Alaska (se usa la x del centro) |
-| `enemigo` | punto (centro) | `tipo`: `aspiradora` \| `mosquito` \| `pescado` \| `paloma` \| `rata` \| `chicharra` \| `cucaracha` \| `bolsa` \| `flaco` \| `gordo` \| `tirador` |
+| `enemigo` | punto (centro) | `tipo`: `aspiradora` \| `mosquito` \| `pescado` \| `paloma` \| `rata` \| `chicharra` \| `cucaracha` \| `bolsa` \| `flaco` \| `gordo` \| `tirador` \| `aspersor` |
 | `agua` | rectángulo | `y` = superficie |
 | `cambio-capa` | rectángulo | `izquierda`, `derecha`: `A` \| `B` (plano al cruzarlo hacia cada lado) |
-| `jefe` | rectángulo = la arena (un ancho de pantalla, 424 px); su borde de arriba es el piso | `tipo`: `lancha` (`superficie`: y del agua del canal, por defecto piso + 16) \| `cortadora` (el rectángulo va del llano de arriba al de abajo) \| `camion` \| `colectivo` \| `tanque` (el tanque de agua va solo en el medio de la arena) |
+| `jefe` | rectángulo = la arena (un ancho de pantalla, 424 px); su borde de arriba es el piso | `tipo`: `lancha` (`superficie`: y del agua del canal, por defecto piso + 16) \| `cortadora` (el rectángulo va del llano de arriba al de abajo) \| `camion` \| `colectivo` \| `tanque` (el tanque de agua va solo en el medio de la arena) \| `plaza` (la súper aspiradora; la banda espera en la plaza) |
 
 Los errores leves (un tipo desconocido, una propiedad inválida) se avisan por consola y el objeto se ignora; un mapa sin `inicio` o con tiles que no son de 16 px no carga.

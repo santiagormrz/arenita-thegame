@@ -13,7 +13,9 @@ describe('catálogo de niveles', () => {
     expect(nextLevel('centro-1')).toBe('centro-2');
     expect(nextLevel('centro-2')).toBe('techos-1');
     expect(nextLevel('techos-1')).toBe('techos-2');
-    expect(nextLevel('techos-2')).toBeNull();
+    expect(nextLevel('techos-2')).toBe('vicoer-1');
+    expect(nextLevel('vicoer-1')).toBe('vicoer-2');
+    expect(nextLevel('vicoer-2')).toBeNull();
     expect(nextLevel(SANDBOX_LEVEL)).toBeNull();
   });
   it('un id desconocido cae en el primer acto', () => {

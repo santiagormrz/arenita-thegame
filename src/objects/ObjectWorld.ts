@@ -11,6 +11,11 @@ import { Leak } from './Leak';
 import { Awning } from './Awning';
 import { Cart } from './Cart';
 import { Zipline } from './Zipline';
+import { Swing } from './Swing';
+import { Seesaw } from './Seesaw';
+import { Sandpit } from './Sandpit';
+import { Hose } from './Hose';
+import { FenceDog } from './FenceDog';
 import { Crosswalk } from './Crosswalk';
 import { LooseTile } from './LooseTile';
 import { Tube } from './Tube';
@@ -47,7 +52,13 @@ export type ObjectEvent =
   /** Una baldosa floja salpicó; un toldo hizo rebotar. */
   | { type: 'tile'; x: number; y: number }
   | { type: 'awning' }
-  | { type: 'zipline'; x: number; y: number };
+  | { type: 'zipline'; x: number; y: number }
+  /** Se subió a una hamaca, rebotó en un subibaja, entró al arenero, chorro de manguera, ladrido. */
+  | { type: 'swing' }
+  | { type: 'seesaw' }
+  | { type: 'sand'; x: number; y: number }
+  | { type: 'spray'; x: number; y: number }
+  | { type: 'dog'; x: number; y: number };
 
 /** Dónde estaba el personaje antes de su paso físico. */
 export interface PrevState {
@@ -81,6 +92,11 @@ export class ObjectWorld {
   awnings: Awning[] = [];
   carts: Cart[] = [];
   ziplines: Zipline[] = [];
+  swings: Swing[] = [];
+  seesaws: Seesaw[] = [];
+  sandpits: Sandpit[] = [];
+  hoses: Hose[] = [];
+  dogs: FenceDog[] = [];
   readonly bowls: Bowl[] = [];
   /** El último tazón activado (punto de reaparición). */
   checkpoint: Bowl | null = null;
@@ -118,6 +134,11 @@ export class ObjectWorld {
     this.awnings = [];
     this.carts = [];
     this.ziplines = [];
+    this.swings = [];
+    this.seesaws = [];
+    this.sandpits = [];
+    this.hoses = [];
+    this.dogs = [];
     for (const s of this.specs) {
       switch (s.type) {
         case 'croqueta':
@@ -173,6 +194,21 @@ export class ObjectWorld {
         case 'zipline':
           this.ziplines.push(new Zipline(s.x, s.y, s.x1, s.y1));
           break;
+        case 'swing':
+          this.swings.push(new Swing(s.x, s.y));
+          break;
+        case 'seesaw':
+          this.seesaws.push(new Seesaw(s.x, s.y, s.down));
+          break;
+        case 'sandpit':
+          this.sandpits.push(new Sandpit(s.x, s.x + s.width, s.y));
+          break;
+        case 'hose':
+          this.hoses.push(new Hose(s.x, s.y, s.height, s.offset));
+          break;
+        case 'dog':
+          this.dogs.push(new FenceDog(s.x, s.x + s.width, s.y));
+          break;
         case 'bubbles':
           this.vents.push(new BubbleVent(s.x, s.y, waterSurfaceAt(this.water, s.x) ?? s.y - 64));
           break;
@@ -188,6 +224,7 @@ export class ObjectWorld {
     for (const c of this.camalotes) c.step(riders);
     for (const c of this.carts) c.step(riders);
     for (const z of this.ziplines) z.step();
+    for (const s of this.swings) s.step();
     for (const b of this.bridges) if (b.step(riders) > 0) out.push({ type: 'plank', x: b.x + b.width / 2, y: b.y });
     return out;
   }
@@ -212,6 +249,8 @@ export class ObjectWorld {
     for (const m of this.monitors) if (m.tryBreak(p, touch)) out.push({ type: 'monitor', kind: m.kind, x: m.x, y: m.floorY });
     this.interactMovers(p, prev, ev, out);
     for (const z of this.ziplines) if (z.interact(p)) out.push({ type: 'zipline', x: z.handleX, y: z.handleY });
+    for (const s of this.swings) if (s.interact(p)) out.push({ type: 'swing' });
+    for (const d of this.dogs) if (d.track(p) === 'bark') out.push({ type: 'dog', x: d.x, y: d.floor });
     for (const s of this.spikes) if (s.hurts(p)) out.push({ type: 'spikes', x: p.x + p.facing });
     for (const c of this.cars) if (c.hurts(touch)) out.push({ type: 'car', x: c.carX });
     for (const c of this.crosswalks) {
@@ -242,6 +281,10 @@ export class ObjectWorld {
     for (const l of this.leaks) l.interact(p);
     for (const t of this.tiles) if (t.interact(p)) out.push({ type: 'tile', x: t.x + OBJ.tile.width / 2, y: t.floor });
     for (const a of this.awnings) if (a.interact(p)) out.push({ type: 'awning' });
+    for (const s of this.seesaws) if (s.interact(p)) out.push({ type: 'seesaw' });
+    for (const s of this.sandpits) if (s.interact(p) === 'enter') out.push({ type: 'sand', x: p.x, y: s.floor });
+    for (const h of this.hoses) if (h.interact(p)) out.push({ type: 'spring' });
+    for (const d of this.dogs) if (d.interact(p)) out.push({ type: 'dog', x: d.x, y: d.floor });
   }
 
   /** Desparrama croquetas (al recibir daño). */
@@ -257,6 +300,8 @@ export class ObjectWorld {
     for (const c of this.crosswalks) if (c.step() === 'red') out.push({ type: 'horn', x: c.lightX, y: c.floor });
     for (const t of this.tiles) t.step();
     for (const a of this.awnings) a.step();
+    for (const s of this.seesaws) s.step();
+    for (const h of this.hoses) if (h.step() === 'spray') out.push({ type: 'spray', x: h.x, y: h.floor });
     for (const c of this.loose) c.step(this.map.base);
     this.loose = this.loose.filter((c) => !c.gone);
     for (const m of this.monitors) m.step();

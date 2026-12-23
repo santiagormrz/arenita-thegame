@@ -1,3 +1,4 @@
+import { Sprinkler } from './Sprinkler';
 import { MiniVacuum } from './MiniVacuum';
 import { Mosquito } from './Mosquito';
 import { Cicada } from './Cicada';
@@ -27,6 +28,8 @@ export function createEnemy(spec: EnemySpec): Enemy {
       return new Cockroach(spec);
     case 'bag':
       return new TrashBag(spec);
+    case 'sprinkler':
+      return new Sprinkler(spec);
     case 'skinny':
     case 'chubby':
     case 'thrower':

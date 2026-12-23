@@ -76,7 +76,27 @@ export const CUTSCENES = {
     { kind: 'card', title: '¡Zona Techos superada!', frames: 150 },
     { kind: 'say', speaker: 'narrador', text: 'Desde el último techo ya se ven las calles de Vicoer. La Aspiradora corrió a esconderse en su guarida.' },
     { kind: 'say', speaker: 'santi', text: '¡Las vi saltar de techo en techo! ¡Ya casi están en casa!' },
-    { kind: 'card', title: 'Próxima zona: Vicoer', subtitle: 'Muy pronto', frames: 180 },
+    { kind: 'card', title: 'Próxima zona: Vicoer', frames: 180 },
+  ],
+  /** La Aspiradora llega a la plaza con la banda y los traiciona (Vicoer, acto 2). */
+  vicoerBossIntro: [
+    { kind: 'say', speaker: 'aspiradora', text: '¡Bip! ¡Bienvenidas a MI plaza! Con esta súper aspiradora no queda ni una pelusa en el barrio.' },
+    { kind: 'say', speaker: 'jefe', text: 'Eso, eso. Y después el barrio es de la banda, como quedamos. ¿No, Aspiradora?' },
+    { kind: 'say', speaker: 'aspiradora', text: '¿De la banda? ¡Los gatos sueltan pelos! ¡Todo lo que suelta pelos va a la bolsa!' },
+    { kind: 'say', speaker: 'jefe', text: '¡¿Qué?! ¡Muchachos, corran!' },
+  ],
+  /** Revienta la bolsa: la banda sale libre y se da vuelta. */
+  vicoerBossOutro: [
+    { kind: 'say', speaker: 'aspiradora', text: '¡Mi bolsa! ¡Mi plaza! ¡Me refugio en la casa y ahí no me sacan más!' },
+    { kind: 'say', speaker: 'jefe', text: '¡Nos quiso aspirar a nosotros también! Se terminó el trato con esa lata.' },
+    { kind: 'say', speaker: 'jefe', text: 'Gracias, gatita. La banda te debe una. Si nos necesitás, ahí vamos a estar.' },
+    { kind: 'say', speaker: 'alaska', text: '¡Guau!' },
+  ],
+  vicoerEnd: [
+    { kind: 'card', title: '¡Zona Vicoer superada!', frames: 150 },
+    { kind: 'say', speaker: 'narrador', text: 'La Aspiradora se metió en la casa de Santi. Desde adentro se escucha un zumbido enorme.' },
+    { kind: 'say', speaker: 'santi', text: '¡Chicas! ¡Algo se metió en casa y no me deja entrar!' },
+    { kind: 'card', title: 'Próxima zona: Casa', subtitle: 'Muy pronto', frames: 180 },
   ],
   centroEnd: [
     { kind: 'card', title: '¡Zona Centro superada!', frames: 150 },

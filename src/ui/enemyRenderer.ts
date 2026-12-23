@@ -61,7 +61,8 @@ export class EnemyRenderer {
     });
     const cans = world.enemies.flatMap((e) => (e.alive ? (e.missiles?.() ?? []) : []));
     this.syncPool(this.cans, cans, (img, m) => {
-      img.setFrame('can').setPosition(Math.round(m.x), Math.round(m.y)).setAngle((ticks * 20 * Math.sign(m.vx || 1)) % 360);
+      if (m.look === 'drop') img.setFrame('drop').setPosition(Math.round(m.x), Math.round(m.y)).setAngle((Math.atan2(m.vy, m.vx) * 180) / Math.PI - 90);
+      else img.setFrame('can').setPosition(Math.round(m.x), Math.round(m.y)).setAngle((ticks * 20 * Math.sign(m.vx || 1)) % 360);
     });
     this.syncTextPool(world);
     this.renderWaves(world, ticks);

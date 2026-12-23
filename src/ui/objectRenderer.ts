@@ -203,6 +203,7 @@ export class ObjectRenderer {
       g.fillStyle(0xd8dce6, 1).fillRect(hx, hy + 3, 1, 7);
       g.fillStyle(0xffd23f, 1).fillRect(hx - 6, hy + 10, 13, 2);
     }
+    this.renderPlaza(g, world, ticks);
     for (const a of world.awnings) {
       const sag = Math.round((a.anim / OBJ.awning.animFrames) * 4);
       const { x0, x1, y0 } = a.bounds;
@@ -242,6 +243,106 @@ export class ObjectRenderer {
         const py = t.floor - 2 - (3 - Math.abs(d)) * k * 0.9 + k * k * 0.08;
         if (py < t.floor) g.fillRect(Math.round(px), Math.round(py), 2, 2);
       }
+    }
+  }
+
+  /** Juegos de la plaza (hamacas, subibajas, arenero), mangueras y perros tras la reja. */
+  private renderPlaza(g: Phaser.GameObjects.Graphics, world: ObjectWorld, ticks: number): void {
+    const ink = 0x231a26;
+    for (const s of world.sandpits) {
+      // Borde de madera y la arena con granitos.
+      const w = s.x1 - s.x0;
+      g.fillStyle(ink, 1).fillRect(s.x0 - 3, s.floor - 7, w + 6, 8);
+      g.fillStyle(0x9a6234, 1).fillRect(s.x0 - 2, s.floor - 6, 4, 6).fillRect(s.x1 - 2, s.floor - 6, 4, 6);
+      g.fillStyle(0xf0d38a, 1).fillRect(s.x0 + 2, s.floor - 4, w - 4, 4);
+      g.fillStyle(0xd2ac62, 1);
+      for (let x = s.x0 + 5; x < s.x1 - 4; x += 7) g.fillRect(x, s.floor - 2 - ((x >> 3) % 2), 1, 1);
+    }
+    for (const s of world.swings) {
+      // Caño de arriba con patas en V, las cadenas y el asiento.
+      const leg = OBJ.swing.chain + OBJ.swing.seatClearance;
+      g.fillStyle(ink, 1).fillRect(s.x - 30, s.top - 3, 61, 5);
+      g.lineStyle(3, ink, 1).lineBetween(s.x - 28, s.top, s.x - 36, s.top + leg).lineBetween(s.x + 28, s.top, s.x + 36, s.top + leg);
+      g.lineStyle(1, 0xe8503f, 1).lineBetween(s.x - 28, s.top, s.x - 36, s.top + leg).lineBetween(s.x + 28, s.top, s.x + 36, s.top + leg);
+      g.fillStyle(0xe8503f, 1).fillRect(s.x - 29, s.top - 2, 59, 3);
+      const sx = Math.round(s.seatX);
+      const sy = Math.round(s.seatY);
+      g.lineStyle(1, 0x8890a0, 1).lineBetween(s.x - 6, s.top, sx - 7, sy).lineBetween(s.x + 6, s.top, sx + 7, sy);
+      g.fillStyle(ink, 1).fillRect(sx - 9, sy - 1, 19, 5);
+      g.fillStyle(0xffd23f, 1).fillRect(sx - 8, sy, 17, 2);
+    }
+    for (const s of world.seesaws) {
+      // Eje y tabla inclinada (se balancea un poco al dar vuelta).
+      const k = OBJ.seesaw;
+      const flip = s.anim / k.animFrames;
+      // tilt: −1 = punta izquierda abajo, 1 = derecha abajo; al dar vuelta pasa de uno al otro.
+      const tilt = s.down * (1 - 2 * flip);
+      const mid = s.floor - k.rise / 2 - 2;
+      const leftY = mid - tilt * (k.rise / 2);
+      const rightY = mid + tilt * (k.rise / 2);
+      g.fillStyle(ink, 1).fillTriangle(s.x - 8, s.floor, s.x + 8, s.floor, s.x, s.floor - k.rise / 2 - 2);
+      g.fillStyle(0x3a9a5a, 1).fillTriangle(s.x - 6, s.floor - 1, s.x + 6, s.floor - 1, s.x, s.floor - k.rise / 2);
+      g.lineStyle(5, ink, 1).lineBetween(s.x - k.halfLength, leftY, s.x + k.halfLength, rightY);
+      g.lineStyle(3, 0x3a7ad8, 1).lineBetween(s.x - k.halfLength, leftY, s.x + k.halfLength, rightY);
+      for (const [hx, hy] of [
+        [s.x - k.halfLength + 5, leftY],
+        [s.x + k.halfLength - 5, rightY],
+      ] as const) g.fillStyle(ink, 1).fillRect(hx - 1, hy - 7, 3, 6);
+    }
+    const steady = reduceFlashes();
+    for (const h of world.hoses) {
+      // Manguera enrollada en el pasto con la punta para arriba; gotas de aviso; chorro.
+      g.fillStyle(ink, 1).fillRect(h.x - 12, h.floor - 4, 16, 4).fillRect(h.x - 2, h.floor - 9, 5, 9);
+      g.fillStyle(0x3aa85a, 1).fillRect(h.x - 11, h.floor - 3, 14, 2).fillRect(h.x - 1, h.floor - 8, 3, 7);
+      g.fillStyle(0xffd23f, 1).fillRect(h.x - 1, h.floor - 10, 3, 2);
+      if (h.state === 'warn') {
+        const bob = (h.t >> 2) % 3;
+        g.fillStyle(0x9fd8f4, 1).fillRect(h.x - 3, h.floor - 13 - bob, 2, 2).fillRect(h.x + 2, h.floor - 12 - ((bob + 1) % 3), 2, 2);
+      } else if (h.state === 'spray') {
+        const w = OBJ.hose.halfWidth;
+        const top = h.floor - h.height;
+        g.fillStyle(0x5aa8d8, steady ? 0.7 : 0.8).fillRect(h.x - w + 3, top + 6, 2 * w - 6, h.height - 16);
+        g.fillStyle(0xd8f2ff, 0.9);
+        for (let k = 0; k < 3; k++) {
+          const off = (h.t * 6 + k * 11) % 20;
+          for (let y = h.floor - 12 - off; y > top + 6; y -= 20) g.fillRect(h.x - w + 4 + k * 4, y, 1, 7);
+        }
+        for (let k = -2; k <= 2; k++) g.fillRect(h.x + k * 4, top + 4 + Math.abs(k) * 2 + ((h.t >> 2) % 2), 2, 2);
+      }
+    }
+    for (const d of world.dogs) {
+      // La reja (barrotes con lanzas) y, detrás, el perro (de frente si duerme, corriendo si ladra).
+      const top = d.floor - 34;
+      const run = d.state === 'alert';
+      const px = Math.round(d.x);
+      const step = run ? (Math.floor(d.t / 4) % 2) : 0;
+      const body = 0x8a5a34;
+      const dark = 0x5a3820;
+      if (run) {
+        g.fillStyle(ink, 1).fillRect(px - 12, d.floor - 16, 24, 11).fillRect(px + d.facing * 8 - 5, d.floor - 22, 11, 10);
+        g.fillStyle(body, 1).fillRect(px - 11, d.floor - 15, 22, 9).fillRect(px + d.facing * 8 - 4, d.floor - 21, 9, 8);
+        g.fillStyle(dark, 1).fillRect(px + d.facing * 8 - (d.facing > 0 ? 4 : -2), d.floor - 21, 3, 5);
+        g.fillStyle(ink, 1).fillRect(px - 9 + step * 3, d.floor - 6, 3, 6).fillRect(px + 6 - step * 3, d.floor - 6, 3, 6);
+        g.fillStyle(ink, 1).fillRect(px + d.facing * 12, d.floor - 18, 2, 2);
+        if (d.barkTime < 20 || Math.floor(d.t / 10) % 3 === 0) {
+          // "¡Guau!": marquitas de ladrido.
+          const bx = px + d.facing * 16;
+          g.fillStyle(0xfff4e2, 1).fillRect(bx, d.floor - 26, 2, 2).fillRect(bx + d.facing * 4, d.floor - 29, 2, 2).fillRect(bx + d.facing * 4, d.floor - 22, 2, 2);
+        }
+      } else {
+        // Durmiendo enroscado.
+        g.fillStyle(ink, 1).fillEllipse(px, d.floor - 5, 26, 12);
+        g.fillStyle(body, 1).fillEllipse(px, d.floor - 5, 23, 9);
+        g.fillStyle(dark, 1).fillRect(px - 8, d.floor - 8, 5, 3);
+        if (Math.floor(ticks / 40) % 2 === 0) g.fillStyle(0xfff4e2, 0.8).fillRect(px + 6, d.floor - 16, 3, 1).fillRect(px + 8, d.floor - 20, 3, 1);
+      }
+      // Reja adelante del perro.
+      g.fillStyle(ink, 1).fillRect(d.x0, top, d.x1 - d.x0, 3).fillRect(d.x0, d.floor - 6, d.x1 - d.x0, 2);
+      for (let x = d.x0; x <= d.x1; x += 6) {
+        g.fillStyle(ink, 1).fillRect(x, top - 3, 2, d.floor - top + 3);
+        g.fillStyle(0x4a5868, 1).fillRect(x, top - 2, 1, d.floor - top + 2);
+      }
+      g.fillStyle(0xd8dce6, 1).fillRect(d.x0, top + 1, d.x1 - d.x0, 1);
     }
   }
 

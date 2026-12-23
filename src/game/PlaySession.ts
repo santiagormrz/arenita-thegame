@@ -214,6 +214,7 @@ export class PlaySession {
       this.objects.focusLeader(p);
       const ev = stepPlayer(p, input.p1, this.world);
       this.bossFight?.carry(p);
+      this.bossFight?.pull(p);
       this.bossFight?.confine(p, this.cam.bounds);
       if (ev.spindashReleased) this.cam.lag();
       if (ev.jumped) out.push({ type: 'jump' });
@@ -472,6 +473,7 @@ export class PlaySession {
     this.lastCompanionEvents = this.companion.step(this.body, input.p1, input.p2, ctx, this.world);
     if (this.companion.mode !== 'respawn') {
       this.bossFight?.carry(a);
+      this.bossFight?.pull(a);
       this.bossFight?.confine(a, this.cam.bounds);
     }
     if (this.companion.mode !== 'respawn') {

@@ -178,6 +178,61 @@ export const OBJ = {
     speed: 5,
     gap: 120,
   },
+  swing: {
+    /** Hamaca: largo de las cadenas (px), caja del asiento y gravedad del péndulo. */
+    chain: 48,
+    /** Altura del asiento quieto sobre el piso (px). */
+    seatClearance: 14,
+    seatHalfWidth: 10,
+    seatHalfHeight: 8,
+    gravity: 0.21875,
+    /** Vaivén sola (radianes) y el máximo al hamacarse; cuánto suma cada paso con alguien. */
+    idleAmplitude: 0.25,
+    maxAmplitude: 1.25,
+    pump: 0.0012,
+    /** Al soltarse sale con la velocidad del asiento por esto. */
+    launch: 2,
+    /** Después de soltarse no se vuelve a agarrar enseguida. */
+    cooldown: 40,
+  },
+  seesaw: {
+    /** Subibaja: medio largo, cuánto sube la punta alta y caja de la punta (donde se cae). */
+    halfLength: 32,
+    rise: 20,
+    endHalfWidth: 12,
+    endHalfHeight: 8,
+    /** Al caer en la punta alta, la tira para arriba: mínimo, factor sobre la caída y tope. */
+    minLaunch: 8,
+    launchFactor: 1.4,
+    maxLaunch: 12,
+    animFrames: 12,
+  },
+  sandpit: {
+    /** Arenero: velocidad máxima en el piso adentro y cuánto frena por paso si va más rápido. */
+    maxSpeed: 2.2,
+    drag: 0.85,
+  },
+  hose: {
+    /** Manguera: medio ancho del chorro, espera, aviso (gotea) y chorro (frames). */
+    halfWidth: 8,
+    idle: 100,
+    warn: 40,
+    spray: 70,
+    /** Velocidad con la que tira para arriba. */
+    lift: 7.5,
+  },
+  dog: {
+    /** Perro tras la reja: a qué distancia se despierta, velocidad, caja del empujón y fuerza. */
+    wake: 150,
+    wakeHeight: 70,
+    speed: 3,
+    reach: 16,
+    push: 5,
+    pushLock: 20,
+    cooldown: 60,
+    /** Pasando más rápido que esto no la alcanza a empujar. */
+    outrun: 4.5,
+  },
   awning: {
     /** Toldo: alto de la tela (px) y velocidad con la que tira hacia arriba. */
     thickness: 6,

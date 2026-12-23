@@ -98,6 +98,8 @@ installSystemKeys({
   act8: () => playLevel('centro-2'),
   act9: () => playLevel('techos-1'),
   act10: () => playLevel('techos-2'),
+  act11: () => playLevel('vicoer-1'),
+  act12: () => playLevel('vicoer-2'),
   sandbox: () => playLevel('sandbox'),
 });
 

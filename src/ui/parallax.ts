@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { BackdropImage } from '../art/tiles/backdrop';
-import { backdropLayout, type BandLayout } from '../art/tiles/backdropLayouts';
+import { approachScale, backdropLayout, type BandLayout } from '../art/tiles/backdropLayouts';
 import { GAME_WIDTH } from '../config';
 
 /** Fracción del movimiento vertical de la cámara (relativa al horizontal de cada capa). */
@@ -19,6 +19,9 @@ export class ParallaxBackground {
     /** Y de la cámara para la que se diseñó el fondo (más o menos el piso del acto). */
     private readonly refY: number,
     zone: string,
+    /** Acto y ancho del nivel (para las capas que se acercan). */
+    private readonly act = 1,
+    private readonly levelWidth = 0,
   ) {
     const layout = backdropLayout(zone);
     this.sky = scene.add
@@ -35,15 +38,22 @@ export class ParallaxBackground {
         .setOrigin(0)
         .setScrollFactor(0)
         .setDepth(-19 + i);
+      // Las que se acercan crecen desde la base.
+      if (spec.approach) sprite.setOrigin(0.5, 1).setX(spec.fixedX ?? GAME_WIDTH / 2);
       this.bands.push({ sprite, spec });
     });
   }
 
   update(camX: number, camY: number): void {
     for (const { sprite, spec } of this.bands) {
-      sprite.setTilePosition(Math.floor(camX * spec.factor), 0);
       const v = (spec.verticalFactor ?? spec.factor) * VERTICAL;
       sprite.setY(Math.round(spec.screenY - (camY - this.refY) * v));
+      if (spec.approach) {
+        const progress = this.levelWidth > GAME_WIDTH ? camX / (this.levelWidth - GAME_WIDTH) : 0;
+        sprite.setScale(approachScale(spec.approach, this.act, progress));
+        continue;
+      }
+      sprite.setTilePosition(Math.floor(camX * spec.factor), 0);
     }
   }
 

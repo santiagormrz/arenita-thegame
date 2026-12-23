@@ -7,6 +7,7 @@ import { Mower } from '../entities/bosses/Mower';
 import { Truck } from '../entities/bosses/Truck';
 import { GangBoss } from '../entities/bosses/GangBoss';
 import { Bus } from '../entities/bosses/Bus';
+import { PlazaVacuum } from '../entities/bosses/PlazaVacuum';
 import type { CutsceneId } from './cutscenes';
 import { overlaps, touchBox, type Box } from '../objects/geometry';
 import type { PlayerBody } from '../physics/player/PlayerBody';
@@ -22,10 +23,15 @@ export type BossSpec =
   /** El colectivo: una cuadra plana. */
   | { kind: 'colectivo'; x0: number; x1: number; floor: number }
   /** El Jefe de la banda: techo plano con el tanque de agua en el medio. */
-  | { kind: 'tanque'; x0: number; x1: number; floor: number };
+  | { kind: 'tanque'; x0: number; x1: number; floor: number }
+  /** La súper aspiradora: la plaza del barrio, plana. */
+  | { kind: 'plaza'; x0: number; x1: number; floor: number };
 
 /** Con la cortadora y el tanque, cuánto se ve debajo del llano de abajo (px): deja lugar al cuadro de diálogo. */
 const ARENA_FLOOR_MARGIN = 64;
+
+/** Hasta qué altura sobre el piso llega la succión (px). */
+const SUCTION_HEIGHT = 110;
 
 /** Escenas de entrada y de huida de cada jefe. */
 export const BOSS_CUTSCENES: Readonly<Record<BossSpec['kind'], { intro: CutsceneId; outro: CutsceneId }>> = {
@@ -34,6 +40,7 @@ export const BOSS_CUTSCENES: Readonly<Record<BossSpec['kind'], { intro: Cutscene
   camion: { intro: 'tunelBossIntro', outro: 'tunelBossOutro' },
   colectivo: { intro: 'centroBossIntro', outro: 'centroBossOutro' },
   tanque: { intro: 'techosBossIntro', outro: 'techosBossOutro' },
+  plaza: { intro: 'vicoerBossIntro', outro: 'vicoerBossOutro' },
 };
 
 export function createBoss(spec: BossSpec): BossBase {
@@ -48,6 +55,8 @@ export function createBoss(spec: BossSpec): BossBase {
       return new Bus({ x0: spec.x0, x1: spec.x1, floor: spec.floor });
     case 'tanque':
       return new GangBoss({ x0: spec.x0, x1: spec.x1, floor: spec.floor });
+    case 'plaza':
+      return new PlazaVacuum({ x0: spec.x0, x1: spec.x1, floor: spec.floor });
   }
 }
 
@@ -152,6 +161,20 @@ export class BossFight {
     // En el piso, o en el aire sobre la ruta (saltando conserva la velocidad respecto del piso).
     const onRoad = p.grounded ? Math.abs(p.y + p.heightRadius + 1 - this.spec.floor) <= 3 : p.y < this.spec.floor;
     if (onRoad) p.x -= s;
+  }
+
+  /**
+   * La succión arrastra hacia el cabezal a quien esté adelante, en el piso o cerca (saltando
+   * alto se escapa). Corriendo para el otro lado se le gana.
+   */
+  pull(p: PlayerBody): void {
+    const s = this.boss.suction();
+    if (!this.active || !s || p.dead) return;
+    const dx = p.x - s.x;
+    if (Math.sign(dx) !== s.dir || Math.abs(dx) > s.reach || p.y < s.floor - SUCTION_HEIGHT) return;
+    // Más fuerte de cerca.
+    const k = 1 - Math.abs(dx) / s.reach;
+    p.x -= s.dir * s.speed * (0.5 + k);
   }
 
   step(target: { x: number; y: number }, bounds: CameraBounds): BossEvent[] {

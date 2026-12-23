@@ -1,7 +1,7 @@
 import type { Box } from '../../objects/geometry';
 import type { CollisionMap } from '../../physics/collision/types';
 
-export type EnemyKind = 'vacuum' | 'mosquito' | 'fish' | 'pigeon' | 'rat' | 'cicada' | 'roach' | 'bag' | 'skinny' | 'chubby' | 'thrower';
+export type EnemyKind = 'vacuum' | 'mosquito' | 'fish' | 'pigeon' | 'rat' | 'cicada' | 'roach' | 'bag' | 'skinny' | 'chubby' | 'thrower' | 'sprinkler';
 
 /** Onda que marea (chirrido de la chicharra): círculo en (x, y). */
 export interface Shockwave {
@@ -23,6 +23,8 @@ export interface Missile {
   y: number;
   vx: number;
   vy: number;
+  /** Qué es (para el dibujo). Sin dato: lata. */
+  look?: 'can' | 'drop';
 }
 
 /** Lo que un enemigo sabe del mundo en cada paso. */

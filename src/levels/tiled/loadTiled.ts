@@ -119,6 +119,7 @@ export function loadTiledLevel(data: unknown, fallbackName = 'Nivel'): LoadResul
   const decoSet = tilesets.find((t) => t.name !== COLLISION_TILESET);
   const art: LevelArt = {
     zone: String(mapProps.get('zona') ?? 'costanera'),
+    act: Number(mapProps.get('acto') ?? 1),
     layers: decoLayers,
     sprites: decoSprites,
     tileset: decoSet ? { name: decoSet.name, firstgid: decoSet.firstgid, columns: decoSet.columns, tilecount: decoSet.tilecount } : null,
@@ -323,6 +324,22 @@ function readObjects(list: Json[], warnings: string[]): ParsedObjects {
       case 'semaforo':
         out.objects.push({ type: 'crosswalk', x, y: floor, width: w, dir: sideOf(p.get('dir'), 1), offset: Number(p.get('desfase') ?? 0) });
         break;
+      case 'hamaca':
+        // Punto en el piso: el asiento queda a `seatClearance` px del piso.
+        out.objects.push({ type: 'swing', x: cx, y: floor - OBJ.swing.chain - OBJ.swing.seatClearance });
+        break;
+      case 'subibaja':
+        out.objects.push({ type: 'seesaw', x: cx, y: floor, down: sideOf(p.get('abajo'), -1) });
+        break;
+      case 'arenero':
+        out.objects.push({ type: 'sandpit', x, y: floor, width: w });
+        break;
+      case 'manguera':
+        out.objects.push({ type: 'hose', x: cx, y: floor, height: h || 96, offset: Number(p.get('desfase') ?? 0) });
+        break;
+      case 'perro':
+        out.objects.push({ type: 'dog', x, y: floor, width: w });
+        break;
       case 'toldo':
         out.objects.push({ type: 'awning', x, y, width: w || 48 });
         break;
@@ -369,6 +386,7 @@ function readObjects(list: Json[], warnings: string[]): ParsedObjects {
         // borde de arriba es el piso de la ruta, de la calle o del techo.
         if (name === 'camion') out.boss = { kind: 'camion', x0: x, x1: x + w, floor: y };
         else if (name === 'tanque') out.boss = { kind: 'tanque', x0: x, x1: x + w, floor: y };
+        else if (name === 'plaza') out.boss = { kind: 'plaza', x0: x, x1: x + w, floor: y };
         else if (name === 'colectivo') out.boss = { kind: 'colectivo', x0: x, x1: x + w, floor: y };
         else if (name === 'cortadora') out.boss = { kind: 'cortadora', x0: x, x1: x + w, floor: y + h, rise: h };
         else out.boss = { kind: 'lancha', x0: x, x1: x + w, floor: y, surface: Number(p.get('superficie') ?? y + 16) };
