@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { FOOT_SINK } from '../art/sprites/feet';
 import { ALASKA_LAYOUT, alaskaSheet } from '../art/sprites/alaska';
 import { ARENITA_LAYOUT, arenitaSheet } from '../art/sprites/arenita';
 import { santiSheet } from '../art/sprites/santi';
@@ -126,7 +127,7 @@ export class EndingScene extends Phaser.Scene {
     const density = sheet.density ?? 1;
     const oy = ground === null ? sheet.originY / sheet.frameHeight : (ground + 1) / sheet.frameHeight;
     return this.add
-      .image(x, FLOOR_Y + 12, sheet.key, frame)
+      .image(x, FLOOR_Y + 12 + FOOT_SINK, sheet.key, frame)
       .setOrigin(sheet.originX / sheet.frameWidth, oy)
       .setScale(1 / density)
       .setDepth(2);

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { FOOT_SINK } from '../art/sprites/feet';
 import { ALASKA_LAYOUT, alaskaSheet } from '../art/sprites/alaska';
 import { ARENITA_LAYOUT, arenitaSheet } from '../art/sprites/arenita';
 import type { SheetSpec } from '../art/spritesheet';
@@ -25,6 +26,8 @@ const SCROLL_SPEED = 0.6;
 /** Y de la cámara del fondo (la misma referencia que en el acto). */
 const BACKDROP_Y = 0;
 const PRESS_BLINK = 32;
+/** Espacio entre las palabras del logo (px). */
+const LOGO_GAP = 8;
 const FADE_MS = 400;
 /** Vereda de ladrillos al pie de la pantalla, donde esperan Arenita y Alaska. */
 const GROUND = { y: GAME_HEIGHT - 34, curb: 4, brick: 0x8c4a36, curbColor: 0xf1e2c4, mortar: 0x6e3628 } as const;
@@ -66,10 +69,20 @@ export class TitleScene extends Phaser.Scene {
 
     const shadow = 0x2a1630;
     const logo = (y: number, text: string, scale: number, color: number) => {
-      pixelText(this, GAME_WIDTH / 2 + scale, y + scale, text, shadow).setOrigin(0.5).setScale(scale).setScrollFactor(0);
-      return pixelText(this, GAME_WIDTH / 2, y, text, color).setOrigin(0.5).setScale(scale).setScrollFactor(0);
+      const back = pixelText(this, GAME_WIDTH / 2 + scale, y + scale, text, shadow).setOrigin(0.5).setScale(scale).setScrollFactor(0);
+      const front = pixelText(this, GAME_WIDTH / 2, y, text, color).setOrigin(0.5).setScale(scale).setScrollFactor(0);
+      return { back, front, scale, width: front.displayWidth };
     };
-    logo(44, 'ARENITA', 5, 0xffd39a);
+    // "ARENITA y ALASKA": las dos son protagonistas (cada nombre con su color), en una línea.
+    const words = [logo(44, 'ARENITA', 4, 0xffd39a), logo(48, 'y', 2, 0xfff6e8), logo(44, 'ALASKA', 4, 0xc4cff0)];
+    const total = words.reduce((w, t) => w + t.width, 0) + LOGO_GAP * (words.length - 1);
+    let left = GAME_WIDTH / 2 - total / 2;
+    for (const w of words) {
+      const cx = Math.round(left + w.width / 2);
+      w.front.setX(cx);
+      w.back.setX(cx + w.scale);
+      left += w.width + LOGO_GAP;
+    }
     logo(78, 'Vuelta a casa', 2, 0x9cd8ff);
     // Los ovillos de lana ganados (los que faltan, en sombra).
     const ovillos = services().profile.data.ovillos;
@@ -200,7 +213,7 @@ export class TitleScene extends Phaser.Scene {
   private character(sheet: SheetSpec, frame: string, x: number, ground: number): void {
     const density = sheet.density ?? 1;
     this.add
-      .image(x, GROUND.y + 1, sheet.key, frame)
+      .image(x, GROUND.y + 1 + FOOT_SINK, sheet.key, frame)
       .setOrigin(sheet.originX / sheet.frameWidth, (ground + 1) / sheet.frameHeight)
       .setScale(1 / density)
       .setScrollFactor(0)

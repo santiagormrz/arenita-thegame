@@ -1,4 +1,4 @@
-# Arenita: Vuelta a Casa — Game Design Document
+# Arenita y Alaska, vuelta a casa — Game Design Document
 
 > Documento vivo. Fuente de verdad del diseño. Las decisiones tomadas sobre la marcha van en `docs/DECISIONES.md`.
 

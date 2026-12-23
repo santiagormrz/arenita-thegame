@@ -9,7 +9,7 @@ import { Truck } from '../entities/bosses/Truck';
 import { BUS, TRUCK } from '../entities/bosses/bossConstants';
 import { Bus } from '../entities/bosses/Bus';
 import { BUS_BASE, TANK_LID } from '../art/sprites/boss';
-import { frameFeet } from '../art/sprites/feet';
+import { FOOT_SINK, frameFeet } from '../art/sprites/feet';
 import { GangBoss } from '../entities/bosses/GangBoss';
 import { GANG, PLAZA } from '../entities/bosses/bossConstants';
 import { PlazaVacuum, type BandCat } from '../entities/bosses/PlazaVacuum';
@@ -80,7 +80,7 @@ export class BossRenderer {
   }
 
   private feet(table: ReadonlyMap<string, number>, frame: string): number {
-    return table.get(frame) ?? 0;
+    return (table.get(frame) ?? 0) - FOOT_SINK;
   }
 
   /** Esconde todo (cada jefe muestra lo suyo). */

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { FOOT_SINK } from '../art/sprites/feet';
 import { ALASKA_LAYOUT, alaskaSheet } from '../art/sprites/alaska';
 import { ARENITA_LAYOUT, arenitaSheet } from '../art/sprites/arenita';
 import { frameAt, type SheetSpec } from '../art/spritesheet';
@@ -101,7 +102,7 @@ export class CreditsScene extends Phaser.Scene {
   private runner(sheet: SheetSpec, x: number, ground: number): Phaser.GameObjects.Image {
     const density = sheet.density ?? 1;
     return this.add
-      .image(x, RUNNER_Y + 1, sheet.key, 'stand')
+      .image(x, RUNNER_Y + 1 + FOOT_SINK, sheet.key, 'stand')
       .setOrigin(sheet.originX / sheet.frameWidth, (ground + 1) / sheet.frameHeight)
       .setScale(1 / density)
       .setDepth(2);

@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import { bossSheet } from '../art/sprites/boss';
-import { frameFeet } from '../art/sprites/feet';
+import { FOOT_SINK, frameFeet } from '../art/sprites/feet';
 import { RACE } from '../game/gameConstants';
 import { rivalFrame, type Rival } from '../game/rival';
 import { pixelText, setPixelText } from './text';
@@ -28,7 +28,7 @@ export class RivalView {
     const frame = rivalFrame(r, ticks);
     this.img.setFrame(frame);
     // Igual que Arenita: el piso está en y + heightRadius + 1.
-    this.img.setPosition(Math.round(p.x), Math.round(p.y + p.heightRadius + 1 - (this.feet.get(frame) ?? 0)));
+    this.img.setPosition(Math.round(p.x), Math.round(p.y + p.heightRadius + 1 + FOOT_SINK - (this.feet.get(frame) ?? 0)));
     this.img.setFlipX(r.state === 'running' ? p.xsp >= 0 : false);
     this.img.setRotation(p.grounded ? (-targetRotation(p.angle) * Math.PI) / 180 : 0);
     if (r.won && r.finishedFor < RACE.tauntFrames) {

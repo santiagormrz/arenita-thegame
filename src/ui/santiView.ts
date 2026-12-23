@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { FOOT_SINK } from '../art/sprites/feet';
 import { objectsSheet } from '../art/sprites/objects';
 import { SANTI_SERVE_HAND, santiSheet } from '../art/sprites/santi';
 import { frameAt } from '../art/spritesheet';
@@ -27,7 +28,7 @@ export class SantiView {
   ) {
     const sheet = santiSheet();
     this.image = scene.add
-      .image(x, floorY, sheet.key, 'idle0')
+      .image(x, floorY + FOOT_SINK, sheet.key, 'idle0')
       .setOrigin(sheet.originX / sheet.frameWidth, sheet.originY / sheet.frameHeight)
       .setScale(1 / (sheet.density ?? 1))
       .setFlipX(true)
