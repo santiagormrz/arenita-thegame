@@ -292,3 +292,28 @@ describe('daño, muerte, resortes y pantuflas', () => {
     expect(shoes.gsp).toBe(PHYS.shoesTopSpeed);
   });
 });
+
+describe('caída rápida sobre un tablón fino', () => {
+  it('aterriza en un tablón atravesable de 8 px aunque caiga a velocidad máxima', () => {
+    const world = flatWorld((b) => b.rect(200, 200, 400, 208, 'top'));
+    for (let start = 0; start < 16; start++) {
+      const p = standingAt(300);
+      p.grounded = false;
+      p.y = 60 + start;
+      p.ysp = PHYS.maxFallSpeed;
+      run(p, world, 40, NO_INPUT);
+      expect(p.grounded, `desde y ${p.y}`).toBe(true);
+      expect(p.y + p.heightRadius + 1).toBe(200);
+    }
+  });
+
+  it('subiendo, lo sigue atravesando', () => {
+    const world = flatWorld((b) => b.rect(200, 300, 400, 308, 'top'));
+    const p = standingAt(300);
+    p.grounded = false;
+    p.y = 330;
+    p.ysp = -12;
+    run(p, world, 6, NO_INPUT);
+    expect(p.y).toBeLessThan(300);
+  });
+});
