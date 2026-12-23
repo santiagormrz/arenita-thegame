@@ -41,7 +41,7 @@ import { EnemyRenderer } from '../ui/enemyRenderer';
 import { BossRenderer } from '../ui/bossRenderer';
 import { RivalView } from '../ui/rivalView';
 import { TipBanner } from '../ui/tipBanner';
-import { TipPrompt, tipText } from '../game/tips';
+import { TipPrompt, tipHint, tipText } from '../game/tips';
 import { DialogBox } from '../ui/dialogBox';
 import { Cutscene } from '../game/cutscene';
 import { CUTSCENES } from '../game/cutscenes';
@@ -577,7 +577,7 @@ export class GameScene extends Phaser.Scene {
     this.bossView.render(s.bossFight?.boss ?? null, s.ticks);
     this.rivalView.render(s.rival, s.ticks);
     this.dialog.render(this.zoneOutro ?? s.cutscene, s.ticks);
-    this.tips.render(this.currentTip(), this.tipPrompt?.canClose === true, this.uiTicks);
+    this.tips.render(this.currentTip(), tipHint(services().input.players[0].bindings.keys), this.tipPrompt?.canClose === true, this.uiTicks);
 
     this.hud.setVisible(!this.gameOver);
     const pauseFooter = this.options.open ? this.options.footer : '';

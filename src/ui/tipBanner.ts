@@ -11,7 +11,6 @@ import { pixelText, setPixelText } from './text';
 const BANNER = { top: 6, padX: 9, padY: 7, depth: 25, fadeFrames: 8, lineGap: 4, hintGap: 6 } as const;
 const COLORS = { box: 0x1a1430, border: 0xffd39a, text: 0xfff6e8, hint: 0xffd39a } as const;
 const BOX_ALPHA = 0.92;
-const HINT = 'Saltar para seguir';
 const HINT_BLINK = 24;
 /** Centrado en lo que queda a la derecha del HUD (puntos, tiempo y croquetas ocupan ~90 px). */
 const HUD_RIGHT = 92;
@@ -37,13 +36,16 @@ export class TipBanner {
     this.box = fixed(scene.add.rectangle(cx, 0, 10, 10, COLORS.box).setOrigin(0.5, 0), 1);
     this.text = fixed(pixelText(scene, cx, 0, '', COLORS.text).setOrigin(0.5, 0).setCenterAlign(), 2);
     this.text.setLineSpacing(BANNER.lineGap);
-    this.hint = fixed(pixelText(scene, cx, 0, HINT, COLORS.hint).setOrigin(0.5, 0), 2);
+    this.hint = fixed(pixelText(scene, cx, 0, '', COLORS.hint).setOrigin(0.5, 0), 2);
     this.apply(false, 0);
   }
 
-  /** `text` = consejo en pantalla (null = ninguno); `canClose` = ya se puede seguir. Una vez por cuadro. */
-  render(text: string | null, canClose: boolean, ticks: number): void {
-    if (text !== null && text !== this.shown && this.alpha === 0) this.show(text);
+  /** `text` = consejo en pantalla (null = ninguno); `hint` = cómo se sigue; `canClose` = ya se puede seguir. Una vez por cuadro. */
+  render(text: string | null, hint: string, canClose: boolean, ticks: number): void {
+    if (text !== null && text !== this.shown && this.alpha === 0) {
+      setPixelText(this.hint, hint);
+      this.show(text);
+    }
     const target = text !== null && text === this.shown ? 1 : 0;
     const step = 1 / BANNER.fadeFrames;
     this.alpha = target > this.alpha ? Math.min(1, this.alpha + step) : Math.max(0, this.alpha - step);

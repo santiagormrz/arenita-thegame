@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultBindings } from '../../src/core/input/bindings';
 import { PlaySession } from '../../src/game/PlaySession';
 import { specialStageFor } from '../../src/game/special/entry';
-import { TIP_MIN_FRAMES, TIP_TEXTS, TipPrompt, tipText } from '../../src/game/tips';
+import { TIP_MIN_FRAMES, TIP_TEXTS, tipHint, TipPrompt, tipText } from '../../src/game/tips';
 import { FIRST_LEVEL, firstPlay, nextLevel, TUTORIAL_LEVEL } from '../../src/levels/catalog';
 import { loadTiledLevel } from '../../src/levels/tiled/loadTiled';
 import { NO_INPUT } from '../../src/physics/player/PlayerBody';
@@ -104,5 +104,12 @@ describe('TipPrompt', () => {
     }
     expect(seen).toEqual(['a', 'b']);
     expect(p.current).toBeNull();
+  });
+});
+
+describe('aviso para continuar', () => {
+  it('nombra Espacio si es una tecla de saltar; si no, la primera', () => {
+    expect(tipHint(keys)).toBe('Presioná ESPACIO para continuar');
+    expect(tipHint({ ...keys, jump: ['KeyK'] })).toBe('Presioná K para continuar');
   });
 });
