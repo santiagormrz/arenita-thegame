@@ -132,7 +132,7 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - [x] 11b Túnel (2 actos, tubos, autos, filtraciones, cucarachas que trepan, persecución del camión robot, tema propio)
 - [x] 11c Centro (2 actos, baldosas flojas, semáforos, toldos, carritos de súper, bolsas de basura, colectivo blindado, tema propio)
 - [x] 11d Techos (2 actos de noche, cables para deslizarse, gatos secuaces Flaco/Gordo/Tirador, carrera contra El Jefe en el acto 1, El Jefe sobre el tanque de agua, tema propio)
-- [ ] 11e Vicoer
+- [x] 11e Vicoer (2 actos de día en el barrio, hamacas, subibajas, arenero, mangueras, perros tras la reja, tobogán-loop, aspersores, la casa de Santi que se acerca en el fondo, La Aspiradora en la súper aspiradora de la plaza que traiciona a la banda, tema propio)
 
 ## Fase 12 — Zona Casa y final
 - [ ] Interior de la casa, jefe final con fases, escena final, créditos

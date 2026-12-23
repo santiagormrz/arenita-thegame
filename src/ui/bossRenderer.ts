@@ -10,7 +10,11 @@ import { BUS, TRUCK } from '../entities/bosses/bossConstants';
 import { Bus } from '../entities/bosses/Bus';
 import { BUS_BASE, JEFE_BASE, TANK_LID } from '../art/sprites/boss';
 import { GangBoss } from '../entities/bosses/GangBoss';
-import { GANG } from '../entities/bosses/bossConstants';
+import { GANG, PLAZA } from '../entities/bosses/bossConstants';
+import { PlazaVacuum, type BandCat } from '../entities/bosses/PlazaVacuum';
+import { VACUUM_BASE } from '../art/sprites/boss';
+import { enemiesSheet } from '../art/sprites/enemies';
+import { ENEMY } from '../entities/enemies/enemyConstants';
 
 /** Patas y escalera del tanque. */
 const TANK_POST = 0x5c6478;
@@ -48,6 +52,11 @@ export class BossRenderer {
   private readonly tejas: Phaser.GameObjects.Image[] = [];
   /** Rayas de la ruta (abajo de los personajes). */
   private readonly road: Phaser.GameObjects.Graphics;
+  private readonly vacuum: Phaser.GameObjects.Image;
+  /** Manguera, cabezal, cúpula, bolsa y la succión. */
+  private readonly hose: Phaser.GameObjects.Graphics;
+  private readonly dust: Phaser.GameObjects.Image[] = [];
+  private readonly band: Phaser.GameObjects.Image[] = [];
 
   constructor(private readonly scene: Phaser.Scene) {
     this.boat = scene.add.image(0, 0, this.key, 'boat').setDepth(DEPTH.boat).setVisible(false);
@@ -61,44 +70,148 @@ export class BossRenderer {
     this.tankLegs = scene.add.graphics().setDepth(0.5);
     this.tank = scene.add.image(0, 0, this.key, 'tank').setDepth(0.55).setVisible(false);
     this.jefe = scene.add.image(0, 0, this.key, 'jefe_idle').setDepth(DEPTH.pilot).setVisible(false);
+    this.vacuum = scene.add.image(0, 0, this.key, 'vacuum0').setDepth(DEPTH.boat).setVisible(false);
+    this.hose = scene.add.graphics().setDepth(DEPTH.boat + 0.05);
+  }
+
+  /** Esconde todo (cada jefe muestra lo suyo). */
+  private hideAll(): void {
+    for (const o of [this.boat, this.pilot, this.harpoon, this.mower, this.truck, this.bus, this.tank, this.jefe, this.vacuum]) o.setVisible(false);
+    for (const list of [this.clumps, this.cones, this.tires, this.tejas, this.dust, this.band]) for (const o of list) o.setVisible(false);
+    this.tankLegs.clear();
+    this.hose.clear();
   }
 
   render(b: BossBase | null, ticks: number): void {
     this.rope.clear();
     this.road.clear();
-    if (!(b instanceof Bus)) {
-      this.bus.setVisible(false);
-      for (const c of this.cones) c.setVisible(false);
-    }
-    if (!(b instanceof GangBoss)) {
-      this.tank.setVisible(false);
-      this.tankLegs.clear();
-      this.jefe.setVisible(false);
-      for (const t of this.tejas) t.setVisible(false);
+    this.hideAll();
+    if (b instanceof GangBoss) this.renderGang(b, ticks);
+    else if (b instanceof PlazaVacuum) this.renderVacuum(b, ticks);
+    else if (b instanceof HarpoonBoat) this.renderBoat(b, ticks);
+    else if (b instanceof Bus) this.renderBus(b, ticks);
+    else if (b instanceof Truck) this.renderTruck(b, ticks);
+    else this.renderMower(b instanceof Mower ? b : null, ticks);
+  }
+
+  /** La súper aspiradora: manguera y cabezal, el tacho, la cúpula con La Aspiradora, la bolsa con la banda y la pelusa. */
+  private renderVacuum(b: PlazaVacuum, ticks: number): void {
+    const floor = b.arena.floor;
+    this.renderBand(b, ticks);
+    if (!b.visible) return;
+    const g = this.hose;
+    const f = b.facing;
+    const steady = reduceFlashes();
+    const moving = b.phase === 'intro' || (b.engaged && b.mode === 'drive');
+    const shake = b.revving || b.sucking ? (ticks % 4 < 2 ? 1 : -1) : b.phase === 'defeated' ? (ticks % 6 < 3 ? 1 : 0) : 0;
+    const x = Math.round(b.x) + shake;
+    // Bolsa atrás: se infla con la banda adentro (asoman orejitas); revienta al vencerla.
+    const inside = b.band.filter((c) => c.state === 'inside').length;
+    const burst = b.band.some((c) => c.state === 'free');
+    const bagX = x - f * (PLAZA.bodyHalfWidth + 6);
+    const bagR = 10 + inside * 2 + (inside > 0 && !steady ? Math.sin(ticks / 5) : 0);
+    if (!burst) {
+      g.fillStyle(TANK_OUTLINE, 1).fillCircle(bagX, floor - 14 - bagR / 2, bagR + 1);
+      g.fillStyle(0xd8c8a8, 1).fillCircle(bagX, floor - 14 - bagR / 2, bagR);
+      g.fillStyle(0xb8a684, 1).fillCircle(bagX - f * 3, floor - 12 - bagR / 2, bagR * 0.6);
+      for (let k = 0; k < inside; k++) {
+        const ex = bagX - bagR + 4 + k * ((2 * bagR - 8) / Math.max(1, inside - 1 || 1));
+        const ey = floor - 14 - bagR * 1.4 + ((k * 5) % 3);
+        g.fillStyle(TANK_OUTLINE, 1).fillTriangle(ex - 3, ey + 3, ex + 3, ey + 3, ex, ey - 3);
+      }
     } else {
-      for (const o of [this.boat, this.harpoon, this.mower, this.pilot]) o.setVisible(false);
-      for (const c of this.clumps) c.setVisible(false);
-      this.renderGang(b, ticks);
-      return;
+      // Jirones de la bolsa rota.
+      g.fillStyle(0xd8c8a8, 1).fillRect(bagX - 6, floor - 14, 4, 6).fillRect(bagX + 2, floor - 12, 4, 4);
     }
-    if (!(b instanceof Truck)) {
-      this.truck.setVisible(false);
-      for (const t of this.tires) t.setVisible(false);
+    this.vacuum
+      .setVisible(true)
+      .setFrame(`vacuum${moving ? Math.floor(ticks / 3) % 2 : 0}`)
+      .setPosition(x, floor - VACUUM_BASE)
+      .setFlipX(f > 0);
+    // Manguera de la boca al cabezal y el cabezal en el piso.
+    const portX = x + f * (PLAZA.bodyHalfWidth - 2);
+    const nx = Math.round(b.nozzleX) + shake;
+    const ny = Math.round(b.nozzleY);
+    g.lineStyle(7, TANK_OUTLINE, 1).beginPath().moveTo(portX, floor - 20).lineTo((portX + nx) / 2, floor - 26).lineTo(nx, ny - 6).strokePath();
+    g.lineStyle(5, 0x8c96aa, 1).beginPath().moveTo(portX, floor - 20).lineTo((portX + nx) / 2, floor - 26).lineTo(nx, ny - 6).strokePath();
+    for (let k = 1; k < 4; k++) {
+      const t = k / 4;
+      const hx = portX + (nx - portX) * t;
+      const hy = floor - 20 + (ny - 6 - (floor - 20)) * t - 6 * Math.sin(t * Math.PI);
+      g.fillStyle(0x5c6478, 1).fillRect(Math.round(hx) - 1, Math.round(hy) - 2, 2, 4);
     }
-    if (b instanceof HarpoonBoat) {
-      this.mower.setVisible(false);
-      this.renderBoat(b, ticks);
-    } else if (b instanceof Bus) {
-      for (const o of [this.boat, this.harpoon, this.mower]) o.setVisible(false);
-      for (const c of this.clumps) c.setVisible(false);
-      this.renderBus(b, ticks);
-    } else if (b instanceof Truck) {
-      for (const o of [this.boat, this.harpoon, this.mower]) o.setVisible(false);
-      for (const c of this.clumps) c.setVisible(false);
-      this.renderTruck(b, ticks);
+    const hw = PLAZA.nozzleHalfWidth;
+    g.fillStyle(TANK_OUTLINE, 1).fillRect(nx - hw - 1, ny - 5, 2 * hw + 2, 13);
+    g.fillStyle(0x9c76d4, 1).fillRect(nx - hw, ny - 4, 2 * hw, 7);
+    g.fillStyle(0x4e3880, 1).fillRect(nx - hw, ny + 3, 2 * hw, 4);
+    g.fillStyle(0xf6f8fc, 1).fillRect(nx - hw + 2, ny - 3, 2 * hw - 6, 1);
+    // Succión: rayitas que entran al cabezal (aviso: el cabezal titila).
+    if (b.revving && (steady || Math.floor(ticks / 5) % 2 === 0)) g.fillStyle(0xffe066, 1).fillRect(nx - hw, ny - 6, 2 * hw, 1);
+    if (b.sucking) {
+      for (let k = 0; k < 6; k++) {
+        const d = ((ticks * 4 + k * 37) % 180) + 12;
+        const lx = nx + f * d;
+        const ly = ny - 4 - ((k * 23) % 50) * (d / 180);
+        g.fillStyle(0xfff4e2, steady ? 0.5 : 0.8).fillRect(Math.round(lx), Math.round(ly), 6, 1);
+      }
+    }
+    // La Aspiradora en la cúpula (tapa de vidrio cerrada o abierta hacia atrás).
+    if (b.phase !== 'gone') this.pilotPose(b, b.revving, ticks, b.pilotX + shake, b.pilotY, f > 0);
+    const dx = Math.round(b.pilotX) + shake;
+    const domeY = b.roof - 1;
+    if (b.lid < 0.5 && b.phase !== 'escape') {
+      g.fillStyle(0xd8f0ff, 0.45).fillEllipse(dx, domeY - 8, 26, 22);
+      g.fillStyle(0xffffff, 0.8).fillRect(dx - 7, domeY - 15, 3, 5);
     } else {
-      for (const o of [this.boat, this.harpoon]) o.setVisible(false);
-      this.renderMower(b instanceof Mower ? b : null, ticks);
+      g.fillStyle(0xd8f0ff, 0.6).fillEllipse(dx - f * 18, domeY - 4, 10, 18);
+    }
+    while (this.dust.length < b.balls.length) this.dust.push(this.scene.add.image(0, 0, this.key, 'dust').setDepth(DEPTH.harpoon));
+    b.balls.forEach((d, i) => this.dust[i]?.setVisible(true).setPosition(Math.round(d.x), floor - PLAZA.ballHalfSize).setAngle((d.spin * 8) % 360));
+  }
+
+  /** La banda: parados en la plaza, volando al cabezal y escapando de la bolsa rota. */
+  private renderBand(b: PlazaVacuum, ticks: number): void {
+    const floor = b.arena.floor;
+    const enemies = enemiesSheet().key;
+    b.band.forEach((c, i) => {
+      if (!this.band[i]) this.band.push(this.scene.add.image(0, 0, this.key, 'jefe_idle').setDepth(DEPTH.pilot - 0.1));
+      const img = this.band[i];
+      if (!img || c.state === 'inside' || b.phase === 'gone' || (c.state === 'free' && (c.x < b.arena.x0 - 40 || c.x > b.arena.x1 + 40))) return;
+      const frame = this.bandFrame(c, ticks);
+      const isJefe = c.look === 'jefe';
+      const base = isJefe ? floor - JEFE_BASE : floor - ENEMY.stray.halfHeight;
+      let x = c.x;
+      let y = base;
+      let scale = 1;
+      let angle = 0;
+      if (c.sucked > 0) {
+        const s = c.sucked * c.sucked;
+        x = c.x + (b.nozzleX - c.x) * s;
+        y = base - Math.sin(c.sucked * Math.PI) * 22 + (b.nozzleY - base) * s;
+        scale = 1 - 0.7 * c.sucked;
+        angle = c.sucked * 540;
+      }
+      img
+        .setTexture(isJefe ? this.key : enemies, frame)
+        .setVisible(true)
+        .setPosition(Math.round(x), Math.round(y))
+        .setScale(scale)
+        .setAngle(angle)
+        .setFlipX(c.state === 'free' ? c.dir > 0 : true);
+    });
+  }
+
+  private bandFrame(c: BandCat, ticks: number): string {
+    const run = c.state === 'free' || c.sucked > 0;
+    switch (c.look) {
+      case 'jefe':
+        return run ? `jefe_run${Math.floor(ticks / 4) % 4}` : 'jefe_idle';
+      case 'chubby':
+        return run ? `chubby_run${Math.floor(ticks / 3) % 3}` : 'chubby_sit';
+      case 'skinny':
+        return run ? `skinny_run${Math.floor(ticks / 3) % 3}` : 'skinny_walk0';
+      case 'thrower':
+        return run ? (Math.floor(ticks / 6) % 2 ? 'thrower_wind' : 'thrower_throw') : 'thrower_sit';
     }
   }
 

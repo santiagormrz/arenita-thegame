@@ -3,6 +3,7 @@ import { COSTANERA_GROUND, costaneraTileset } from './costanera';
 import { TUNEL_GROUND, tunelTileset } from './tunel';
 import { CENTRO_GROUND, centroTileset } from './centro';
 import { TECHOS_GROUND, techosTileset } from './techos';
+import { VICOER_GROUND, vicoerTileset } from './vicoer';
 import type { DecoTileset } from './tileset';
 
 /** Colores del suelo de una zona (RGB). Las rampas van de claro a oscuro. */
@@ -40,6 +41,7 @@ const ZONES: Readonly<Record<string, ZoneArt>> = {
   tunel: { tileset: tunelTileset, ground: TUNEL_GROUND },
   centro: { tileset: centroTileset, ground: CENTRO_GROUND },
   techos: { tileset: techosTileset, ground: TECHOS_GROUND },
+  vicoer: { tileset: vicoerTileset, ground: VICOER_GROUND },
 };
 
 export function zoneArt(zone: string): ZoneArt {

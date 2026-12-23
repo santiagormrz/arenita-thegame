@@ -223,3 +223,53 @@ export const GANG = {
   /** Huida: corre por los techos. */
   escapeSpeed: 4.5,
 } as const;
+
+/** La Aspiradora en la súper aspiradora de la plaza (px y frames). */
+export const PLAZA = {
+  /** Medio largo y alto del cuerpo (el tacho). */
+  bodyHalfWidth: 34,
+  bodyHeight: 34,
+  /** Entra por la derecha a esta velocidad. */
+  introSpeed: 2.5,
+  /** Andando de punta a punta. */
+  driveSpeed: 1.4,
+  driveSpeedMax: 2.4,
+  /** Al llegar a una punta, frena y da la vuelta. */
+  turnFrames: 24,
+  /** Aviso (ruido de motor) y succión. */
+  warnFrames: 45,
+  warnFramesMin: 28,
+  suckFrames: 150,
+  suckFramesMax: 190,
+  /** Arrastre de la succión (px/frame) y hasta dónde llega. */
+  pullSpeed: 1.1,
+  pullSpeedMax: 1.7,
+  pullReach: 180,
+  /** El cabezal: centro a esta distancia del borde de adelante, caja. */
+  nozzleOut: 18,
+  nozzleHalfWidth: 10,
+  nozzleHalfHeight: 8,
+  /** Escupe pelusa: cuánto queda abierta la cúpula, bolas por ráfaga y cada cuánto. */
+  spitFrames: 200,
+  spitFramesMin: 160,
+  balls: 1,
+  ballsMax: 3,
+  ballEvery: 34,
+  ballDelay: 24,
+  ballSpeed: 2.6,
+  ballSpeedMax: 3.4,
+  ballHalfSize: 7,
+  /** La Aspiradora en la cúpula: arriba del tacho, un poco hacia atrás, y su caja. */
+  pilotBack: 8,
+  pilotPop: 10,
+  pilotHalfWidth: 10,
+  pilotHalfHeight: 10,
+  /** La cúpula se abre o se cierra en tantos frames. */
+  lidFrames: 12,
+  /** Al empezar: aspira a la banda. */
+  gulpFrames: 70,
+  /** La banda: dónde espera (desde el borde izquierdo) y velocidad al escaparse. */
+  bandFrom: 110,
+  bandGap: 34,
+  bandFleeSpeed: 3.2,
+} as const;

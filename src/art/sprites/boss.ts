@@ -52,6 +52,7 @@ const COLLAR = ramp(0xe8503f, 0xa8302f);
 const STAR = ramp(0xfff4b0, 0xffd84a);
 const TANK = ramp(0xe0e8f0, 0xb8c6d4, 0x8c9cb0, 0x64748a, 0x46546a);
 const TEJA = ramp(0xf0a070, 0xd06a40, 0xa04a30);
+const LINT = ramp(0xf4f0f6, 0xd8d0e0, 0xb0a6bc, 0x8a8098);
 
 const BOSS_PALETTE: readonly number[] = PALETTE;
 
@@ -624,6 +625,69 @@ function tejaFrame(): Raster {
   return build(l).draw(d);
 }
 
+// ---------------------------------------------------------------------------
+// La súper aspiradora: un tacho lila con aro de metal y franja roja, ruedas, la boca de la
+// manguera adelante (izquierda) con el ojo LED, y el anillo de la cúpula arriba. La manguera, el
+// cabezal, la cúpula y la bolsa se dibujan aparte. Mira a la izquierda.
+
+/** El piso queda en esta fila bajo el centro del cuadro. */
+export const VACUUM_BASE = 23;
+
+function vacuumFrame(spin: number): Raster {
+  const base = CY + VACUUM_BASE;
+  const L = CX - 34;
+  const R = CX + 34;
+  const top = base - 34;
+  const body = layer();
+  body.polygon(
+    [
+      [L + 2, base - 8],
+      [L, base - 14],
+      [L, top + 8],
+      [L + 6, top + 1],
+      [R - 6, top + 1],
+      [R, top + 8],
+      [R, base - 14],
+      [R - 2, base - 8],
+    ],
+    (x, y) => (y > base - 11 ? c(LILAC, 4) : litTone(x, y, CX - 14, top + 8, 50, 24, LILAC, 0.1)),
+  );
+  const ring = layer();
+  ring.fill(CX - 20, top - 2, CX + 20, top + 2, () => true, (_x, y) => c(METAL, y < top ? 1 : 3));
+  const port = layer();
+  port.ellipse(L + 2, base - 20, 5, 7, lit(L, base - 23, 5, 7, METAL));
+  const wheels = layer();
+  for (const wx of [L + 12, R - 12]) {
+    wheels.ellipse(wx, base - 6, 6, 6, lit(wx, base - 6, 6, 6, TIRE));
+    wheels.ellipse(wx, base - 6, 2.5, 2.5, lit(wx, base - 6, 2.5, 2.5, METAL));
+    const a = (spin * Math.PI) / 2;
+    wheels.set(Math.round(wx + Math.cos(a) * 4), Math.round(base - 6 + Math.sin(a) * 4), c(TIRE, 0));
+  }
+  const detail = layer();
+  // Franja roja, aro de metal remachado, rejilla de ventilación y el ojo enojado.
+  detail.fill(L + 3, top + 13, R - 3, top + 15, () => true, (_x, y) => c(RED, y === top + 13 ? 1 : 2));
+  for (let x = L + 6; x < R - 4; x += 7) detail.set(x, top + 19, c(METAL, 1));
+  for (let k = 0; k < 4; k++) detail.fill(R - 18 + k * 4, top + 5, R - 17 + k * 4, top + 10, () => true, c(LILAC, 4));
+  detail.ellipse(L + 9, top + 7, 3, 2, (_x, y) => (y < top + 7 ? c(EYE, 0) : c(EYE, 2)));
+  detail.fill(L + 5, top + 3, L + 13, top + 4, () => true, c(LILAC, 4));
+  detail.ellipse(L + 2, base - 20, 2.5, 4, () => c(INSIDE, 0));
+  return build(body, ring, port, wheels).draw(detail);
+}
+
+/** Bola de pelusa con pelos sueltos que rueda. */
+function dustFrame(): Raster {
+  const l = layer();
+  l.ellipse(CX, CY, 7, 7, lit(CX - 2, CY - 3, 7, 7, LINT));
+  const d = layer();
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2;
+    d.segment([CX + Math.cos(a) * 3, CY + Math.sin(a) * 3], [CX + Math.cos(a + 0.7) * 6, CY + Math.sin(a + 0.7) * 6], 0.4, c(LINT, 3));
+  }
+  d.set(CX - 2, CY - 1, c(DARK, 3));
+  d.set(CX + 2, CY - 1, c(DARK, 3));
+  return build(l).draw(d);
+}
+
 function buildFrames(): SpriteFrame[] {
   return [
     { name: 'boat', raster: boatFrame() },
@@ -647,6 +711,9 @@ function buildFrames(): SpriteFrame[] {
     { name: 'cone', raster: coneFrame() },
     { name: 'tank', raster: tankFrame() },
     { name: 'teja', raster: tejaFrame() },
+    { name: 'vacuum0', raster: vacuumFrame(0) },
+    { name: 'vacuum1', raster: vacuumFrame(1) },
+    { name: 'dust', raster: dustFrame() },
     ...(['idle', 'run0', 'run1', 'run2', 'run3', 'jump', 'crouch', 'pounce', 'dizzy0', 'dizzy1', 'hurt', 'taunt', 'sit'] as const).map((p) => ({ name: `jefe_${p}`, raster: jefeFrame(p) })),
   ];
 }

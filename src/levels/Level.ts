@@ -54,6 +54,8 @@ export interface DecoSprite {
 export interface LevelArt {
   /** Zona (paleta, fondo y tileset): por ahora solo 'costanera'. */
   zone: string;
+  /** Número de acto dentro de la zona (1 o 2). */
+  act: number;
   layers: DecoLayer[];
   /** Figuras sueltas (no en la grilla): así se apoyan bien en las pendientes. */
   sprites: DecoSprite[];

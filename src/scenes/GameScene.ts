@@ -115,6 +115,11 @@ const EVENT_SFX: Readonly<Partial<Record<GameEvent['type'], SfxName>>> = {
   tile: 'puddle',
   awning: 'awning',
   zipline: 'zipline',
+  swing: 'swing',
+  seesaw: 'awning',
+  sand: 'sand',
+  spray: 'gush',
+  dog: 'woof',
 };
 
 /** Sonidos de la pelota de Alaska. */
@@ -207,7 +212,7 @@ export class GameScene extends Phaser.Scene {
     useWorldCamera(this).setBackgroundColor(BACKGROUND_COLOR);
     if (level.art) {
       const art = zoneArt(level.art.zone);
-      this.parallax = new ParallaxBackground(this, level.start.y - GAME_HEIGHT * 0.6, level.art.zone);
+      this.parallax = new ParallaxBackground(this, level.start.y - GAME_HEIGHT * 0.6, level.art.zone, level.art.act, level.map.width);
       renderTerrain(this, level.map, `terrain-${this.levelId}`, art.ground, -2);
       renderDeco(this, level.art, art.tileset());
       if (level.water.length > 0) this.water = new WaterRenderer(this, level.water);

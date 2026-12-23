@@ -13,7 +13,7 @@ import { BOSS } from './bossConstants';
  */
 export type BossPhase = 'waiting' | 'intro' | 'ready' | 'fight' | 'defeated' | 'escape' | 'gone';
 
-export type BossKind = 'harpoonBoat' | 'mower' | 'truck' | 'bus' | 'gang';
+export type BossKind = 'harpoonBoat' | 'mower' | 'truck' | 'bus' | 'gang' | 'plazaVacuum';
 
 /**
  * Algo del jefe que lastima. `hull` es el cuerpo de la máquina: atacando se rebota contra él (no
@@ -25,6 +25,15 @@ export interface HarmBox {
   fromX: number;
   hull?: boolean;
   safe?: boolean;
+}
+
+/** Succión: arrastra hacia (x) a quien esté del lado `dir` a menos de `reach` px, a `speed` px/frame. */
+export interface Suction {
+  x: number;
+  floor: number;
+  dir: 1 | -1;
+  reach: number;
+  speed: number;
 }
 
 /** Lo que pasa en un paso del jefe (para sonido y efectos). */
@@ -87,6 +96,11 @@ export abstract class BossBase {
   /** Persecución: lo que avanzó la ruta (para mover el fondo y las rayas). */
   get travelled(): number {
     return 0;
+  }
+
+  /** Si está aspirando: hacia dónde arrastra. */
+  suction(): Suction | null {
+    return null;
   }
 
   /** Mezcla entre el valor inicial y el de la vida al mínimo. */

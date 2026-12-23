@@ -809,3 +809,162 @@ export function rooftopsBand(width: number, height: number): BackdropImage {
   }
   return img;
 }
+
+// ---------------------------------------------------------------------------
+// Vicoer: cielo celeste de mañana, la fila de casas de cooperativa del barrio (techos de tejas,
+// paredes claras, rejas y árboles) y, más cerca a cada paso, la casa de Santi.
+
+export const VICOER_BACKDROP: BackdropPalette = {
+  sky: [0x3a78d0, 0x468ad8, 0x5698de, 0x68a8e4, 0x7ab6e8, 0x8ec4ec, 0xa2d0ee, 0xb6dcf0, 0xcae6f2, 0xdeeef4],
+  sun: [0xffffff, 0xfffbe6, 0xfff2c8, 0xe8f0f4],
+  cloud: { outline: 0x86a2cc, shade: 0xffffff, body: 0xf2f6fc, light: 0xdee8f4, rim: 0xc2d2e8 },
+  islands: { far: 0x6a9a8e, mid: 0x76a896, light: 0x8cbc9e, rim: 0xa8d0a8 },
+  river: [0xa8c4d4],
+  ripple: { light: 0xd4e6ee, dark: 0x5a7896 },
+  glare: [0xffffff],
+  trees: { outline: 0x1e3a26, dark: 0x2c5232, mid: 0x3a6a3c, light: 0x4e8446, rim: 0x74a858, ground: 0x34603a, grass: 0x4a7e44 },
+};
+
+/** Colores de las casas del barrio (de día, un poco lavados por la distancia). */
+const BARRIO = {
+  outline: 0x4a3a52,
+  walls: [
+    [0xfaf0e0, 0xe8dac6],
+    [0xf8dcd4, 0xe4c2b8],
+    [0xe0ecd8, 0xc8d8c0],
+    [0xf4e8c4, 0xdccfa8],
+  ],
+  roof: [0xe0906a, 0xc87458, 0xa45a48],
+  window: [0xb8d8f0, 0x8cb0d0],
+  bar: 0x6a6478,
+  door: [0xa87858, 0x8a5e44],
+  tree: [0x5e9a50, 0x4a8044, 0x3a6a3c],
+  trunk: 0x7a6050,
+  lawn: [0x6aa050, 0x5a8c46],
+} as const;
+
+/**
+ * La cuadra de enfrente: casas bajas de cooperativa, todas parecidas, con techo de tejas a dos
+ * aguas, ventana con reja y puerta, y algún árbol de vereda. Las casas ocupan los primeros
+ * `houses` px; debajo, pasto hasta el borde (así no se ve cielo si la cámara sube).
+ */
+export function barrioBand(width: number, height: number, houses = height): BackdropImage {
+  const img = image(width, height);
+  const B = BARRIO;
+  for (let y = houses; y < height; y++) for (let x = 0; x < width; x++) put(img, x, y, y === houses ? B.outline : hash2(x >> 1, y >> 1) > 0.85 ? B.lawn[1] : B.lawn[0]);
+  const W = 64;
+  const n = Math.floor(width / W);
+  for (let k = 0; k < n; k++) {
+    const x = k * W;
+    const [wallLight, wallShade] = B.walls[Math.floor(hash2(k, 71) * B.walls.length)] ?? B.walls[0];
+    const wallTop = houses - 34;
+    const w = W - 6;
+    const x0 = x + 3;
+    // Pared, zócalo, ventana enrejada y puerta.
+    for (let bx = x0; bx < x0 + w; bx++)
+      for (let y = wallTop; y < houses; y++) {
+        const lx = bx - x0;
+        const ly = y - wallTop;
+        let c: number = ly < 2 ? wallLight : lx > w - 12 ? wallShade : wallLight;
+        if (lx === 0 || lx === w - 1) c = B.outline;
+        if (ly > 28) c = B.roof[2];
+        if (lx >= 8 && lx < 24 && ly >= 8 && ly < 20) c = (lx - 8) % 4 === 0 ? B.bar : ly < 12 ? B.window[0] : B.window[1];
+        if (lx >= w - 20 && lx < w - 10 && ly >= 8 && ly < 29) c = lx === w - 20 || ly === 8 ? B.outline : lx < w - 18 ? B.door[0] : B.door[1];
+        put(img, bx, y, c);
+      }
+    // Techo de tejas a dos aguas.
+    const roofH = 18;
+    for (let y = wallTop - roofH; y <= wallTop; y++) {
+      const half = ((y - (wallTop - roofH)) / roofH) * (w / 2 + 3);
+      for (let bx = Math.round(x0 + w / 2 - half); bx <= Math.round(x0 + w / 2 + half); bx++) {
+        const edge = Math.abs(bx - (x0 + w / 2)) > half - 1.5;
+        const row = (wallTop - y) % 4 === 0;
+        put(img, bx, y, edge || y === wallTop ? B.outline : row ? B.roof[2] : bx < x0 + w / 2 ? B.roof[0] : B.roof[1]);
+      }
+    }
+    // Árbol de vereda entre algunas casas.
+    if (hash2(k, 72) > 0.45) {
+      const tx = x + W - 1;
+      for (let y = houses - 22; y < houses; y++) put(img, tx, y, B.trunk);
+      for (let y = houses - 46; y < houses - 18; y++)
+        for (let bx = tx - 12; bx <= tx + 12; bx++) {
+          const d = Math.hypot((bx - tx) / 12, (y - (houses - 32)) / 14);
+          if (d > 1) continue;
+          const c = d > 0.92 ? B.outline : hash2(bx, y) > 0.8 ? B.tree[0] : bx + y < tx + houses - 34 ? B.tree[0] : d > 0.6 ? B.tree[2] : B.tree[1];
+          put(img, bx, y, c);
+        }
+    }
+  }
+  return img;
+}
+
+/** Colores de la casa de Santi. */
+const SANTI_HOUSE = {
+  outline: 0x3a2c3e,
+  wall: [0xfff4d0, 0xf6e2a8, 0xdcc488],
+  roof: [0x7ac08a, 0x5aa070, 0x3e7c56],
+  window: [0xd8f0ff, 0x8cc4e8],
+  bar: 0x4e5464,
+  door: [0x4f8ed0, 0x3466a8],
+  heart: 0xe8503f,
+  fence: [0xffffff, 0xd8dce6],
+  grass: [0x9cd070, 0x74ae48],
+  bowl: 0xe8503f,
+} as const;
+
+/**
+ * La casa de Santi (fija en el fondo, se agranda a medida que se acerca): de una planta, pared
+ * amarilla, techo verde, puerta azul con un corazoncito, ventana con reja, cerco blanco y
+ * pasto con el tazón rojo en la vereda. Genérica: no es ninguna casa real.
+ */
+export function santiHouseImage(width: number, height: number): BackdropImage {
+  const img = image(width, height);
+  const H = SANTI_HOUSE;
+  const cx = Math.floor(width / 2);
+  const ground = height - 10;
+  const wallTop = ground - 54;
+  const x0 = cx - 50;
+  const x1 = cx + 50;
+  for (let y = wallTop; y < ground; y++)
+    for (let x = x0; x <= x1; x++) {
+      let c: number = x - x0 < 3 || y - wallTop < 2 ? H.wall[0] : x > x1 - 16 ? H.wall[2] : H.wall[1];
+      if (x === x0 || x === x1) c = H.outline;
+      put(img, x, y, c);
+    }
+  // Techo verde a dos aguas con alero.
+  const roofH = 34;
+  for (let y = wallTop - roofH; y <= wallTop + 2; y++) {
+    const half = Math.min(1, (y - (wallTop - roofH)) / roofH) * 60;
+    for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) {
+      const edge = Math.abs(x - cx) > half - 2 || y >= wallTop + 1;
+      const row = (wallTop - y) % 5 === 0;
+      put(img, x, y, edge ? H.outline : row ? H.roof[2] : x < cx ? H.roof[0] : H.roof[1]);
+    }
+  }
+  // Ventana enrejada con su luz y la puerta azul con el corazón.
+  for (let y = wallTop + 12; y < wallTop + 34; y++)
+    for (let x = x0 + 12; x < x0 + 42; x++) {
+      const edge = x === x0 + 12 || x === x0 + 41 || y === wallTop + 12 || y === wallTop + 33;
+      put(img, x, y, edge ? H.outline : (x - x0 - 12) % 5 === 0 ? H.bar : y < wallTop + 20 ? H.window[0] : H.window[1]);
+    }
+  for (let y = wallTop + 12; y < ground; y++)
+    for (let x = cx + 14; x < cx + 34; x++) {
+      const edge = x === cx + 14 || x === cx + 33 || y === wallTop + 12;
+      put(img, x, y, edge ? H.outline : x < cx + 18 ? H.door[0] : H.door[1]);
+    }
+  for (const [dx, dy] of [
+    [-2, 0], [-1, -1], [1, -1], [2, 0], [-2, 1], [-1, 1], [0, 1], [1, 1], [2, 1], [-1, 2], [0, 2], [1, 2], [0, 3], [0, 0],
+  ] as const)
+    put(img, cx + 24 + dx, wallTop + 22 + dy, H.heart);
+  // Pasto, cerco blanco y el tazón rojo.
+  for (let y = ground; y < height; y++) for (let x = 0; x < width; x++) put(img, x, y, y === ground ? H.outline : (x + y) % 7 === 0 ? H.grass[1] : H.grass[0]);
+  for (let x = 4; x < width - 4; x++) {
+    if (x > cx + 10 && x < cx + 38) continue;
+    put(img, x, ground - 14, H.outline);
+    put(img, x, ground - 13, H.fence[0]);
+    put(img, x, ground - 6, H.fence[1]);
+    if (x % 6 === 0) for (let y = ground - 17; y < ground; y++) put(img, x, y, y === ground - 17 ? H.outline : H.fence[0]);
+  }
+  for (let x = cx - 8; x <= cx + 2; x++) for (let y = ground + 2; y < ground + 6; y++) put(img, x, y, y === ground + 2 ? H.outline : H.bowl);
+  return img;
+}

@@ -116,6 +116,24 @@ export const ENEMY = {
     canMaxVx: 3,
     canHalfSize: 5,
   },
+  sprinkler: {
+    halfWidth: 9,
+    halfHeight: 8,
+    /** Se despierta si Arenita está a esta distancia (horizontal) y altura. */
+    sight: 170,
+    sightHeight: 90,
+    /** Sube (aviso), riega y descansa (frames). */
+    rise: 30,
+    rest: 70,
+    /** Chorros por ráfaga y cada cuántos frames sale uno. */
+    burst: 4,
+    every: 9,
+    /** Gotas: velocidad hacia arriba, gravedad, velocidad horizontal máxima y abanico (px/frame). */
+    dropVy: -4.2,
+    dropGravity: 0.2,
+    dropMaxVx: 3.2,
+    spread: 0.6,
+  },
   bag: {
     halfWidth: 9,
     halfHeight: 9,

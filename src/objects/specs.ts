@@ -40,4 +40,14 @@ export type ObjectSpec =
   /** Carrito de súper: recorre de x a x + width; y = piso. */
   | { type: 'cart'; x: number; y: number; width: number }
   /** Cable: (x, y) la punta alta, (x1, y1) la baja. */
-  | { type: 'zipline'; x: number; y: number; x1: number; y1: number };
+  | { type: 'zipline'; x: number; y: number; x1: number; y1: number }
+  /** Hamaca: (x, y) de donde cuelga. */
+  | { type: 'swing'; x: number; y: number }
+  /** Subibaja: (x, y) eje y piso; `down` = la punta que toca el piso. */
+  | { type: 'seesaw'; x: number; y: number; down: 1 | -1 }
+  /** Arenero de x a x + width, piso en y. */
+  | { type: 'sandpit'; x: number; y: number; width: number }
+  /** Manguera: punta en (x, y = piso), chorro de `height` px. */
+  | { type: 'hose'; x: number; y: number; height: number; offset: number }
+  /** Perro tras la reja de x a x + width, piso en y. */
+  | { type: 'dog'; x: number; y: number; width: number };

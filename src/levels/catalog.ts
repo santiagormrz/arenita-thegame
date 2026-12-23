@@ -23,6 +23,8 @@ export const LEVELS: readonly LevelEntry[] = [
   { id: 'centro-2', title: 'Centro · Acto 2', file: 'levels/centro-2.tmj', outro: 'centroEnd' },
   { id: 'techos-1', title: 'Techos · Acto 1', file: 'levels/techos-1.tmj' },
   { id: 'techos-2', title: 'Techos · Acto 2', file: 'levels/techos-2.tmj', outro: 'techosEnd' },
+  { id: 'vicoer-1', title: 'Vicoer · Acto 1', file: 'levels/vicoer-1.tmj' },
+  { id: 'vicoer-2', title: 'Vicoer · Acto 2', file: 'levels/vicoer-2.tmj', outro: 'vicoerEnd' },
   { id: 'sandbox', title: 'Sandbox', file: null },
 ];
 
@@ -42,8 +44,7 @@ export const ZONES: readonly ZoneEntry[] = [
   { id: 'tunel', name: 'Túnel', acts: ['tunel-1', 'tunel-2'] },
   { id: 'centro', name: 'Centro', acts: ['centro-1', 'centro-2'] },
   { id: 'techos', name: 'Techos', acts: ['techos-1', 'techos-2'] },
-  { id: 'techos', name: 'Techos', acts: [] },
-  { id: 'vicoer', name: 'Vicoer', acts: [] },
+  { id: 'vicoer', name: 'Vicoer', acts: ['vicoer-1', 'vicoer-2'] },
   { id: 'casa', name: 'Casa', acts: [] },
 ];
 

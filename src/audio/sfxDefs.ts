@@ -69,6 +69,9 @@ export const SFX = {
   /** Toldo: "boing" de lona, más grave que el resorte. */
   awning: [{ wave: 'triangle', from: 160, to: 520, at: 0, dur: 0.16, volume: 0.2 }, { wave: 'pulse25', from: 200, to: 600, at: 0.02, dur: 0.12, volume: 0.06 }],
   /** Cable: chirrido metálico de la roldana. */
+  swing: [{ wave: 'pulse25', from: 900, to: 1300, at: 0, dur: 0.08, volume: 0.05 }, { wave: 'pulse25', from: 1300, to: 900, at: 0.1, dur: 0.08, volume: 0.05 }],
+  sand: [{ wave: 'noise', from: 900, to: 300, at: 0, dur: 0.18, volume: 0.08 }],
+  woof: [{ wave: 'pulse25', from: 260, to: 150, at: 0, dur: 0.09, volume: 0.14 }, { wave: 'noise', from: 600, to: 300, at: 0, dur: 0.09, volume: 0.06 }, { wave: 'pulse25', from: 280, to: 160, at: 0.14, dur: 0.09, volume: 0.14 }],
   zipline: [{ wave: 'pulse12', from: 1800, to: 900, at: 0, dur: 0.25, volume: 0.05 }, { wave: 'noise', from: 3000, to: 2000, at: 0, dur: 0.3, volume: 0.06 }],
   menuMove: [{ wave: 'pulse25', from: 880, at: 0, dur: 0.035, volume: 0.08 }],
   menuSelect: tone('pulse50', [660, 990], 0.05, 0.1),

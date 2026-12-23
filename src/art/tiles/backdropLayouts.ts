@@ -3,6 +3,9 @@ import {
   BARRANCAS_BACKDROP,
   CENTRO_BACKDROP,
   TECHOS_BACKDROP,
+  VICOER_BACKDROP,
+  barrioBand,
+  santiHouseImage,
   nightSkyImage,
   rooftopsBand,
   facadesBand,
@@ -37,6 +40,11 @@ export interface BandLayout {
   verticalFactor?: number;
   /** X en pantalla del centro de una capa fija. */
   fixedX?: number;
+  /**
+   * Capa fija que se acerca: su escala va de [desde, hasta] a lo largo de cada acto (índice =
+   * acto − 1), con la base apoyada en `screenY`.
+   */
+  approach?: readonly (readonly [number, number])[];
   make: () => BackdropImage;
 }
 
@@ -114,7 +122,29 @@ const TECHOS: BackdropLayout = {
   ],
 };
 
-const LAYOUTS: Readonly<Record<string, BackdropLayout>> = { costanera: COSTANERA, barrancas: BARRANCAS, tunel: TUNEL, centro: CENTRO, techos: TECHOS };
+/** Vicoer: mañana de sol, la cuadra de casas de cooperativa y la casa de Santi, cada vez más cerca. */
+const V = VICOER_BACKDROP;
+const VICOER: BackdropLayout = {
+  skyKey: 'bg-vicoer-sky',
+  sky: () => skyImage(GAME_WIDTH, GAME_HEIGHT, Math.round(GAME_WIDTH * 0.2), 34, V),
+  bands: [
+    { key: 'bg-vicoer-clouds', factor: 0.04, screenY: 8, make: () => cloudsBand(480, 70, V) },
+    { key: 'bg-vicoer-trees-far', factor: 0.08, screenY: 30, make: () => treesBand(384, 120, 40, V) },
+    // La cuadra de enfrente: las casas quedan justo arriba de la vereda.
+    { key: 'bg-vicoer-barrio', factor: 0.16, screenY: 54, make: () => barrioBand(512, 160, 72) },
+    // La casa de Santi: en el acto 1 se ve chiquita a lo lejos; al final del acto 2, grande.
+    { key: 'bg-vicoer-santi', factor: 0, screenY: 132, fixedX: Math.round(GAME_WIDTH * 0.72), verticalFactor: 0.16, approach: [[0.35, 0.6], [0.6, 1]], make: () => santiHouseImage(140, 110) },
+  ],
+};
+
+const LAYOUTS: Readonly<Record<string, BackdropLayout>> = { costanera: COSTANERA, barrancas: BARRANCAS, tunel: TUNEL, centro: CENTRO, techos: TECHOS, vicoer: VICOER };
+
+/** Escala de una capa que se acerca, con `progress` (0..1) el avance en el acto. */
+export function approachScale(approach: readonly (readonly [number, number])[], act: number, progress: number): number {
+  const range = approach[Math.max(0, Math.min(approach.length - 1, act - 1))] ?? [1, 1];
+  const p = Math.max(0, Math.min(1, progress));
+  return range[0] + (range[1] - range[0]) * p;
+}
 
 export function backdropLayout(zone: string): BackdropLayout {
   return LAYOUTS[zone] ?? COSTANERA;

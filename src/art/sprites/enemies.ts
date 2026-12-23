@@ -61,6 +61,9 @@ const FUR_ORANGE = ramp(0xffdca8, 0xf4ae68, 0xd88442, 0xa85e2e, 0x743e22);
 const FUR_BLACK = ramp(0x74748a, 0x52526a, 0x3a3a4e, 0x2a2a3a, 0x1c1c28);
 const CAT_EYE = ramp(0xfff07a, 0xd8c040);
 const CAN = ramp(0xf0f4fa, 0xb8c0d0, 0x80889c);
+const HOSE_GREEN = ramp(0xc8f4a8, 0x86d26a, 0x4fa64a, 0x357a3e, 0x24563a);
+const GRASS = ramp(0x9ee06a, 0x62b048, 0x3a8038);
+const WATER = ramp(0xffffff, 0xbfe6fa, 0x6ab4e0, 0x3a7ec0);
 
 const ENEMIES_PALETTE: readonly number[] = PALETTE;
 
@@ -380,6 +383,53 @@ function roachFrame(pose: 'crawl0' | 'crawl1' | 'fall'): Raster {
 // precinto amarillo) y dos ojos LED enojados. Se achata antes de saltar y se estira en el aire.
 
 const BAG_BOTTOM = 29;
+
+// ---------------------------------------------------------------------------
+// Aspersor robot: cabeza verde redonda con boquilla amarilla y dos ojos LED rojos, sobre un caño
+// que sale del pasto (mata adelante). Mira a la izquierda; base de la caja en y = 28.
+
+const SPRINKLER_BASE = 28;
+
+function sprinklerFrame(pose: 'idle' | 'rise' | 'spray0' | 'spray1'): Raster {
+  const up = pose === 'idle' ? 0 : pose === 'rise' ? 5 : 7;
+  const headY = SPRINKLER_BASE - 7 - up;
+  const pipe = layer();
+  if (up > 0) pipe.fill(C - 2, headY + 3, C + 2, SPRINKLER_BASE, () => true, (x) => c(METAL, x < C ? 1 : 3));
+  const head = layer();
+  head.ellipse(C, headY, 7, 5, lit(C - 3, headY - 3, 7, 5, HOSE_GREEN, 0.1));
+  // Boquilla (gira al regar).
+  const nz = pose === 'spray1' ? 1 : -1;
+  const nozzle = layer();
+  nozzle.fill(C - 2, headY - 9, C + 2, headY - 5, () => true, (x) => c(GOLD, x < C ? 1 : 2));
+  nozzle.fill(C - 5 + nz * 2, headY - 10, C + 5 + nz * 2, headY - 9, () => true, c(GOLD, 2));
+  const face = layer();
+  for (const ex of [C - 4, C + 1]) {
+    face.fill(ex, headY - 1, ex + 2, headY, () => true, c(pose === 'idle' ? DARK : RED, 1));
+    face.set(ex, headY - 1, c(pose === 'idle' ? DARK : RED, 0));
+  }
+  face.segment([C - 4, headY + 2], [C + 1, headY + 2], 0.4, c(HOSE_GREEN, 4));
+  // Mata de pasto adelante.
+  const grass = layer();
+  for (let k = -3; k <= 3; k++) {
+    const gx = C + k * 2.4;
+    const tall = 5 + ((k * 7 + 9) % 3);
+    grass.segment([gx, SPRINKLER_BASE], [gx + (k % 2 ? 1 : -1), SPRINKLER_BASE - tall], 0.7, c(GRASS, Math.abs(k) % 3));
+  }
+  const out = overlay(build(pipe, head, nozzle), face);
+  if (pose === 'spray0' || pose === 'spray1') {
+    const spray = layer();
+    for (let k = -1; k <= 1; k++) spray.segment([C + nz * 2, headY - 11], [C + nz * 2 + k * 5 - 2, headY - 16], 0.5, c(WATER, k === 0 ? 0 : 1));
+    out.draw(spray);
+  }
+  return overlay(out, build(grass));
+}
+
+function dropFrame(): Raster {
+  const l = layer();
+  l.ellipse(C, C + 1, 2.5, 3, (x, y) => (x < C && y < C ? c(WATER, 0) : c(WATER, 1)));
+  l.set(C, C - 3, c(WATER, 2));
+  return build(l);
+}
 
 function bagFrame(pose: 'idle0' | 'idle1' | 'crouch' | 'hop'): Raster {
   const squash = pose === 'crouch' ? 0.75 : pose === 'hop' ? 1.18 : 1;
@@ -743,6 +793,8 @@ function buildFrames(): SpriteFrame[] {
   };
   for (const look of ['skinny', 'chubby', 'thrower'] as const) for (const p of strayPoses[look]) f.push({ name: `${look}_${p}`, raster: strayFrame(look, p) });
   f.push({ name: 'can', raster: canFrame() });
+  f.push({ name: 'drop', raster: dropFrame() });
+  for (const p of ['idle', 'rise', 'spray0', 'spray1'] as const) f.push({ name: `sprinkler_${p}`, raster: sprinklerFrame(p) });
   for (let i = 0; i < 2; i++) f.push({ name: `butterfly${i}`, raster: butterflyFrame(i) });
   for (let i = 0; i < 2; i++) f.push({ name: `bird${i}`, raster: birdFrame(i) });
   for (let i = 0; i < 3; i++) f.push({ name: `poof${i}`, raster: poofFrame(i) });
@@ -781,6 +833,9 @@ export function enemiesSheet(): SheetSpec {
       cicadaChirp: loop(['cicada_chirp', 'cicada_idle'], 3),
       roachCrawl: loop(['roach_crawl0', 'roach_crawl1'], 4),
       roachFall: loop(['roach_fall'], 60),
+      sprinklerIdle: loop(['sprinkler_idle'], 60),
+      sprinklerRise: loop(['sprinkler_rise', 'sprinkler_idle'], 4),
+      sprinklerSpray: loop(['sprinkler_spray0', 'sprinkler_spray1'], 4),
       bagIdle: loop(['bag_idle0', 'bag_idle1'], 14),
       bagCrouch: loop(['bag_crouch'], 60),
       bagHop: loop(['bag_hop'], 60),

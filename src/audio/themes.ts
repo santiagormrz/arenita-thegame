@@ -210,6 +210,29 @@ const TECHOS: SongDef = {
 };
 
 // ---------------------------------------------------------------------------
+// Vicoer: Sol mayor, de mañana en el barrio: tranquilo y cálido, ya casi en casa.
+
+const VICOER_CHORDS = ['G', 'Em', 'C', 'D', 'G', 'Em', 'Am', 'D', 'C', 'D', 'G', 'Em', 'Am', 'D', 'G', 'G'];
+const VICOER: SongDef = {
+  bpm: 132,
+  loop: true,
+  tracks: [
+    {
+      instrument: 'lead',
+      text: `G5 - B5 - D6 - B5 G5 | E5 - G5 - B5 - - - | C6 - G5 - E5 - G5 - | F#5 - A5 - D6 - - - |
+             B5 - - - G5 - D5 - | E5 - G5 - B5 - G5 E5 | A5 - C6 - E6 - C6 A5 | D6 - - - A5 - F#5 - |
+             E5 - G5 - C6 - G5 - | F#5 - A5 - D6 - A5 - | G5 - - - B5 - D6 - | E6 - - - B5 - G5 - |
+             C6 - - - A5 - E5 - | D5 - F#5 - A5 - D6 - | B5 - - - G5 - D5 - | G5 - - - - - . .`,
+    },
+    { instrument: 'arp', text: arpeggio(VICOER_CHORDS, 8) },
+    { instrument: 'bass', text: rockBass(VICOER_CHORDS) },
+    { instrument: 'kick', text: repeat('k . . . k . . .', 16) },
+    { instrument: 'snare', text: repeat('. . s . . . s .', 16) },
+    { instrument: 'hat', text: repeat('h . h . h . h o', 16) },
+  ],
+};
+
+// ---------------------------------------------------------------------------
 // Título: alegre y luminoso, en Do mayor.
 
 const TITLE_CHORDS = ['C', 'Am', 'F', 'G', 'C', 'Am', 'F/G', 'C'];
@@ -310,6 +333,7 @@ const DEFS = {
   tunel: TUNEL,
   centro: CENTRO,
   techos: TECHOS,
+  vicoer: VICOER,
   boss: BOSS,
   invincible: INVINCIBLE,
   gameOver: GAME_OVER,
@@ -332,5 +356,5 @@ export function song(id: SongId): Song {
 
 /** Tema de cada zona (las que todavía no tienen el suyo usan el de la Costanera). */
 export function zoneSong(zone: string): SongId {
-  return zone === 'barrancas' || zone === 'tunel' || zone === 'centro' || zone === 'techos' ? zone : 'costanera';
+  return zone === 'barrancas' || zone === 'tunel' || zone === 'centro' || zone === 'techos' || zone === 'vicoer' ? zone : 'costanera';
 }
