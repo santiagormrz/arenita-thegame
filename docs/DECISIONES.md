@@ -378,3 +378,6 @@ Revisión pedida después de la Fase 14: que nada quede flotando ni mal superpue
 ## 2026-12-23 · Llenar la pantalla
 - Antes el juego escalaba solo en múltiplos enteros: en ventanas que no son múltiplo exacto quedaban bordes negros grandes (por ejemplo, ×3 en una ventana de 955 px de alto). Ahora, por defecto, **llena la pantalla sin deformar** (`computeFitZoom`): solo quedan franjas finas a los costados o arriba si la proporción no es 16:9 (424×240). Algunos píxeles se ven 1 px más gruesos que otros, poco notable.
 - Opción **"Píxeles exactos (con bordes)"** (`options.pixelPerfect`, apagada por defecto): vuelve al zoom entero para quien prefiera píxeles parejos.
+
+## 2026-12-23 · Aterrizar en tablones finos cayendo rápido
+- Los tablones atravesables miden 8 px y se cae hasta 16 px por paso: después del resorte rojo de la Costanera 1, los pies cruzaban el tablón entero en un paso y lo traspasaban. Ahora `sweepLanding` (`playerPhysics.ts`): si cayendo a 8 px/paso o más el paso normal no aterrizó, se mira desde donde estaban los pies antes de moverse y se aterriza en la superficie que se cruzó. Subiendo se sigue atravesando. Vale para Arenita, Alaska y el rival (misma física).

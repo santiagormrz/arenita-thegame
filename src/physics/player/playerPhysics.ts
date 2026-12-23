@@ -459,10 +459,34 @@ function airStep(p: PlayerBody, input: PhysicsInput, world: PhysicsWorld, ev: St
   p.xsp = clamp(p.xsp, -PHYS.maxSpeed, PHYS.maxSpeed);
 
   p.x += p.xsp;
+  const fell = p.ysp;
   p.y += p.ysp;
   p.ysp = Math.min(p.ysp + (p.hurt ? k.hurtGravity : k.gravity), PHYS.maxFallSpeed);
 
   airCollide(p, input, world, ev);
+  if (!ev.landed) sweepLanding(p, input, world, ev, fell);
+}
+
+/**
+ * Cayendo rápido, los pies pueden cruzar en un solo paso un piso más fino que la caída (los
+ * tablones atravesables miden 8 px y se cae hasta 16 px por paso). Si el paso normal no aterrizó,
+ * se mira desde donde estaban los pies antes de moverse: si había una superficie entre esa
+ * posición y la nueva, se aterriza en ella.
+ */
+function sweepLanding(p: PlayerBody, input: PhysicsInput, world: PhysicsWorld, ev: StepEvents, fell: number): void {
+  // Más lento que el margen de aterrizaje, el paso normal ya ve cualquier piso que cruce.
+  if (fell < PHYS.landingMargin || p.ysp < 0 || p.grounded) return;
+  const prevY = p.y - fell;
+  const a = castLocal(p, world, 'A', Mode.Floor, -p.widthRadius, p.heightRadius, FLOOR_DOWN, p.x, prevY);
+  const b = castLocal(p, world, 'B', Mode.Floor, p.widthRadius, p.heightRadius, FLOOR_DOWN, p.x, prevY);
+  const crossed = (s: SensorDebug) => s.hit !== null && s.hit.distance >= 0 && Math.floor(prevY) + s.hit.distance < Math.floor(p.y);
+  const best = [a, b].filter(crossed).sort((u, v) => (u.hit?.distance ?? 0) - (v.hit?.distance ?? 0))[0];
+  if (!best?.hit) return;
+  best.active = true;
+  const wasHurt = p.hurt;
+  land(p, Math.floor(prevY) + best.hit.distance - Math.floor(p.y), best.hit.angle, motionQuadrant(p.xsp, p.ysp), input);
+  ev.landed = true;
+  ev.recovered = wasHurt;
 }
 
 function airCollide(p: PlayerBody, input: PhysicsInput, world: PhysicsWorld, ev: StepEvents): void {
