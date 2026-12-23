@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
-import { bossSheet, JEFE_BASE } from '../art/sprites/boss';
+import { bossSheet } from '../art/sprites/boss';
+import { frameFeet } from '../art/sprites/feet';
 import { RACE } from '../game/gameConstants';
 import { rivalFrame, type Rival } from '../game/rival';
 import { pixelText, setPixelText } from './text';
@@ -12,6 +13,7 @@ const TAUNT_COLOR = 0xff9a7a;
 export class RivalView {
   private readonly img: Phaser.GameObjects.Image;
   private readonly taunt: Phaser.GameObjects.BitmapText;
+  private readonly feet = frameFeet(bossSheet());
 
   constructor(scene: Phaser.Scene) {
     this.img = scene.add.image(0, 0, bossSheet().key, 'jefe_idle').setDepth(DEPTH).setVisible(false);
@@ -23,8 +25,10 @@ export class RivalView {
     this.taunt.setVisible(false);
     if (!r) return;
     const p = r.body;
-    this.img.setFrame(rivalFrame(r, ticks));
-    this.img.setPosition(Math.round(p.x), Math.round(p.y + p.heightRadius - JEFE_BASE));
+    const frame = rivalFrame(r, ticks);
+    this.img.setFrame(frame);
+    // Igual que Arenita: el piso está en y + heightRadius + 1.
+    this.img.setPosition(Math.round(p.x), Math.round(p.y + p.heightRadius + 1 - (this.feet.get(frame) ?? 0)));
     this.img.setFlipX(r.state === 'running' ? p.xsp >= 0 : false);
     this.img.setRotation(p.grounded ? (-targetRotation(p.angle) * Math.PI) / 180 : 0);
     if (r.won && r.finishedFor < RACE.tauntFrames) {

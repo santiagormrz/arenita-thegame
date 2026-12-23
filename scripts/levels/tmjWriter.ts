@@ -8,7 +8,7 @@ import { stampTile } from '../../src/art/tiles/tileset';
 import type { LevelBuilder } from '../../src/levels/LevelBuilder';
 import { COLLISION_TILESET, MASK_PROPERTY } from '../../src/levels/tiled/format';
 import { encodeMask } from '../../src/levels/tiled/masks';
-import { baseColumns, SEAT_SINK, seatFloor, type SolidMap } from './seat';
+import { baseColumns, emptyRowsBelow, SEAT_FILL_MAX, SEAT_SINK, seatFloor, type SolidMap } from './seat';
 
 export type PropValue = string | number | boolean;
 
@@ -91,7 +91,10 @@ export function writeTmj(d: MapDraft): { json: unknown; collisionMasks: Uint8Arr
     const seated = seatFloor(map, x, Math.round(s.floor), base);
     // Las del fondo se hunden un poco (quedan detrás del cordón); las de adelante, apenas.
     const floor = seated === Math.round(s.floor) ? seated : seated + (s.layer === 'fondo' ? SEAT_SINK : 1);
-    const top = floor - st.h * TILE_SIZE;
+    // Si al dibujo le faltan una o dos filas para llegar al borde de abajo, se baja lo que falta
+    // (si no, flota). Más que eso es a propósito: lo que va colgado en la pared (carteles, matafuegos).
+    const gap = emptyRowsBelow(d.deco, st);
+    const top = floor - st.h * TILE_SIZE + (gap <= SEAT_FILL_MAX ? gap : 0);
     for (let dy = 0; dy < st.h; dy++) {
       for (let dx = 0; dx < st.w; dx++) {
         const local = stampTile(d.deco, st, dx, dy);

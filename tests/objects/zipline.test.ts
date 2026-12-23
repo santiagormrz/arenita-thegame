@@ -37,9 +37,10 @@ describe('cable para deslizarse', () => {
       expect(z.speed).toBeGreaterThanOrEqual(last);
       last = z.speed;
     }
-    // Va colgada abajo del manillar.
+    // Va colgada abajo del manillar, agarrada de la barra.
     expect(p.x).toBeCloseTo(z.handleX);
     expect(p.y).toBeGreaterThan(z.handleY);
+    expect(p.hangGrip).toEqual({ x: z.handleX, y: z.handleY + OBJ.zipline.gripDrop });
   });
 
   it('al final la suelta con la velocidad del cable y el manillar vuelve solo', () => {

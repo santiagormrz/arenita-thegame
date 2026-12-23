@@ -13,6 +13,8 @@ export interface SolidMap {
 export const SEAT_REACH = 24;
 /** Cuánto se hunden en el piso las figuras del fondo (quedan detrás del cordón). */
 export const SEAT_SINK = 2;
+/** Filas vacías abajo del dibujo que se compensan al apoyarlo (más son figuras colgadas en la pared). */
+export const SEAT_FILL_MAX = 2;
 /** Columnas que cuentan como base: su último píxel está a esto o menos del fondo del dibujo. */
 const BASE_SLACK = 3;
 
@@ -34,6 +36,16 @@ export function baseColumns(ts: DecoTileset, st: Stamp): number[] {
     lowest = Math.max(lowest, b);
   }
   return bottoms.flatMap((b, x) => (b >= 0 && b >= lowest - BASE_SLACK ? [x] : []));
+}
+
+/** Filas vacías debajo del dibujo de la figura (dentro de su recuadro de tiles). */
+export function emptyRowsBelow(ts: DecoTileset, st: Stamp): number {
+  const w = st.w * ts.tileSize;
+  const h = st.h * ts.tileSize;
+  const x0 = st.col * ts.tileSize;
+  const y0 = st.row * ts.tileSize;
+  for (let y = h - 1; y >= 0; y--) for (let x = 0; x < w; x++) if (ts.raster.get(x0 + x, y0 + y)) return h - 1 - y;
+  return 0;
 }
 
 /** La superficie (primer píxel sólido con aire arriba) en la columna x cerca de `floor`, o null. */

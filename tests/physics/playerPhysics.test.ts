@@ -190,6 +190,23 @@ describe('balanceo en el borde', () => {
     expect(right.balancing).toBe(true);
     expect(right.edgeSide).toBe(1);
   });
+
+  it('en una pendiente no hace equilibrio (el sensor de abajo queda lejos, pero hay piso)', () => {
+    const slope = Math.tan((24 * Math.PI) / 180);
+    const w = flatWorld((b) => b.clear(0, 0, 2048, 512).columns(0, 1000, (x) => Math.round(500 - x * slope)));
+    const p = standingAt(600, Math.round(500 - 600 * slope) - 12);
+    run(p, w, 12, input());
+    // Quieta en la pendiente (menos de slopeStandStillAngle: no resbala).
+    p.gsp = p.xsp = p.ysp = 0;
+    let balanced = false;
+    for (let i = 0; i < 60; i++) {
+      stepPlayer(p, input(), w);
+      if (p.grounded && p.balancing) balanced = true;
+    }
+    expect(p.gsp).toBe(0);
+    expect(p.grounded).toBe(true);
+    expect(balanced).toBe(false);
+  });
 });
 
 describe('daño, muerte, resortes y pantuflas', () => {

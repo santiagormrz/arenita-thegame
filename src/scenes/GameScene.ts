@@ -543,7 +543,7 @@ export class GameScene extends Phaser.Scene {
     const hurt = s.stats.invulnerable > 0;
     const blink = hurt && !steady && Math.floor(s.ticks / FX.blinkFrames) % 2 === 0;
     this.arenita.image.setVisible(!blink && s.gameOverTimer === null).setAlpha(hurt && steady ? STEADY_ALPHA : 1);
-    this.arenita.render(p.x, p.y, p.underwater);
+    this.arenita.render(p.x, p.y, p.underwater, p.hanging ? p.hangGrip : null);
     this.renderDaze(p.x, p.y - p.heightRadius - 6, s.dazed, s.ticks);
     this.renderEffects();
     this.renderCompanion();
@@ -619,7 +619,7 @@ export class GameScene extends Phaser.Scene {
   private renderCompanion(): void {
     const c = this.session.companion;
     const a = c.body;
-    this.alaska.render(a.x, a.y, a.underwater);
+    this.alaska.render(a.x, a.y, a.underwater, a.hanging ? a.hangGrip : null);
     const ax = Math.floor(a.x);
     const ay = Math.floor(a.y);
 

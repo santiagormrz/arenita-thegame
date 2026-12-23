@@ -11,7 +11,8 @@ import { ReferenceSprites, type PlaceOptions } from './reference';
 export const ARENITA_LAYOUT = { frameWidth: 72, frameHeight: 56, originX: 36, originY: 30, ground: 45 } as const;
 
 const BALL_FRAMES = 8;
-const BALL_RADIUS = 13;
+/** La bolita llega hasta el piso (`ground`), igual que las patas. */
+const BALL_RADIUS = ARENITA_LAYOUT.ground - ARENITA_LAYOUT.originY;
 
 /** Cuadro del juego ← cuadro de la referencia (y cómo se ubica). */
 const FRAMES: readonly (readonly [string, string, PlaceOptions?])[] = [
@@ -61,6 +62,8 @@ export const ARENITA_ANIMATIONS: Readonly<Record<string, AnimationDef>> = {
   jumpUp: still('jumpUp'),
   jumpApex: still('jumpFall'),
   jumpFall: still('jumpFall'),
+  hang: still('jumpUp'),
+  ride: still('sit0'),
   ball: { frames: BALL, timing: { kind: 'speed', base: 4, min: 1 }, loop: true },
   spindash: { frames: ['crouch0', 'crouch1'], timing: { kind: 'fixed', frames: 3 }, loop: true },
   skid: still('skid'),

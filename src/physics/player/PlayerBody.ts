@@ -103,6 +103,8 @@ export class PlayerBody {
   speedShoes = false;
   /** Colgada de un cable: la física no la mueve (la lleva el cable, `Zipline`). */
   hanging = false;
+  /** Colgada de las patas: dónde se agarra (el manillar del cable). null = sentada (hamaca). */
+  hangGrip: { x: number; y: number } | null = null;
   /** Bajo el agua: física lenta y flotante (ver `water.ts`). */
   underwater = false;
   facing: 1 | -1 = 1;
