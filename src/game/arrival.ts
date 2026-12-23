@@ -52,6 +52,7 @@ export class Arrival {
   croquetaLeft: number;
   readonly timeBonus: number;
   readonly croquetaBonus: number;
+  raceLeft: number;
   finished = false;
 
   constructor(
@@ -61,7 +62,11 @@ export class Arrival {
     /** Tiempo del acto (frames) y croquetas al llegar. */
     readonly timeFrames: number,
     croquetas: number,
+    /** Hubo carrera en el acto (`raceBonus` es lo que ganó: 0 si perdió). */
+    readonly raced = false,
+    readonly raceBonus = 0,
   ) {
+    this.raceLeft = raceBonus;
     this.timeBonus = this.timeLeft = timeBonus(timeFrames);
     this.croquetaBonus = this.croquetaLeft = croquetaBonus(croquetas);
   }
@@ -109,11 +114,13 @@ export class Arrival {
         const all = skip;
         const fromTime = all ? this.timeLeft : Math.min(this.timeLeft, TALLY.countPerFrame);
         const fromCroq = all ? this.croquetaLeft : Math.min(this.croquetaLeft, TALLY.countPerFrame);
+        const fromRace = all ? this.raceLeft : Math.min(this.raceLeft, TALLY.countPerFrame);
         this.timeLeft -= fromTime;
         this.croquetaLeft -= fromCroq;
-        points = fromTime + fromCroq;
+        this.raceLeft -= fromRace;
+        points = fromTime + fromCroq + fromRace;
         if (points > 0 && this.t % 4 === 0) events.push('tallyTick');
-        if (this.timeLeft === 0 && this.croquetaLeft === 0) {
+        if (this.timeLeft === 0 && this.croquetaLeft === 0 && this.raceLeft === 0) {
           events.push('tallyDone');
           this.enter('done');
         }

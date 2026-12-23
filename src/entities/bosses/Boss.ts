@@ -13,7 +13,7 @@ import { BOSS } from './bossConstants';
  */
 export type BossPhase = 'waiting' | 'intro' | 'ready' | 'fight' | 'defeated' | 'escape' | 'gone';
 
-export type BossKind = 'harpoonBoat' | 'mower' | 'truck' | 'bus';
+export type BossKind = 'harpoonBoat' | 'mower' | 'truck' | 'bus' | 'gang';
 
 /**
  * Algo del jefe que lastima. `hull` es el cuerpo de la máquina: atacando se rebota contra él (no

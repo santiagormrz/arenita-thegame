@@ -187,3 +187,39 @@ export const BUS = {
   pilotHalfWidth: 10,
   pilotHalfHeight: 10,
 } as const;
+
+/** El Jefe de la banda en los techos (px y frames). */
+export const GANG = {
+  /** Caja del cuerpo (parado o mareado). */
+  halfWidth: 14,
+  halfHeight: 14,
+  /** El tanque de agua: en el medio de la arena, la tapa a esta altura sobre el piso. */
+  tankHeight: 100,
+  tankHalfWidth: 26,
+  /** Entra corriendo por la derecha a esta velocidad y trepa la escalera del tanque. */
+  runSpeed: 4,
+  climbSpeed: 3,
+  /** Arriba del tanque, mirando: cuánto se queda. */
+  perchFrames: 90,
+  perchFramesMin: 45,
+  /** Se agazapa (aviso) antes de tirarse. */
+  crouchFrames: 30,
+  crouchFramesMin: 18,
+  /** El salto hasta donde está Arenita: duración fija y gravedad. */
+  leapFrames: 54,
+  leapGravity: 0.25,
+  /** Con rabia salta dos veces: pausa entre un salto y otro. */
+  rageLeaps: 0.4,
+  relandFrames: 16,
+  /** Mareado al caer (ahí se le pega). */
+  dizzyFrames: 110,
+  dizzyFramesMin: 80,
+  /** Con esta vida o menos, al caer salen tejas para los dos lados. */
+  tileHp: 4,
+  tileSpeed: 3.5,
+  tileHalfSize: 5,
+  /** Después de un golpe se recupera rápido y vuelve al tanque. */
+  recoverFrames: 20,
+  /** Huida: corre por los techos. */
+  escapeSpeed: 4.5,
+} as const;

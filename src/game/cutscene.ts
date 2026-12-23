@@ -1,5 +1,5 @@
 /** Quién habla en una escena (para el nombre y el color de la caja de diálogo). */
-export type Speaker = 'aspiradora' | 'santi' | 'arenita' | 'alaska' | 'narrador';
+export type Speaker = 'aspiradora' | 'santi' | 'arenita' | 'alaska' | 'jefe' | 'narrador';
 
 export type CutsceneStep =
   /** Una línea de diálogo: aparece letra por letra; salto la completa o pasa a la siguiente. */

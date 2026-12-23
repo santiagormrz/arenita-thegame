@@ -56,6 +56,11 @@ const ROACH = ramp(0xe8a868, 0xc07840, 0x965428, 0x6c3a1c, 0x4a2614);
 const ROACH_LEG = ramp(0x8a5030, 0x5c3420);
 const BAG = ramp(0x8a90b4, 0x5c6288, 0x3e4266, 0x2a2d4a, 0x1c1e34);
 const TIE = ramp(0xffe070, 0xe0a830);
+const FUR_GREY = ramp(0xd4d4e0, 0xa8a8bc, 0x80809a, 0x5c5c76, 0x40405a);
+const FUR_ORANGE = ramp(0xffdca8, 0xf4ae68, 0xd88442, 0xa85e2e, 0x743e22);
+const FUR_BLACK = ramp(0x74748a, 0x52526a, 0x3a3a4e, 0x2a2a3a, 0x1c1c28);
+const CAT_EYE = ramp(0xfff07a, 0xd8c040);
+const CAN = ramp(0xf0f4fa, 0xb8c0d0, 0x80889c);
 
 const ENEMIES_PALETTE: readonly number[] = PALETTE;
 
@@ -195,6 +200,127 @@ function ratFrame(pose: 'sniff0' | 'sniff1' | 'run0' | 'run1' | 'run2' | 'skid')
     ] as const)
       dust.ellipse(dx, RAT_FLOOR - rad, rad, rad, lit(dx, RAT_FLOOR - rad, rad, rad, DUST));
   return overlay(build(tail, legs, body, ear, head, dust), face);
+}
+
+// ---------------------------------------------------------------------------
+// Gatos secuaces de la banda: mismo títere con otras proporciones y pelaje. Miran a la
+// izquierda, con cara de malos (ojos entrecerrados y cejas). El Flaco: gris, finito y con
+// pañuelo rojo; el Gordo: naranja atigrado y redondo; el Tirador: negro con pechera blanca y
+// gorra amarilla.
+
+const STRAY_FLOOR = 29;
+type StrayLook = 'skinny' | 'chubby' | 'thrower';
+type StrayPose = 'walk0' | 'walk1' | 'run0' | 'run1' | 'run2' | 'sit' | 'crouch' | 'pant' | 'wind' | 'throw';
+
+const STRAY_LOOK: Record<StrayLook, { fur: Ramp; rx: number; ry: number; leg: number; head: number }> = {
+  skinny: { fur: FUR_GREY, rx: 9, ry: 4.5, leg: 7, head: 5 },
+  chubby: { fur: FUR_ORANGE, rx: 11, ry: 7.5, leg: 4, head: 5.8 },
+  thrower: { fur: FUR_BLACK, rx: 9.5, ry: 5.5, leg: 5, head: 5.5 },
+};
+
+function strayFrame(look: StrayLook, pose: StrayPose): Raster {
+  const L = STRAY_LOOK[look];
+  const F = STRAY_FLOOR;
+  const fur = L.fur;
+  const sitting = pose === 'sit' || pose === 'pant' || pose === 'wind' || pose === 'throw';
+  const run = pose.startsWith('run');
+  const step = run ? Number(pose.slice(3)) : pose === 'walk1' ? 1 : 0;
+  const low = pose === 'crouch' ? 3 : 0;
+  // Cuerpo, cabeza y cola según la pose.
+  const bx = sitting ? 23 : 22;
+  const by = sitting ? F - 8 : F - L.leg - L.ry + 2 + low;
+  const hx = sitting ? 19 : run ? 9 : 11;
+  const hy = sitting ? F - 18 : by - L.ry - 1 + low;
+  const tail = layer();
+  const ty = sitting ? F - 2 : by - 2;
+  const wag = pose === 'crouch' ? (step % 2) * 2 : 0;
+  tail.bezier(
+    sitting
+      ? [
+          [bx + 5, F - 2],
+          [bx + 11, F - 1],
+          [bx + 14, F - 6],
+          [bx + 12, F - 10],
+        ]
+      : [
+          [bx + L.rx - 1, ty],
+          [bx + L.rx + 5, ty - 2],
+          [bx + L.rx + 6 + wag, ty - 10],
+          [bx + L.rx + 3 + wag, ty - 14],
+        ],
+    look === 'chubby' ? 2.2 : 1.6,
+    1.2,
+    (x, y) => litTone(x, y, bx + 10, ty - 8, 8, 8, fur, 0.1),
+  );
+  const legs = layer();
+  if (sitting) {
+    legs.segment([bx - 5, F - 8], [bx - 6, F], 1.6, c(fur, 1));
+    legs.ellipse(bx + 3, F - 3, 6, 3.5, lit(bx + 2, F - 5, 6, 3.5, fur));
+  } else {
+    const spread = run ? [6, 2, -2][step] ?? 0 : step ? 2 : -1;
+    const top = by + L.ry - 2;
+    const pairs: readonly [number, number][] = [
+      [bx - L.rx + 3, -spread],
+      [bx - L.rx + 6, spread],
+      [bx + L.rx - 5, spread],
+      [bx + L.rx - 2, -spread],
+    ];
+    for (const [lx, d] of pairs) legs.segment([lx, top], [lx + d, F - (run && d < 0 ? 2 : 0)], look === 'chubby' ? 1.8 : 1.4, (x) => c(fur, x < bx ? 1 : 2));
+  }
+  const body = layer();
+  if (sitting) body.ellipse(bx, by, 7.5, 8.5, lit(bx - 2, by - 3, 7.5, 8.5, fur));
+  else body.ellipse(bx, by, L.rx + (run ? 1 : 0), L.ry - (pose === 'crouch' ? 1 : 0), lit(bx - 3, by - 2, L.rx, L.ry, fur));
+  const head = layer();
+  const r = L.head;
+  head.ellipse(hx, hy, r + 0.5, r, lit(hx - 1, hy - 2, r, r, fur, 0.1));
+  const ears = layer();
+  for (const ex of [hx - r + 1.5, hx + r - 2]) {
+    ears.polygon(
+      [
+        [ex - 2.5, hy - r + 2],
+        [ex, hy - r - 4],
+        [ex + 2.5, hy - r + 2],
+      ],
+      (x, y) => litTone(x, y, ex - 1, hy - r - 2, 3, 3, fur),
+    );
+  }
+  const detail = layer();
+  // Ojos entrecerrados de malo, cejas y nariz.
+  for (const ex of [hx - 2.5, hx + 1.5]) {
+    detail.fill(Math.round(ex) - 1, Math.round(hy) - 1, Math.round(ex) + 1, Math.round(hy), () => true, (_x, y) => (y < hy ? c(CAT_EYE, 0) : c(CAT_EYE, 1)));
+    detail.set(Math.round(ex), Math.round(hy), PUPIL);
+    detail.segment([ex - 1.5, hy - 2.5 + (ex < hx ? -0.5 : 0.5)], [ex + 1.5, hy - 2 + (ex < hx ? 0.5 : -0.5)], 0.4, PUPIL);
+  }
+  detail.set(Math.round(hx - 1), Math.round(hy + 2), c(PINK, 2));
+  if (pose === 'pant') {
+    detail.fill(Math.round(hx - 2), Math.round(hy + 3), Math.round(hx), Math.round(hy + 4), () => true, c(PINK, 1));
+    detail.set(Math.round(hx - 1), Math.round(hy + 5), c(PINK, 2));
+  }
+  // Rayas del atigrado, pañuelo, pechera y gorra.
+  if (look === 'chubby') for (let k = -1; k <= 1; k++) detail.segment([bx + k * 5, by - L.ry + 1], [bx + k * 5 + 1, by - L.ry + 4], 0.5, c(fur, 3));
+  if (look === 'skinny') detail.fill(Math.round(hx) - 1, Math.round(hy + r - 1), Math.round(hx) + 5, Math.round(hy + r + 1), () => true, (x) => c(RED, x % 2 ? 1 : 2));
+  if (look === 'thrower') {
+    detail.ellipse(sitting ? bx - 3 : bx - L.rx + 3, sitting ? by - 2 : by + 1, 2.5, 3.5, WHITE);
+    detail.fill(Math.round(hx - r), Math.round(hy - r - 1), Math.round(hx + r), Math.round(hy - r + 1), () => true, c(YELLOW, 1));
+    detail.fill(Math.round(hx - r - 3), Math.round(hy - r + 1), Math.round(hx - r), Math.round(hy - r + 1), () => true, c(YELLOW, 2));
+  }
+  const paw = layer();
+  if (pose === 'wind' || pose === 'throw') {
+    const px = pose === 'wind' ? bx - 1 : hx - 8;
+    const py = pose === 'wind' ? hy - 9 : hy + 1;
+    paw.segment([bx - 4, by - 3], [px, py], 1.6, c(fur, 1));
+    if (pose === 'wind') paw.fill(px - 2, py - 6, px + 2, py - 1, () => true, (x) => c(CAN, x < px ? 0 : 1));
+  }
+  return overlay(build(tail, legs, body, ears, head, paw), detail);
+}
+
+/** Lata que tira el Tirador. */
+function canFrame(): Raster {
+  const l = layer();
+  l.fill(C - 3, C - 4, C + 3, C + 4, () => true, (x, y) => (y === C - 4 || y === C + 4 ? c(CAN, 2) : x < C ? c(CAN, 0) : c(CAN, 1)));
+  const d = layer();
+  d.fill(C - 3, C - 1, C + 3, C + 1, () => true, (x) => c(RED, x < C ? 1 : 2));
+  return overlay(build(l), d);
 }
 
 // ---------------------------------------------------------------------------
@@ -610,6 +736,13 @@ function buildFrames(): SpriteFrame[] {
   for (const p of ['idle', 'warn0', 'warn1', 'chirp'] as const) f.push({ name: `cicada_${p}`, raster: cicadaFrame(p) });
   for (const p of ['crawl0', 'crawl1', 'fall'] as const) f.push({ name: `roach_${p}`, raster: roachFrame(p) });
   for (const p of ['idle0', 'idle1', 'crouch', 'hop'] as const) f.push({ name: `bag_${p}`, raster: bagFrame(p) });
+  const strayPoses: Record<StrayLook, readonly StrayPose[]> = {
+    skinny: ['walk0', 'walk1', 'run0', 'run1', 'run2'],
+    chubby: ['sit', 'crouch', 'run0', 'run1', 'run2', 'pant', 'walk0', 'walk1'],
+    thrower: ['sit', 'wind', 'throw'],
+  };
+  for (const look of ['skinny', 'chubby', 'thrower'] as const) for (const p of strayPoses[look]) f.push({ name: `${look}_${p}`, raster: strayFrame(look, p) });
+  f.push({ name: 'can', raster: canFrame() });
   for (let i = 0; i < 2; i++) f.push({ name: `butterfly${i}`, raster: butterflyFrame(i) });
   for (let i = 0; i < 2; i++) f.push({ name: `bird${i}`, raster: birdFrame(i) });
   for (let i = 0; i < 3; i++) f.push({ name: `poof${i}`, raster: poofFrame(i) });
@@ -651,6 +784,17 @@ export function enemiesSheet(): SheetSpec {
       bagIdle: loop(['bag_idle0', 'bag_idle1'], 14),
       bagCrouch: loop(['bag_crouch'], 60),
       bagHop: loop(['bag_hop'], 60),
+      skinnyWalk: loop(['skinny_walk0', 'skinny_walk1'], 8),
+      skinnyRun: loop(['skinny_run0', 'skinny_run1', 'skinny_run2'], 4),
+      strayFlee: loop(['skinny_run0', 'skinny_run1', 'skinny_run2'], 3),
+      chubbySit: loop(['chubby_sit'], 60),
+      chubbyCrouch: loop(['chubby_crouch'], 60),
+      chubbyRun: loop(['chubby_run0', 'chubby_run1', 'chubby_run2'], 3),
+      chubbyPant: loop(['chubby_pant', 'chubby_sit'], 10),
+      chubbyWalk: loop(['chubby_walk0', 'chubby_walk1'], 10),
+      throwerSit: loop(['thrower_sit'], 60),
+      throwerWind: loop(['thrower_wind'], 60),
+      throwerThrow: loop(['thrower_throw'], 60),
       butterfly: loop(['butterfly0', 'butterfly1'], 6),
       bird: loop(['bird0', 'bird1'], 5),
       poof: { frames: ['poof0', 'poof1', 'poof2'], timing: { kind: 'fixed', frames: 6 }, loop: false },

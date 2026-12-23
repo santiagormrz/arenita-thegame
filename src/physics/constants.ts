@@ -25,6 +25,8 @@ export const PHYS = {
   // Aire
   gravity: 0.21875,
   jumpForce: 6.5,
+  /** Al soltarse de un cable saltando: fracción del salto. */
+  hangJumpFactor: 0.75,
   /** Al soltar salto subiendo más rápido que esto, se corta a este valor. */
   jumpReleaseSpeed: 4,
   airAcceleration: 0.09375,

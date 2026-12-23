@@ -46,6 +46,25 @@ export const CUTSCENES = {
     { kind: 'say', speaker: 'santi', text: '¡Salieron enteras del túnel! ¡Qué valientes!' },
     { kind: 'card', title: 'Próxima zona: Centro', frames: 180 },
   ],
+  /** El Jefe de la banda desafía a Arenita a correr por los techos (Techos, acto 1). */
+  techosRace: [
+    { kind: 'say', speaker: 'jefe', text: '¿Así que vos sos la gatita de la que habla todo el barrio? Estos techos son míos.' },
+    { kind: 'say', speaker: 'jefe', text: 'Te corro hasta el final. Si ganás, te dejo pasar... si no, a dormir a la calle.' },
+    { kind: 'say', speaker: 'arenita', text: '¡Miau!' },
+    { kind: 'say', speaker: 'jefe', text: '¡En sus marcas... listos... YA!' },
+  ],
+  /** El Jefe de la banda espera arriba del tanque de agua (Techos, acto 2). */
+  techosBossIntro: [
+    { kind: 'say', speaker: 'jefe', text: '¿Otra vez vos? Estos techos tienen dueño, gatita.' },
+    { kind: 'say', speaker: 'jefe', text: 'La Aspiradora nos paga en atún para que no pase nadie. ¡Y yo cumplo!' },
+    { kind: 'say', speaker: 'alaska', text: '¡Grrr... guau!' },
+    { kind: 'say', speaker: 'jefe', text: '¡Y encima trajiste a la perra! ¡Vengan de a dos, entonces!' },
+  ],
+  /** El Jefe se rinde y se va (Techos, acto 2). */
+  techosBossOutro: [
+    { kind: 'say', speaker: 'jefe', text: '¡Ay, ay! ¡Está bien, me rindo! Pasen, pasen...' },
+    { kind: 'say', speaker: 'jefe', text: 'Igual no se crean: La Aspiradora las espera en su guarida. ¡Ni el atún vale tanto!' },
+  ],
   centroBossIntro: [
     { kind: 'say', speaker: 'aspiradora', text: '¡Bip! ¡Próxima parada: ninguna! ¡Este colectivo blindado no frena por nadie!' },
     { kind: 'say', speaker: 'aspiradora', text: '¡Y les tengo conos de sobra para cortarles la calle!' },
@@ -53,11 +72,17 @@ export const CUTSCENES = {
   ],
   centroBossOutro: [{ kind: 'say', speaker: 'aspiradora', text: '¡Me dejaron sin boleto! ¡Me voy por los techos!' }],
   /** Entre el Centro y la zona siguiente. */
+  techosEnd: [
+    { kind: 'card', title: '¡Zona Techos superada!', frames: 150 },
+    { kind: 'say', speaker: 'narrador', text: 'Desde el último techo ya se ven las calles de Vicoer. La Aspiradora corrió a esconderse en su guarida.' },
+    { kind: 'say', speaker: 'santi', text: '¡Las vi saltar de techo en techo! ¡Ya casi están en casa!' },
+    { kind: 'card', title: 'Próxima zona: Vicoer', subtitle: 'Muy pronto', frames: 180 },
+  ],
   centroEnd: [
     { kind: 'card', title: '¡Zona Centro superada!', frames: 150 },
     { kind: 'say', speaker: 'narrador', text: 'Cae la noche. La Aspiradora huyó por los techos, donde la espera la banda de gatos.' },
     { kind: 'say', speaker: 'santi', text: '¡Ya falta menos, chicas! ¡Ya casi llegan a Vicoer!' },
-    { kind: 'card', title: 'Próxima zona: Techos', subtitle: 'Muy pronto', frames: 180 },
+    { kind: 'card', title: 'Próxima zona: Techos', frames: 180 },
   ],
 } as const satisfies Record<string, readonly CutsceneStep[]>;
 
@@ -69,5 +94,6 @@ export const SPEAKER_NAMES = {
   santi: 'Santi',
   arenita: 'Arenita',
   alaska: 'Alaska',
+  jefe: 'El Jefe',
   narrador: '',
 } as const;

@@ -10,6 +10,7 @@ import { CarLane } from './CarLane';
 import { Leak } from './Leak';
 import { Awning } from './Awning';
 import { Cart } from './Cart';
+import { Zipline } from './Zipline';
 import { Crosswalk } from './Crosswalk';
 import { LooseTile } from './LooseTile';
 import { Tube } from './Tube';
@@ -45,7 +46,8 @@ export type ObjectEvent =
   | { type: 'gush'; x: number; y: number }
   /** Una baldosa floja salpicó; un toldo hizo rebotar. */
   | { type: 'tile'; x: number; y: number }
-  | { type: 'awning' };
+  | { type: 'awning' }
+  | { type: 'zipline'; x: number; y: number };
 
 /** Dónde estaba el personaje antes de su paso físico. */
 export interface PrevState {
@@ -78,6 +80,7 @@ export class ObjectWorld {
   crosswalks: Crosswalk[] = [];
   awnings: Awning[] = [];
   carts: Cart[] = [];
+  ziplines: Zipline[] = [];
   readonly bowls: Bowl[] = [];
   /** El último tazón activado (punto de reaparición). */
   checkpoint: Bowl | null = null;
@@ -114,6 +117,7 @@ export class ObjectWorld {
     this.crosswalks = [];
     this.awnings = [];
     this.carts = [];
+    this.ziplines = [];
     for (const s of this.specs) {
       switch (s.type) {
         case 'croqueta':
@@ -166,6 +170,9 @@ export class ObjectWorld {
         case 'cart':
           this.carts.push(new Cart(s.x + OBJ.cart.halfWidth, s.x + Math.max(s.width, 2 * OBJ.cart.halfWidth) - OBJ.cart.halfWidth, s.y));
           break;
+        case 'zipline':
+          this.ziplines.push(new Zipline(s.x, s.y, s.x1, s.y1));
+          break;
         case 'bubbles':
           this.vents.push(new BubbleVent(s.x, s.y, waterSurfaceAt(this.water, s.x) ?? s.y - 64));
           break;
@@ -180,6 +187,7 @@ export class ObjectWorld {
     for (const p of this.platforms) p.step(riders);
     for (const c of this.camalotes) c.step(riders);
     for (const c of this.carts) c.step(riders);
+    for (const z of this.ziplines) z.step();
     for (const b of this.bridges) if (b.step(riders) > 0) out.push({ type: 'plank', x: b.x + b.width / 2, y: b.y });
     return out;
   }
@@ -203,6 +211,7 @@ export class ObjectWorld {
     for (const c of this.loose) if (c.tryCollect(touch)) out.push({ type: 'croqueta', x: c.x, y: c.y });
     for (const m of this.monitors) if (m.tryBreak(p, touch)) out.push({ type: 'monitor', kind: m.kind, x: m.x, y: m.floorY });
     this.interactMovers(p, prev, ev, out);
+    for (const z of this.ziplines) if (z.interact(p)) out.push({ type: 'zipline', x: z.handleX, y: z.handleY });
     for (const s of this.spikes) if (s.hurts(p)) out.push({ type: 'spikes', x: p.x + p.facing });
     for (const c of this.cars) if (c.hurts(touch)) out.push({ type: 'car', x: c.carX });
     for (const c of this.crosswalks) {

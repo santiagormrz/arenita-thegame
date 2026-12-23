@@ -4,11 +4,20 @@ import { bossSheet } from '../art/sprites/boss';
 import type { BossBase } from '../entities/bosses/Boss';
 import { HarpoonBoat } from '../entities/bosses/HarpoonBoat';
 import { Mower } from '../entities/bosses/Mower';
-import { MOWER_BASE, TRUCK_BASE, TRUCK_LEFT, BOSS_FRAME_W } from '../art/sprites/boss';
+import { MOWER_BASE, TRUCK_BASE, TRUCK_LEFT, BOSS_FRAME_W, BOSS_FRAME_H } from '../art/sprites/boss';
 import { Truck } from '../entities/bosses/Truck';
 import { BUS, TRUCK } from '../entities/bosses/bossConstants';
 import { Bus } from '../entities/bosses/Bus';
-import { BUS_BASE } from '../art/sprites/boss';
+import { BUS_BASE, JEFE_BASE, TANK_LID } from '../art/sprites/boss';
+import { GangBoss } from '../entities/bosses/GangBoss';
+import { GANG } from '../entities/bosses/bossConstants';
+
+/** Patas y escalera del tanque. */
+const TANK_POST = 0x5c6478;
+const TANK_POST_LIGHT = 0x8c96aa;
+const TANK_OUTLINE = 0x1e1418;
+/** Alto del tambor del tanque (las patas van debajo). */
+const TANK_DRUM = 38;
 
 /** El jefe va con los personajes; el agua (más adelante) tapa la parte hundida del casco. */
 const DEPTH = { boat: 1.4, pilot: 1.6, harpoon: 2.5 } as const;
@@ -33,6 +42,10 @@ export class BossRenderer {
   private readonly bus: Phaser.GameObjects.Image;
   private readonly cones: Phaser.GameObjects.Image[] = [];
   private readonly tires: Phaser.GameObjects.Image[] = [];
+  private readonly tank: Phaser.GameObjects.Image;
+  private readonly tankLegs: Phaser.GameObjects.Graphics;
+  private readonly jefe: Phaser.GameObjects.Image;
+  private readonly tejas: Phaser.GameObjects.Image[] = [];
   /** Rayas de la ruta (abajo de los personajes). */
   private readonly road: Phaser.GameObjects.Graphics;
 
@@ -45,6 +58,9 @@ export class BossRenderer {
     this.truck = scene.add.image(0, 0, this.key, 'truck0').setDepth(DEPTH.boat).setVisible(false);
     this.bus = scene.add.image(0, 0, this.key, 'bus0').setDepth(DEPTH.boat).setVisible(false);
     this.road = scene.add.graphics().setDepth(0.4);
+    this.tankLegs = scene.add.graphics().setDepth(0.5);
+    this.tank = scene.add.image(0, 0, this.key, 'tank').setDepth(0.55).setVisible(false);
+    this.jefe = scene.add.image(0, 0, this.key, 'jefe_idle').setDepth(DEPTH.pilot).setVisible(false);
   }
 
   render(b: BossBase | null, ticks: number): void {
@@ -53,6 +69,17 @@ export class BossRenderer {
     if (!(b instanceof Bus)) {
       this.bus.setVisible(false);
       for (const c of this.cones) c.setVisible(false);
+    }
+    if (!(b instanceof GangBoss)) {
+      this.tank.setVisible(false);
+      this.tankLegs.clear();
+      this.jefe.setVisible(false);
+      for (const t of this.tejas) t.setVisible(false);
+    } else {
+      for (const o of [this.boat, this.harpoon, this.mower, this.pilot]) o.setVisible(false);
+      for (const c of this.clumps) c.setVisible(false);
+      this.renderGang(b, ticks);
+      return;
     }
     if (!(b instanceof Truck)) {
       this.truck.setVisible(false);
@@ -73,6 +100,70 @@ export class BossRenderer {
       for (const o of [this.boat, this.harpoon]) o.setVisible(false);
       this.renderMower(b instanceof Mower ? b : null, ticks);
     }
+  }
+
+  /** El tanque de agua sobre sus patas (siempre), El Jefe y las tejas. */
+  private renderGang(b: GangBoss, ticks: number): void {
+    const g = this.tankLegs;
+    g.clear();
+    const floor = b.arena.floor;
+    const top = b.tankTop;
+    const tx = Math.round(b.tankX);
+    const legTop = top + TANK_DRUM;
+    const hw = GANG.tankHalfWidth - 4;
+    // Patas, travesaños en cruz y la escalera por delante.
+    for (const lx of [tx - hw, tx + hw - 4]) {
+      g.fillStyle(TANK_OUTLINE, 1).fillRect(lx - 1, legTop, 6, floor - legTop);
+      g.fillStyle(TANK_POST, 1).fillRect(lx, legTop, 4, floor - legTop);
+      g.fillStyle(TANK_POST_LIGHT, 1).fillRect(lx, legTop, 1, floor - legTop);
+    }
+    g.lineStyle(2, TANK_POST, 1);
+    for (let y = legTop + 6; y + 20 <= floor; y += 22) {
+      g.lineBetween(tx - hw + 2, y, tx + hw - 2, y + 20);
+      g.lineBetween(tx + hw - 2, y, tx - hw + 2, y + 20);
+    }
+    g.fillStyle(TANK_OUTLINE, 1).fillRect(tx - 7, top + 4, 2, floor - top - 4).fillRect(tx + 5, top + 4, 2, floor - top - 4);
+    for (let y = top + 8; y < floor; y += 6) g.fillStyle(TANK_POST_LIGHT, 1).fillRect(tx - 6, y, 12, 1);
+    this.tank.setVisible(true).setPosition(tx, top + (BOSS_FRAME_H / 2 - TANK_LID));
+    // El Jefe.
+    const show = b.visible;
+    this.jefe.setVisible(show);
+    if (show) {
+      const blink = b.invulnerable > 0 && !reduceFlashes() && Math.floor(ticks / BLINK) % 2 === 0;
+      this.jefe
+        .setFrame(this.jefePose(b, ticks))
+        .setPosition(Math.round(b.x), Math.round(b.y + GANG.halfHeight - JEFE_BASE))
+        .setFlipX(b.facing > 0)
+        .setAlpha(blink ? STEADY_ALPHA : 1);
+    }
+    while (this.tejas.length < b.tiles.length) this.tejas.push(this.scene.add.image(0, 0, this.key, 'teja').setDepth(DEPTH.harpoon));
+    this.tejas.forEach((t, i) => {
+      const tile = b.tiles[i];
+      t.setVisible(tile !== undefined);
+      if (tile) t.setPosition(Math.round(tile.x), Math.round(tile.y - Math.abs(Math.sin(ticks / 4)) * 3));
+    });
+  }
+
+  private jefePose(b: GangBoss, ticks: number): string {
+    if (b.phase === 'defeated') return 'jefe_hurt';
+    if (b.phase === 'escape' || b.mode === 'return') return `jefe_run${Math.floor(ticks / 4) % 4}`;
+    if (b.phase !== 'fight') return b.mode === 'climb' ? 'jefe_jump' : 'jefe_sit';
+    switch (b.mode) {
+      case 'perch':
+        return Math.floor(ticks / 40) % 3 === 0 ? 'jefe_taunt' : 'jefe_sit';
+      case 'crouch':
+      case 'reland':
+        return 'jefe_crouch';
+      case 'leap':
+        return b.vy < 0 ? 'jefe_jump' : 'jefe_pounce';
+      case 'dizzy':
+        return `jefe_dizzy${Math.floor(ticks / 8) % 2}`;
+      case 'recover':
+        return 'jefe_hurt';
+      case 'climb':
+        return 'jefe_jump';
+    }
+    return 'jefe_idle';
   }
 
   /** El colectivo, los faros del bocinazo, La Aspiradora en la escotilla y los conos. */

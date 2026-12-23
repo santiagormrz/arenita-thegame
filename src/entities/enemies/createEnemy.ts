@@ -3,6 +3,7 @@ import { Mosquito } from './Mosquito';
 import { Cicada } from './Cicada';
 import { Cockroach } from './Cockroach';
 import { Pigeon } from './Pigeon';
+import { StrayCat } from './StrayCat';
 import { TrashBag } from './TrashBag';
 import { Rat } from './Rat';
 import { RobotFish } from './RobotFish';
@@ -26,5 +27,9 @@ export function createEnemy(spec: EnemySpec): Enemy {
       return new Cockroach(spec);
     case 'bag':
       return new TrashBag(spec);
+    case 'skinny':
+    case 'chubby':
+    case 'thrower':
+      return new StrayCat(spec.kind, spec);
   }
 }

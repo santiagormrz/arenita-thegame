@@ -38,4 +38,6 @@ export type ObjectSpec =
   /** Toldo elástico: x = borde izquierdo, y = arriba de la tela. */
   | { type: 'awning'; x: number; y: number; width: number }
   /** Carrito de súper: recorre de x a x + width; y = piso. */
-  | { type: 'cart'; x: number; y: number; width: number };
+  | { type: 'cart'; x: number; y: number; width: number }
+  /** Cable: (x, y) la punta alta, (x1, y1) la baja. */
+  | { type: 'zipline'; x: number; y: number; x1: number; y1: number };

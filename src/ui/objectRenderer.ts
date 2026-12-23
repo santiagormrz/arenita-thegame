@@ -185,6 +185,24 @@ export class ObjectRenderer {
     const g = this.street;
     if (!g) return;
     g.clear();
+    for (const z of world.ziplines) {
+      // Postes en las dos puntas, el cable y la roldana con su manillar.
+      for (const [px, py] of [
+        [z.x0, z.y0],
+        [z.x1, z.y1],
+      ] as const) {
+        g.fillStyle(0x1a1424, 1).fillRect(px - 2, py - 3, 5, 26);
+        g.fillStyle(0x6a7080, 1).fillRect(px - 1, py - 2, 3, 24);
+      }
+      g.lineStyle(3, 0x1a1424, 1).lineBetween(z.x0, z.y0, z.x1, z.y1);
+      g.lineStyle(1, 0xb8c0d0, 1).lineBetween(z.x0, z.y0, z.x1, z.y1);
+      const hx = Math.round(z.handleX);
+      const hy = Math.round(z.handleY);
+      g.fillStyle(0x1a1424, 1).fillRect(hx - 4, hy - 4, 9, 7).fillRect(hx - 1, hy + 2, 3, 8).fillRect(hx - 7, hy + 9, 15, 4);
+      g.fillStyle(0xe8503f, 1).fillRect(hx - 3, hy - 3, 7, 5);
+      g.fillStyle(0xd8dce6, 1).fillRect(hx, hy + 3, 1, 7);
+      g.fillStyle(0xffd23f, 1).fillRect(hx - 6, hy + 10, 13, 2);
+    }
     for (const a of world.awnings) {
       const sag = Math.round((a.anim / OBJ.awning.animFrames) * 4);
       const { x0, x1, y0 } = a.bounds;
