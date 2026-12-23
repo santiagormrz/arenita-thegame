@@ -164,6 +164,29 @@ const TUNEL: SongDef = {
 };
 
 // ---------------------------------------------------------------------------
+// Centro: Fa mayor, con onda; el bajo camina y la batería sincopa.
+
+const CENTRO_CHORDS = ['F', 'Dm', 'Gm', 'C', 'F', 'Dm', 'Bb', 'C', 'Bb', 'C', 'Am', 'Dm', 'Gm', 'C', 'F', 'F'];
+const CENTRO: SongDef = {
+  bpm: 138,
+  loop: true,
+  tracks: [
+    {
+      instrument: 'lead',
+      text: `F5 - A5 - C6 - A5 G5 | F5 - D5 - A4 - - - | G5 - Bb5 - D6 - Bb5 G5 | G5 - E5 - C5 - - - |
+             A5 - A5 - C6 - A5 - | D6 - - - A5 - F5 - | Bb5 - D6 - F5 - Bb5 - | C6 - - - G5 - E5 - |
+             D5 - F5 - Bb5 - F5 - | E5 - G5 - C6 - G5 - | A5 - - - E5 - C5 - | D5 - F5 - A5 - - - |
+             Bb5 - - - G5 - D5 - | E5 - G5 - C6 - G5 - | A5 - - - F5 - C5 - | F5 - - - - - . .`,
+    },
+    { instrument: 'arp', text: arpeggio(CENTRO_CHORDS, 8) },
+    { instrument: 'bass', text: rockBass(CENTRO_CHORDS) },
+    { instrument: 'kick', text: repeat('k . . k . . k .', 16) },
+    { instrument: 'snare', text: repeat('. . s . . . s .', 16) },
+    { instrument: 'hat', text: repeat('h h o h h h o h', 16) },
+  ],
+};
+
+// ---------------------------------------------------------------------------
 // Título: alegre y luminoso, en Do mayor.
 
 const TITLE_CHORDS = ['C', 'Am', 'F', 'G', 'C', 'Am', 'F/G', 'C'];
@@ -262,6 +285,7 @@ const DEFS = {
   costanera: COSTANERA,
   barrancas: BARRANCAS,
   tunel: TUNEL,
+  centro: CENTRO,
   boss: BOSS,
   invincible: INVINCIBLE,
   gameOver: GAME_OVER,
@@ -284,5 +308,5 @@ export function song(id: SongId): Song {
 
 /** Tema de cada zona (las que todavía no tienen el suyo usan el de la Costanera). */
 export function zoneSong(zone: string): SongId {
-  return zone === 'barrancas' || zone === 'tunel' ? zone : 'costanera';
+  return zone === 'barrancas' || zone === 'tunel' || zone === 'centro' ? zone : 'costanera';
 }

@@ -111,6 +111,8 @@ const EVENT_SFX: Readonly<Partial<Record<GameEvent['type'], SfxName>>> = {
   horn: 'horn',
   gush: 'gush',
   tube: 'tube',
+  tile: 'puddle',
+  awning: 'awning',
 };
 
 /** Sonidos de la pelota de Alaska. */

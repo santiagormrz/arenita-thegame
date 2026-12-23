@@ -5,6 +5,7 @@ import { BOSS } from '../entities/bosses/bossConstants';
 import { HarpoonBoat } from '../entities/bosses/HarpoonBoat';
 import { Mower } from '../entities/bosses/Mower';
 import { Truck } from '../entities/bosses/Truck';
+import { Bus } from '../entities/bosses/Bus';
 import type { CutsceneId } from './cutscenes';
 import { overlaps, touchBox, type Box } from '../objects/geometry';
 import type { PlayerBody } from '../physics/player/PlayerBody';
@@ -16,7 +17,9 @@ export type BossSpec =
   /** La cortadora: piso del llano de abajo y cuánto sube la pendiente hasta el de arriba. */
   | { kind: 'cortadora'; x0: number; x1: number; floor: number; rise: number }
   /** El camión: tramo recto de ruta con el piso en `floor`. */
-  | { kind: 'camion'; x0: number; x1: number; floor: number };
+  | { kind: 'camion'; x0: number; x1: number; floor: number }
+  /** El colectivo: una cuadra plana. */
+  | { kind: 'colectivo'; x0: number; x1: number; floor: number };
 
 /** Con la cortadora, cuánto se ve debajo del llano de abajo (px): deja lugar al cuadro de diálogo. */
 const ARENA_FLOOR_MARGIN = 64;
@@ -26,6 +29,7 @@ export const BOSS_CUTSCENES: Readonly<Record<BossSpec['kind'], { intro: Cutscene
   lancha: { intro: 'costaneraBossIntro', outro: 'costaneraBossOutro' },
   cortadora: { intro: 'barrancasBossIntro', outro: 'barrancasBossOutro' },
   camion: { intro: 'tunelBossIntro', outro: 'tunelBossOutro' },
+  colectivo: { intro: 'centroBossIntro', outro: 'centroBossOutro' },
 };
 
 export function createBoss(spec: BossSpec): BossBase {
@@ -36,6 +40,8 @@ export function createBoss(spec: BossSpec): BossBase {
       return new Mower({ x0: spec.x0, x1: spec.x1, floor: spec.floor, rise: spec.rise });
     case 'camion':
       return new Truck({ x0: spec.x0, x1: spec.x1, floor: spec.floor });
+    case 'colectivo':
+      return new Bus({ x0: spec.x0, x1: spec.x1, floor: spec.floor });
   }
 }
 

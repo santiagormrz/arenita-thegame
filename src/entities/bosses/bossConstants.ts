@@ -151,3 +151,39 @@ export const TRUCK = {
   /** Hasta dónde llega marcha atrás: a esto del borde izquierdo (su cola). */
   reverseStop: 24,
 } as const;
+
+/** La Aspiradora en el colectivo blindado (jefe del Centro). */
+export const BUS = {
+  /** Medio largo y alto del colectivo (px). */
+  bodyHalfWidth: 44,
+  bodyHeight: 44,
+  /** Entra por la derecha a esta velocidad. */
+  introSpeed: 3,
+  /** Estacionado en una punta: cuánto se queda (La Aspiradora asomada tirando conos). */
+  parkFrames: 150,
+  parkFramesMin: 100,
+  /** Cuándo asoma La Aspiradora por la escotilla y cuánto tarda en subir. */
+  hatchDelay: 20,
+  hatchRise: 12,
+  /** Conos: cada cuánto tira (frames), primer tiro y vuelo. */
+  throwEvery: 60,
+  throwEveryMin: 34,
+  coneHalfSize: 6,
+  coneVy: -5,
+  coneGravity: 0.22,
+  /** Aviso antes de arrancar (bocinazo y faros). */
+  honkFrames: 50,
+  honkFramesMin: 30,
+  /** Embestida de punta a punta: velocidad máxima y aceleración. */
+  chargeSpeed: 4.5,
+  chargeSpeedMax: 6.5,
+  chargeAccel: 0.25,
+  /** Frena en la otra punta (derrapa) y da la vuelta. */
+  brakeFrames: 30,
+  /** La Aspiradora: dónde asoma (desde la cola del colectivo) y su caja. */
+  pilotFromRear: 32,
+  /** Cuánto más asoma La Aspiradora por encima del techo (así se le pega sin rozar el techo). */
+  pilotPop: 10,
+  pilotHalfWidth: 10,
+  pilotHalfHeight: 10,
+} as const;

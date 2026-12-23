@@ -42,6 +42,8 @@ const EARTH = ramp(0xc89068, 0xa06c48, 0x784c34);
 const TRUCK_BOX = ramp(0xd8f8ec, 0xa8e8d2, 0x78c8ae, 0x4e9c86, 0x346e60);
 const GLASS = ramp(0xd8f0ff, 0x8cc4e8, 0x5a88b8);
 const INSIDE = ramp(0x2a2238, 0x1a1626);
+const BUS_PAINT = ramp(0xfff2a8, 0xffd84a, 0xf0b030, 0xc8862a, 0x8c5a22);
+const CONE = ramp(0xffd08a, 0xffa040, 0xd86a2a, 0x9c4a20);
 
 const BOSS_PALETTE: readonly number[] = PALETTE;
 
@@ -343,6 +345,102 @@ function truckFrame(spin: number, open: boolean): Raster {
   return build(door, box, cab, chassis, wheels).draw(detail);
 }
 
+// ---------------------------------------------------------------------------
+// El colectivo blindado (Centro): mira a la derecha (el dibujo lo da vuelta). Va del x 4 al 91;
+// las ruedas tocan la última fila. Chapas remachadas, ventanillas con rejas, paragolpes con
+// púas, la escotilla en el techo atrás (de ahí asoma La Aspiradora) y el cartel de recorrido.
+
+export const BUS_LEFT = 4;
+export const BUS_BASE = 23;
+
+function busFrame(spin: number): Raster {
+  const base = CY + BUS_BASE;
+  const L = BUS_LEFT;
+  const R = L + 87;
+  const body = layer();
+  body.polygon(
+    [
+      [L, base - 8],
+      [L, base - 40],
+      [L + 3, base - 44],
+      [R - 6, base - 44],
+      [R, base - 38],
+      [R, base - 8],
+    ],
+    (x, y) => {
+      if (y < base - 42) return c(BUS_PAINT, 0);
+      if (y > base - 12) return c(BUS_PAINT, 3);
+      return litTone(x, y, L + 30, base - 36, 60, 30, BUS_PAINT, 0.12);
+    },
+  );
+  const chassis = layer();
+  chassis.fill(L - 1, base - 9, R + 2, base - 6, () => true, (_x, y) => c(DARK, y < base - 8 ? 0 : 2));
+  const wheels = layer();
+  for (const wx of [L + 16, L + 70]) {
+    wheels.ellipse(wx, base - 6, 6.5, 6.5, lit(wx, base - 6, 6.5, 6.5, TIRE));
+    wheels.ellipse(wx, base - 6, 3, 3, lit(wx, base - 6, 3, 3, METAL));
+    const a = (spin * Math.PI) / 2;
+    wheels.set(Math.round(wx + Math.cos(a) * 4.5), Math.round(base - 6 + Math.sin(a) * 4.5), c(TIRE, 0));
+    wheels.set(Math.round(wx - Math.cos(a) * 4.5), Math.round(base - 6 - Math.sin(a) * 4.5), c(TIRE, 0));
+  }
+  const hatch = layer();
+  hatch.fill(L + 10, base - 47, L + 28, base - 44, () => true, (_x, y) => c(METAL, y === base - 47 ? 1 : 3));
+  const detail = layer();
+  // Ventanillas con rejas.
+  for (let k = 0; k < 4; k++) {
+    const wx = L + 6 + k * 15;
+    detail.fill(wx, base - 37, wx + 11, base - 26, () => true, (_x, y) => (y < base - 34 ? c(GLASS, 0) : c(GLASS, 2)));
+    for (let bx = wx + 3; bx < wx + 11; bx += 4) detail.fill(bx, base - 37, bx, base - 26, () => true, c(DARK, 1));
+  }
+  // Parabrisas con el ojo LED enojado y el cartel de recorrido arriba.
+  detail.polygon(
+    [
+      [R - 14, base - 37],
+      [R - 6, base - 37],
+      [R - 2, base - 32],
+      [R - 2, base - 25],
+      [R - 14, base - 25],
+    ],
+    (_x, y) => (y < base - 33 ? c(GLASS, 0) : c(GLASS, 1)),
+  );
+  detail.ellipse(R - 7, base - 30, 2.2, 1.6, (_x, y) => (y < base - 30 ? c(EYE, 0) : c(EYE, 1)));
+  detail.fill(R - 15, base - 42, R - 4, base - 39, () => true, c(SCREEN, 1));
+  for (let k = 0; k < 4; k++) detail.set(R - 13 + k * 3, base - 41, c(GOLD, 1));
+  // Chapas de blindaje remachadas abajo y la franja.
+  detail.fill(L + 1, base - 22, R - 1, base - 21, () => true, c(RED, 2));
+  for (let x = L + 4; x < R - 2; x += 8) {
+    detail.set(x, base - 18, c(METAL, 1));
+    detail.set(x, base - 12, c(METAL, 1));
+  }
+  for (let x = L + 12; x < R - 2; x += 22) detail.fill(x, base - 20, x, base - 10, () => true, c(BUS_PAINT, 4));
+  // Puerta de adelante.
+  detail.fill(R - 26, base - 24, R - 18, base - 10, () => true, (x) => c(DARK, x === R - 22 ? 3 : 1));
+  // Paragolpes con púas, faro y luz de atrás.
+  detail.fill(R - 1, base - 13, R + 2, base - 9, () => true, c(METAL, 2));
+  for (const py of [base - 13, base - 10]) detail.set(R + 3, py, c(METAL, 0));
+  detail.fill(R - 2, base - 19, R - 1, base - 16, () => true, c(GOLD, 0));
+  detail.fill(L, base - 19, L + 1, base - 15, () => true, c(RED, 3));
+  return build(hatch, body, chassis, wheels).draw(detail);
+}
+
+/** Cono de tránsito (lo tira La Aspiradora; el dibujo lo gira). */
+function coneFrame(): Raster {
+  const cone = layer();
+  cone.polygon(
+    [
+      [CX - 1, CY - 6],
+      [CX + 1, CY - 6],
+      [CX + 5, CY + 5],
+      [CX - 5, CY + 5],
+    ],
+    (x) => c(CONE, x < CX ? 0 : 2),
+  );
+  cone.fill(CX - 6, CY + 5, CX + 6, CY + 6, () => true, c(CONE, 3));
+  const band = layer();
+  band.fill(CX - 3, CY - 1, CX + 3, CY + 1, () => true, c(HULL, 0));
+  return build(cone).draw(band);
+}
+
 /** Cubierta que tira el camión (la gira el dibujo). */
 function tireFrame(): Raster {
   const t = layer();
@@ -374,6 +472,9 @@ function buildFrames(): SpriteFrame[] {
       { name: `truckOpen${i}`, raster: truckFrame(i, true) },
     ]),
     { name: 'tire', raster: tireFrame() },
+    { name: 'bus0', raster: busFrame(0) },
+    { name: 'bus1', raster: busFrame(1) },
+    { name: 'cone', raster: coneFrame() },
   ];
 }
 

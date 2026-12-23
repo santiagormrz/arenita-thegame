@@ -8,12 +8,17 @@ import { Camalote } from './Camalote';
 import { Bowl } from './Bowl';
 import { CarLane } from './CarLane';
 import { Leak } from './Leak';
+import { Awning } from './Awning';
+import { Cart } from './Cart';
+import { Crosswalk } from './Crosswalk';
+import { LooseTile } from './LooseTile';
 import { Tube } from './Tube';
 import type { LooseCroqueta} from './croquetas';
 import { Croqueta, scatterCroquetas } from './croquetas';
 import { touchBox } from './geometry';
 import { LaunchRamp } from './LaunchRamp';
 import { Monitor } from './Monitor';
+import { OBJ } from './objectConstants';
 import { MovingPlatform } from './MovingPlatform';
 import { ObjectCollisionMap, type Solid } from './ObjectCollisionMap';
 import type { MonitorKind, ObjectSpec } from './specs';
@@ -37,7 +42,10 @@ export type ObjectEvent =
   | { type: 'car'; x: number }
   /** Bocina de un auto que viene, o chorro de una filtración (en x, y). */
   | { type: 'horn'; x: number; y: number }
-  | { type: 'gush'; x: number; y: number };
+  | { type: 'gush'; x: number; y: number }
+  /** Una baldosa floja salpicó; un toldo hizo rebotar. */
+  | { type: 'tile'; x: number; y: number }
+  | { type: 'awning' };
 
 /** Dónde estaba el personaje antes de su paso físico. */
 export interface PrevState {
@@ -66,6 +74,10 @@ export class ObjectWorld {
   tubes: Tube[] = [];
   cars: CarLane[] = [];
   leaks: Leak[] = [];
+  tiles: LooseTile[] = [];
+  crosswalks: Crosswalk[] = [];
+  awnings: Awning[] = [];
+  carts: Cart[] = [];
   readonly bowls: Bowl[] = [];
   /** El último tazón activado (punto de reaparición). */
   checkpoint: Bowl | null = null;
@@ -98,6 +110,10 @@ export class ObjectWorld {
     this.tubes = [];
     this.cars = [];
     this.leaks = [];
+    this.tiles = [];
+    this.crosswalks = [];
+    this.awnings = [];
+    this.carts = [];
     for (const s of this.specs) {
       switch (s.type) {
         case 'croqueta':
@@ -138,12 +154,24 @@ export class ObjectWorld {
         case 'leak':
           this.leaks.push(new Leak(s.x, s.y, s.floor, s.offset));
           break;
+        case 'tile':
+          this.tiles.push(new LooseTile(s.x, s.y));
+          break;
+        case 'crosswalk':
+          this.crosswalks.push(new Crosswalk(s.x, s.x + s.width, s.y, s.dir, s.offset));
+          break;
+        case 'awning':
+          this.awnings.push(new Awning(s.x, s.y, s.width));
+          break;
+        case 'cart':
+          this.carts.push(new Cart(s.x + OBJ.cart.halfWidth, s.x + Math.max(s.width, 2 * OBJ.cart.halfWidth) - OBJ.cart.halfWidth, s.y));
+          break;
         case 'bubbles':
           this.vents.push(new BubbleVent(s.x, s.y, waterSurfaceAt(this.water, s.x) ?? s.y - 64));
           break;
       }
     }
-    this.solids = [...this.monitors, ...this.springs, ...this.ramps, ...this.platforms, ...this.camalotes, ...this.spikes, ...this.bridges.flatMap((b) => b.planks)];
+    this.solids = [...this.monitors, ...this.springs, ...this.ramps, ...this.platforms, ...this.camalotes, ...this.awnings, ...this.carts, ...this.spikes, ...this.bridges.flatMap((b) => b.planks)];
   }
 
   /** Antes de los pasos físicos: mueve las plataformas y arrastra a quien esté encima. */
@@ -151,6 +179,7 @@ export class ObjectWorld {
     const out: ObjectEvent[] = [];
     for (const p of this.platforms) p.step(riders);
     for (const c of this.camalotes) c.step(riders);
+    for (const c of this.carts) c.step(riders);
     for (const b of this.bridges) if (b.step(riders) > 0) out.push({ type: 'plank', x: b.x + b.width / 2, y: b.y });
     return out;
   }
@@ -176,6 +205,10 @@ export class ObjectWorld {
     this.interactMovers(p, prev, ev, out);
     for (const s of this.spikes) if (s.hurts(p)) out.push({ type: 'spikes', x: p.x + p.facing });
     for (const c of this.cars) if (c.hurts(touch)) out.push({ type: 'car', x: c.carX });
+    for (const c of this.crosswalks) {
+      const x = c.hurts(touch);
+      if (x !== null) out.push({ type: 'car', x });
+    }
     for (const b of this.bowls) {
       if (b.check(prev.x, prev.y, p)) {
         this.checkpoint = b;
@@ -198,6 +231,8 @@ export class ObjectWorld {
     for (const r of this.ramps) if (r.interact(p, prev.x, prev.grounded)) out.push({ type: 'ramp' });
     for (const t of this.tubes) if (t.interact(p)) out.push({ type: 'tube' });
     for (const l of this.leaks) l.interact(p);
+    for (const t of this.tiles) if (t.interact(p)) out.push({ type: 'tile', x: t.x + OBJ.tile.width / 2, y: t.floor });
+    for (const a of this.awnings) if (a.interact(p)) out.push({ type: 'awning' });
   }
 
   /** Desparrama croquetas (al recibir daño). */
@@ -210,6 +245,9 @@ export class ObjectWorld {
     const out: ObjectEvent[] = [];
     for (const c of this.cars) if (c.step() === 'horn') out.push({ type: 'horn', x: c.entryX, y: c.floor });
     for (const l of this.leaks) if (l.step() === 'gush') out.push({ type: 'gush', x: l.x, y: l.floor });
+    for (const c of this.crosswalks) if (c.step() === 'red') out.push({ type: 'horn', x: c.lightX, y: c.floor });
+    for (const t of this.tiles) t.step();
+    for (const a of this.awnings) a.step();
     for (const c of this.loose) c.step(this.map.base);
     this.loose = this.loose.filter((c) => !c.gone);
     for (const m of this.monitors) m.step();

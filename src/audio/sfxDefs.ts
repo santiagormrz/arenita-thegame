@@ -64,6 +64,10 @@ export const SFX = {
   gush: [{ wave: 'noise', from: 500, to: 1600, at: 0, dur: 0.45, volume: 0.1 }],
   /** Entrar a un tubo: "fiuuu" que sube. */
   tube: [{ wave: 'pulse12', from: 300, to: 1400, at: 0, dur: 0.22, volume: 0.1 }, { wave: 'noise', from: 3000, at: 0, dur: 0.2, volume: 0.05 }],
+  /** Baldosa floja: "plof" de agua sucia. */
+  puddle: [{ wave: 'noise', from: 1400, to: 400, at: 0, dur: 0.14, volume: 0.14 }, { wave: 'triangle', from: 260, to: 120, at: 0, dur: 0.08, volume: 0.15 }],
+  /** Toldo: "boing" de lona, más grave que el resorte. */
+  awning: [{ wave: 'triangle', from: 160, to: 520, at: 0, dur: 0.16, volume: 0.2 }, { wave: 'pulse25', from: 200, to: 600, at: 0.02, dur: 0.12, volume: 0.06 }],
   menuMove: [{ wave: 'pulse25', from: 880, at: 0, dur: 0.035, volume: 0.08 }],
   menuSelect: tone('pulse50', [660, 990], 0.05, 0.1),
 } as const satisfies Record<string, readonly SfxSegment[]>;
