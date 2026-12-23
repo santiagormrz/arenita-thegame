@@ -24,7 +24,7 @@ export const TIP_TEXTS: Readonly<Record<string, string>> = {
   enemigo: 'Caele encima a los robots para romperlos.\nSi los tocás caminando, te lastiman.',
   bolita: 'Corriendo, apretá {down} y te hacés bolita.\nRodando rompés todo lo que tocás.',
   carga: 'Quieta, mantené {down} y tocá {jump}.\nSoltá {down} y salís disparada.',
-  objetos: 'Rompé los monitores para llevarte lo que tienen.\nLos resortes te tiran por el aire.',
+  objetos: 'Rompé las cajas para llevarte lo que tienen.\nLos resortes te tiran por el aire.',
   tazon: 'Al pasar por un tazón se llena:\nsi te pasa algo, volvés desde ahí.',
   alaska: 'Alaska te sigue y le ladra a los robots.\nCon otro joystick la maneja un segundo jugador.',
   santi: 'Llegá a Santi, que te espera con el tazón.\n¡Si llegás con 50 croquetas hay sorpresa!',
@@ -45,6 +45,13 @@ function keysText(action: Action, codes: readonly string[] | undefined): string 
 export function tipText(id: string, keys: KeyMap): string {
   const raw = TIP_TEXTS[id] ?? id;
   return raw.replace(/\{(left|right|up|down|jump|pause)\}/g, (_, a: Action) => keysText(a, keys[a]));
+}
+
+/** Aviso para cerrar un cartel, con la tecla de saltar (Espacio si está entre las teclas). */
+export function tipHint(keys: KeyMap): string {
+  const jump = keys.jump;
+  const key = jump.includes('Space') ? 'Space' : jump[0];
+  return `Presioná ${key ? keyLabel(key) : 'Saltar'} para continuar`;
 }
 
 /** Frames antes de poder cerrar un cartel (para no saltearlo sin querer con el mismo salto). */
