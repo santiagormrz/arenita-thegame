@@ -100,6 +100,10 @@ export function stepPlayer(p: PlayerBody, input: PhysicsInput, world: PhysicsWor
     deadStep(p);
     return ev;
   }
+  if (p.hanging) {
+    hangStep(p, input, ev);
+    return ev;
+  }
   const prevX = p.x;
 
   if (p.grounded) groundStep(p, input, world, ev);
@@ -114,6 +118,16 @@ export function stepPlayer(p: PlayerBody, input: PhysicsInput, world: PhysicsWor
     p.visualAngle = Math.abs(d) <= PHYS.airRotationReturn ? 0 : normalizeAngle(p.visualAngle + Math.sign(d) * PHYS.airRotationReturn);
   }
   return ev;
+}
+
+/** Colgada de un cable: solo se suelta saltando (con la velocidad del cable y un salto). */
+function hangStep(p: PlayerBody, input: PhysicsInput, ev: StepEvents): void {
+  p.visualAngle = 0;
+  if (!input.jumpPressed) return;
+  p.hanging = false;
+  p.jumping = true;
+  p.ysp = Math.min(p.ysp, 0) - tuning(p).jumpForce * PHYS.hangJumpFactor;
+  ev.jumped = true;
 }
 
 /** Muerta: sube y cae atravesando todo. */
@@ -131,6 +145,7 @@ export function hurtPlayer(p: PlayerBody, fromX: number): void {
   if (p.rolling) setBall(p, false, FLOOR_DOWN);
   leaveGround(p);
   p.spinrev = 0;
+  p.hanging = false;
   p.hurt = true;
   p.sprung = false;
   p.airLocked = false;
@@ -146,7 +161,7 @@ export function killPlayer(p: PlayerBody): void {
   if (p.dead) return;
   if (p.rolling) setBall(p, false, FLOOR_DOWN);
   leaveGround(p);
-  p.hurt = p.sprung = false;
+  p.hurt = p.sprung = p.hanging = false;
   p.dead = true;
   p.xsp = p.gsp = 0;
   p.ysp = -PHYS.deathYSpeed;
@@ -162,6 +177,7 @@ export function launchPlayer(p: PlayerBody, xsp: number, ysp: number): void {
   leaveGround(p);
   p.spinrev = 0;
   p.hurt = false;
+  p.hanging = false;
   p.airLocked = false;
   p.controlLock = 0;
   p.sprung = true;

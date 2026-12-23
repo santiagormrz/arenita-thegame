@@ -139,6 +139,7 @@ export function loadTiledLevel(data: unknown, fallbackName = 'Nivel'): LoadResul
     water: parsed.water,
     goal: parsed.goal,
     boss: parsed.boss,
+    race: parsed.race,
     art,
   };
   return { level, warnings };
@@ -227,6 +228,7 @@ interface ParsedObjects {
   start: { x: number; y: number } | null;
   goal: { x: number; y: number } | null;
   boss: BossSpec | null;
+  race: { x: number; y: number } | null;
   objects: ObjectSpec[];
   enemies: EnemySpec[];
   water: WaterZone[];
@@ -238,7 +240,7 @@ const layerOf = (v: unknown): Layer => (String(v).toUpperCase() === 'B' ? Layer.
 const sideOf = (v: unknown, fallback: 1 | -1): 1 | -1 => (v === 'izquierda' ? -1 : v === 'derecha' ? 1 : fallback);
 
 function readObjects(list: Json[], warnings: string[]): ParsedObjects {
-  const out: ParsedObjects = { start: null, goal: null, boss: null, objects: [], enemies: [], water: [], switchers: [], ballTriggers: [] };
+  const out: ParsedObjects = { start: null, goal: null, boss: null, race: null, objects: [], enemies: [], water: [], switchers: [], ballTriggers: [] };
   for (const o of list) {
     const type = (optStr(o.type) || optStr(o.class) || optStr(o.name) || '').toLowerCase();
     const p = props(o.properties);
@@ -324,6 +326,11 @@ function readObjects(list: Json[], warnings: string[]): ParsedObjects {
       case 'toldo':
         out.objects.push({ type: 'awning', x, y, width: w || 48 });
         break;
+      case 'cable':
+        // Del borde de arriba (la punta alta, del lado contrario a `dir`) al de abajo.
+        if (sideOf(p.get('dir'), 1) > 0) out.objects.push({ type: 'zipline', x, y, x1: x + w, y1: floor });
+        else out.objects.push({ type: 'zipline', x: x + w, y, x1: x, y1: floor });
+        break;
       case 'carrito':
         out.objects.push({ type: 'cart', x, y: floor, width: w });
         break;
@@ -346,6 +353,10 @@ function readObjects(list: Json[], warnings: string[]): ParsedObjects {
       case 'cambio-capa':
         out.switchers.push({ x: cx, top: y, bottom: floor, left: layerOf(p.get('izquierda')), right: layerOf(p.get('derecha')) });
         break;
+      case 'carrera':
+        // El Jefe de la banda arranca acá (punto en el piso) y corre hasta Santi.
+        out.race = { x: cx, y: floor };
+        break;
       case 'jefe': {
         // Rectángulo = la arena; su borde de arriba es el piso. `superficie`: y del agua.
         const name = String(p.get('tipo') ?? '');
@@ -354,9 +365,10 @@ function readObjects(list: Json[], warnings: string[]): ParsedObjects {
           break;
         }
         // Lancha: `superficie` = y del agua. Cortadora: el borde de abajo es el piso del llano de
-        // abajo y el de arriba el del llano de arriba (la pendiente va entre los dos). Camión y colectivo: el
-        // borde de arriba es el piso de la ruta o de la calle.
+        // abajo y el de arriba el del llano de arriba (la pendiente va entre los dos). Camión, colectivo y tanque: el
+        // borde de arriba es el piso de la ruta, de la calle o del techo.
         if (name === 'camion') out.boss = { kind: 'camion', x0: x, x1: x + w, floor: y };
+        else if (name === 'tanque') out.boss = { kind: 'tanque', x0: x, x1: x + w, floor: y };
         else if (name === 'colectivo') out.boss = { kind: 'colectivo', x0: x, x1: x + w, floor: y };
         else if (name === 'cortadora') out.boss = { kind: 'cortadora', x0: x, x1: x + w, floor: y + h, rise: h };
         else out.boss = { kind: 'lancha', x0: x, x1: x + w, floor: y, surface: Number(p.get('superficie') ?? y + 16) };

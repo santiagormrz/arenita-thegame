@@ -12,6 +12,7 @@ const SPEAKER_COLORS: Readonly<Record<Speaker, number>> = {
   santi: 0x9cd8ff,
   arenita: 0xffd39a,
   alaska: 0xd8c8ff,
+  jefe: 0xff9a7a,
   narrador: 0xffffff,
 };
 const TEXT_COLOR = 0xffffff;

@@ -34,6 +34,7 @@ import { Hud } from '../ui/hud';
 import { renderCollisionMap } from '../ui/levelRenderer';
 import { EnemyRenderer } from '../ui/enemyRenderer';
 import { BossRenderer } from '../ui/bossRenderer';
+import { RivalView } from '../ui/rivalView';
 import { DialogBox } from '../ui/dialogBox';
 import { Cutscene } from '../game/cutscene';
 import { CUTSCENES } from '../game/cutscenes';
@@ -113,6 +114,7 @@ const EVENT_SFX: Readonly<Partial<Record<GameEvent['type'], SfxName>>> = {
   tube: 'tube',
   tile: 'puddle',
   awning: 'awning',
+  zipline: 'zipline',
 };
 
 /** Sonidos de la pelota de Alaska. */
@@ -144,6 +146,7 @@ export class GameScene extends Phaser.Scene {
   private santi: SantiView | null = null;
   private tally!: TallyPanel;
   private bossView!: BossRenderer;
+  private rivalView!: RivalView;
   private dialog!: DialogBox;
   /** Escena del final de una zona (después de la tabla de puntaje). */
   private zoneOutro: Cutscene | null = null;
@@ -217,6 +220,7 @@ export class GameScene extends Phaser.Scene {
     this.objectsView = new ObjectRenderer(this);
     this.enemiesView = new EnemyRenderer(this);
     this.bossView = new BossRenderer(this);
+    this.rivalView = new RivalView(this);
     // Alaska va detrás de Arenita.
     this.alaska = new CharacterSprite(this, alaskaSheet(), this.session.companion.body, 'dog');
     this.arenita = new CharacterSprite(this, arenitaSheet(), this.session.body, 'cat');
@@ -434,6 +438,7 @@ export class GameScene extends Phaser.Scene {
         const name = BOSS_SFX[e.what];
         if (name) this.audio.play(name);
       }
+      if (e.type === 'race') this.audio.play(e.what === 'start' ? 'menuSelect' : 'escape');
       if (e.type === 'ball') this.audio.play(BALL_SFX[e.what], e.what === 'bounce' ? Math.min(1, e.speed / BALL_LOUD_SPEED) : 1);
     }
 
@@ -483,6 +488,7 @@ export class GameScene extends Phaser.Scene {
     this.santi?.render(s.arrival, p.x, s.ticks);
     this.tally.render(this.zoneOutro ? null : s.arrival, s.stats.score, s.ticks);
     this.bossView.render(s.bossFight?.boss ?? null, s.ticks);
+    this.rivalView.render(s.rival, s.ticks);
     this.dialog.render(this.zoneOutro ?? s.cutscene, s.ticks);
 
     this.hud.setVisible(!this.gameOver);

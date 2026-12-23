@@ -89,6 +89,33 @@ export const ENEMY = {
     gravity: 0.25,
     maxFall: 6,
   },
+  /** Gatos secuaces de la banda (Techos y Vicoer). */
+  stray: {
+    halfWidth: 10,
+    halfHeight: 9,
+    /** Ven a Arenita a esta distancia (y más o menos a su altura). */
+    sight: 170,
+    sightHeight: 60,
+    /** No se alejan de su lugar más que esto. */
+    leash: 180,
+    /** El Flaco: patrulla y, si la ve, corre hacia ella. */
+    skinnyWalk: 1.4,
+    skinnyRun: 3.2,
+    /** El Gordo: se agazapa (aviso), embiste derecho y queda cansado. */
+    crouch: 36,
+    chargeSpeed: 3.8,
+    chargeFrames: 70,
+    rest: 60,
+    walkBack: 1,
+    /** El Tirador: se sienta arriba y tira latas en arco (cada cuánto, impulso, gravedad). */
+    throwEvery: 100,
+    throwerSightBelow: 180,
+    windUp: 24,
+    canVy: -4.2,
+    canGravity: 0.2,
+    canMaxVx: 3,
+    canHalfSize: 5,
+  },
   bag: {
     halfWidth: 9,
     halfHeight: 9,
@@ -126,6 +153,9 @@ export const ENEMY = {
     lifetime: 240,
     speed: 1,
     rise: 0.7,
+    /** Gato de la banda que huye. */
+    fleeSpeed: 4,
+    fleeLifetime: 70,
   },
   popup: {
     lifetime: 48,

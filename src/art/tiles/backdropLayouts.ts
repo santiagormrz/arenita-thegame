@@ -2,6 +2,9 @@ import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
 import {
   BARRANCAS_BACKDROP,
   CENTRO_BACKDROP,
+  TECHOS_BACKDROP,
+  nightSkyImage,
+  rooftopsBand,
   facadesBand,
   skylineBand,
   cloudsBand,
@@ -100,7 +103,18 @@ const CENTRO: BackdropLayout = {
   ],
 };
 
-const LAYOUTS: Readonly<Record<string, BackdropLayout>> = { costanera: COSTANERA, barrancas: BARRANCAS, tunel: TUNEL, centro: CENTRO };
+const N = TECHOS_BACKDROP;
+const TECHOS: BackdropLayout = {
+  skyKey: 'bg-techos-sky',
+  sky: () => nightSkyImage(GAME_WIDTH, GAME_HEIGHT, Math.round(GAME_WIDTH * 0.74), 46, N),
+  bands: [
+    { key: 'bg-techos-clouds', factor: 0.03, screenY: 30, make: () => cloudsBand(480, 60, N) },
+    { key: 'bg-techos-skyline', factor: 0.08, screenY: 40, make: () => skylineBand(512, 100, N) },
+    { key: 'bg-techos-roofs', factor: 0.22, screenY: 70, make: () => rooftopsBand(576, 170) },
+  ],
+};
+
+const LAYOUTS: Readonly<Record<string, BackdropLayout>> = { costanera: COSTANERA, barrancas: BARRANCAS, tunel: TUNEL, centro: CENTRO, techos: TECHOS };
 
 export function backdropLayout(zone: string): BackdropLayout {
   return LAYOUTS[zone] ?? COSTANERA;

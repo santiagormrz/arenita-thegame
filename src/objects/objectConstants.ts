@@ -142,6 +142,24 @@ export const OBJ = {
     push: 0.5,
     airDrag: 0.94,
   },
+  zipline: {
+    /** Caja del manillar: medio ancho, medio alto y cuánto abajo del cable está su centro. */
+    grabHalfWidth: 8,
+    grabHalfHeight: 10,
+    grabDrop: 10,
+    /** Las patas quedan colgando esto abajo del cable (hasta la parte de arriba del cuerpo). */
+    hangDrop: 4,
+    /** Velocidad mínima al agarrarlo, aceleración propia, la de la pendiente y la máxima (px/frame). */
+    startSpeed: 2,
+    accel: 0.04,
+    gravity: 0.2,
+    maxSpeed: 9,
+    /** Saltito al llegar a la punta baja. */
+    endHop: 3,
+    /** El manillar espera y vuelve solo a la punta alta. */
+    returnDelay: 40,
+    returnSpeed: 3,
+  },
   tile: {
     /** Ancho de la baldosa floja (px). */
     width: 16,

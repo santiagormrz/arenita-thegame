@@ -20,6 +20,7 @@ import { ARRIVAL, Arrival, type ArrivalEvent } from './arrival';
 import { BOSS } from '../entities/bosses/bossConstants';
 import { BOSS_CUTSCENES, BossFight } from './bossFight';
 import { Cutscene } from './cutscene';
+import { Rival } from './rival';
 import { CUTSCENES, type CutsceneId } from './cutscenes';
 import { EatTracker } from './eating';
 import { GAME, TALLY } from './gameConstants';
@@ -52,7 +53,9 @@ export type GameEvent =
   /** El jefe: se cerró la arena, entró, disparó, recibió un golpe, explotó, se fue. */
   | { type: 'boss'; what: 'start' | 'arrived' | 'fire' | 'stuck' | 'hit' | 'defeated' | 'blast' | 'escaped'; x: number; y: number }
   /** Empezó (id) o terminó (null) una escena corta. */
-  | { type: 'cutscene'; id: CutsceneId | null };
+  | { type: 'cutscene'; id: CutsceneId | null }
+  /** La carrera contra El Jefe: largó, o él llegó primero. */
+  | { type: 'race'; what: 'start' | 'lost' };
 
 export interface SessionInput {
   p1: PhysicsInput;
@@ -127,6 +130,8 @@ export class PlaySession {
   cutsceneId: CutsceneId | null = null;
   private bossWasEscaping = false;
   private companionBossCooldown = 0;
+  /** La carrera contra El Jefe de la banda (si el acto tiene). */
+  rival: Rival | null = null;
 
   constructor(readonly level: Level) {
     this.objects = new ObjectWorld(level.map, level.objects, level.water);
@@ -137,8 +142,36 @@ export class PlaySession {
     this.cam = new ClassicCamera(GAME_WIDTH, GAME_HEIGHT, { ...level.bounds });
     this.bossFight = level.boss ? new BossFight(level.boss) : null;
     this.ballTriggers = this.makeBallTriggers();
+    this.rival = this.makeRival();
     this.placeAt(level.start.x, level.start.y);
   }
+
+  private makeRival(): Rival | null {
+    const r = this.level.race;
+    const goal = this.level.goal;
+    if (!r || !goal) return null;
+    return new Rival(r.x, r.y - PHYS.standHeightRadius - 1, goal.x - ARRIVAL.reach);
+  }
+
+  /** La carrera: la escena del desafío al empezar, largar al terminar y correrla. */
+  private stepRace(out: GameEvent[]): void {
+    const r = this.rival;
+    if (!r) return;
+    if (r.state === 'waiting') {
+      if (!this.cutscene && !this.raceIntroShown) {
+        this.raceIntroShown = true;
+        this.startCutscene('techosRace', out);
+      } else if (!this.cutscene) {
+        r.start();
+        out.push({ type: 'race', what: 'start' });
+      }
+    }
+    const wasRunning = r.state === 'running';
+    r.step({ map: this.level.map, switchers: this.level.switchers }, this.body.x, this.level.deathY);
+    if (wasRunning && r.won) out.push({ type: 'race', what: 'lost' });
+  }
+
+  private raceIntroShown = false;
 
   get view(): CompanionContext['view'] {
     return { x: this.cam.x, y: this.cam.y, w: GAME_WIDTH, h: GAME_HEIGHT };
@@ -193,6 +226,7 @@ export class PlaySession {
     this.enemies.step({ map: this.level.map, target: p }, this.view);
     if (!input.fly) this.leaderVsEnemies(out);
     this.stepBoss(input.fly, out);
+    this.stepRace(out);
 
     if (p.dead) {
       this.deathTimer = (this.deathTimer ?? 0) + 1;
@@ -215,7 +249,9 @@ export class PlaySession {
     const p = this.body;
     const goal = this.level.goal;
     if (goal && p.x >= goal.x - ARRIVAL.reach && !p.hurt) {
-      this.arrival = new Arrival(goal.x, goal.y, this.elapsed, this.stats.croquetas);
+      const r = this.rival;
+      r?.lose();
+      this.arrival = new Arrival(goal.x, goal.y, this.elapsed, this.stats.croquetas, r !== null, r && !r.won ? TALLY.raceBonus : 0);
       this.stats.invincible = this.stats.shoes = 0;
       this.eat.reset();
       out.push({ type: 'goal' });
@@ -395,6 +431,8 @@ export class PlaySession {
     this.bossWasEscaping = false;
     this.world = { map: this.objects.map, switchers: this.level.switchers };
     this.ballTriggers = this.makeBallTriggers();
+    this.rival = this.makeRival();
+    this.raceIntroShown = false;
     this.placeAt(this.level.start.x, this.level.start.y);
     out.push({ type: 'restart' });
   }

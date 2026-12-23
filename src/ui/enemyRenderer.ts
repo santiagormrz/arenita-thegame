@@ -25,6 +25,7 @@ export class EnemyRenderer {
   private stunMarks: Phaser.GameObjects.BitmapText[] = [];
   private critters: Phaser.GameObjects.Sprite[] = [];
   private poofs: Phaser.GameObjects.Sprite[] = [];
+  private cans: Phaser.GameObjects.Sprite[] = [];
   private popups: Phaser.GameObjects.BitmapText[] = [];
   private waves: Phaser.GameObjects.Graphics | null = null;
   private readonly sheet = enemiesSheet();
@@ -57,6 +58,10 @@ export class EnemyRenderer {
     });
     this.syncPool(this.poofs, world.poofs.active(), (img, p) => {
       img.setPosition(Math.round(p.x), Math.round(p.y)).setFrame(`poof${Math.min(2, Math.floor((p.age / ENEMY.poof.lifetime) * 3))}`);
+    });
+    const cans = world.enemies.flatMap((e) => (e.alive ? (e.missiles?.() ?? []) : []));
+    this.syncPool(this.cans, cans, (img, m) => {
+      img.setFrame('can').setPosition(Math.round(m.x), Math.round(m.y)).setAngle((ticks * 20 * Math.sign(m.vx || 1)) % 360);
     });
     this.syncTextPool(world);
     this.renderWaves(world, ticks);

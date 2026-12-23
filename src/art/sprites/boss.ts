@@ -44,6 +44,14 @@ const GLASS = ramp(0xd8f0ff, 0x8cc4e8, 0x5a88b8);
 const INSIDE = ramp(0x2a2238, 0x1a1626);
 const BUS_PAINT = ramp(0xfff2a8, 0xffd84a, 0xf0b030, 0xc8862a, 0x8c5a22);
 const CONE = ramp(0xffd08a, 0xffa040, 0xd86a2a, 0x9c4a20);
+const JEFE_FUR = ramp(0xd8c0a0, 0xb09078, 0x8a6c58, 0x644c40, 0x44342e);
+const JEFE_LIGHT = ramp(0xf0e2cc, 0xd4c0a4);
+const JEFE_EYE = ramp(0xfff07a, 0xe0b830);
+const JEFE_PINK = ramp(0xf4a6b8, 0xc87088);
+const COLLAR = ramp(0xe8503f, 0xa8302f);
+const STAR = ramp(0xfff4b0, 0xffd84a);
+const TANK = ramp(0xe0e8f0, 0xb8c6d4, 0x8c9cb0, 0x64748a, 0x46546a);
+const TEJA = ramp(0xf0a070, 0xd06a40, 0xa04a30);
 
 const BOSS_PALETTE: readonly number[] = PALETTE;
 
@@ -453,6 +461,168 @@ function tireFrame(): Raster {
 }
 
 // ---------------------------------------------------------------------------
+// El Jefe de la banda: gato atigrado grandote, tuerto (cicatriz sobre el ojo derecho), oreja
+// mordida y collar de púas. Mira a la izquierda. Las patas tocan la fila CY + JEFE_BASE.
+
+export const JEFE_BASE = 20;
+export type JefePose = 'idle' | 'run0' | 'run1' | 'run2' | 'run3' | 'jump' | 'crouch' | 'pounce' | 'dizzy0' | 'dizzy1' | 'hurt' | 'taunt' | 'sit';
+
+function jefeFrame(pose: JefePose): Raster {
+  const F = CY + JEFE_BASE;
+  const sitting = pose === 'sit' || pose === 'taunt' || pose.startsWith('dizzy');
+  const run = pose.startsWith('run');
+  const step = run ? Number(pose.slice(3)) : 0;
+  const air = pose === 'jump' || pose === 'pounce';
+  const low = pose === 'crouch' ? 5 : 0;
+  const bx = sitting ? CX + 4 : CX + 2;
+  const by = sitting ? F - 12 : air ? F - 18 : F - 15 + low + (run ? [0, 1, 0, -1][step] ?? 0 : 0);
+  const hx = sitting ? CX - 3 : pose === 'pounce' ? CX - 19 : CX - 15;
+  const hy = sitting ? F - 29 : by - 8 + (pose === 'crouch' ? 4 : 0);
+  const furTone = (x: number, y: number, cx: number, cy: number, rx: number, ry: number) => {
+    // Rayas del atigrado sobre el sombreado.
+    const band = Math.floor((x - cx + 40) / 5) % 2 === 0 && y < cy + ry * 0.2;
+    return band ? c(JEFE_FUR, 3) : litTone(x, y, cx - rx * 0.3, cy - ry * 0.4, rx, ry, JEFE_FUR, 0.08);
+  };
+  const tail = layer();
+  const lash = pose === 'crouch' ? 3 : 0;
+  tail.bezier(
+    sitting
+      ? [
+          [bx + 8, F - 3],
+          [bx + 18, F - 2],
+          [bx + 21, F - 9],
+          [bx + 18, F - 15],
+        ]
+      : [
+          [bx + 14, by - 3],
+          [bx + 22, by - 6],
+          [bx + 23 + lash, by - 16],
+          [bx + 19 + lash, by - 22],
+        ],
+    3,
+    2,
+    (x, y) => (Math.floor((x + y) / 4) % 2 === 0 ? c(JEFE_FUR, 3) : c(JEFE_FUR, 2)),
+  );
+  const legs = layer();
+  const legTone = (x: number) => c(JEFE_FUR, x < bx ? 1 : 2);
+  if (sitting) {
+    legs.segment([bx - 8, F - 12], [bx - 9, F], 2.4, legTone);
+    legs.segment([bx - 3, F - 12], [bx - 3, F], 2.4, legTone);
+    legs.ellipse(bx + 6, F - 5, 9, 5, lit(bx + 4, F - 7, 9, 5, JEFE_FUR));
+  } else if (pose === 'pounce') {
+    legs.segment([bx - 10, by + 3], [bx - 24, by + 6], 2.4, legTone);
+    legs.segment([bx - 6, by + 4], [bx - 20, by + 9], 2.4, legTone);
+    legs.segment([bx + 9, by + 4], [bx + 22, by + 8], 2.4, legTone);
+    legs.segment([bx + 12, by + 3], [bx + 25, by + 4], 2.4, legTone);
+  } else if (pose === 'jump') {
+    legs.segment([bx - 10, by + 5], [bx - 15, by + 13], 2.4, legTone);
+    legs.segment([bx - 6, by + 6], [bx - 9, by + 14], 2.4, legTone);
+    legs.segment([bx + 9, by + 5], [bx + 15, by + 13], 2.4, legTone);
+    legs.segment([bx + 12, by + 5], [bx + 19, by + 11], 2.4, legTone);
+  } else {
+    const spread = run ? [7, 3, -4, 1][step] ?? 0 : 0;
+    const top = by + 5;
+    for (const [lx, d] of [
+      [bx - 11, -spread],
+      [bx - 6, spread],
+      [bx + 8, spread],
+      [bx + 13, -spread],
+    ] as const)
+      legs.segment([lx, top], [lx + d, F - (run && d < -2 ? 3 : 0)], 2.4, legTone);
+  }
+  const body = layer();
+  if (sitting) body.ellipse(bx, by, 11, 12, (x, y) => furTone(x, y, bx, by, 11, 12));
+  else body.ellipse(bx, by, pose === 'pounce' ? 19 : 16, pose === 'crouch' ? 7 : 9, (x, y) => furTone(x, y, bx, by, 16, 9));
+  const chest = layer();
+  if (sitting) chest.ellipse(bx - 6, by - 2, 4, 7, (_x, y) => c(JEFE_LIGHT, y < by ? 0 : 1));
+  const head = layer();
+  head.ellipse(hx, hy, 10, 8.5, (x, y) => furTone(x, y, hx, hy, 10, 8.5));
+  const ears = layer();
+  // Oreja de adelante entera; la de atrás, mordida (con una muesca).
+  ears.polygon(
+    [
+      [hx - 9, hy - 3],
+      [hx - 7, hy - 13],
+      [hx - 2, hy - 6],
+    ],
+    (x, y) => litTone(x, y, hx - 7, hy - 9, 3, 4, JEFE_FUR),
+  );
+  ears.polygon(
+    [
+      [hx + 2, hy - 6],
+      [hx + 5, hy - 12],
+      [hx + 6, hy - 10],
+      [hx + 7.5, hy - 13],
+      [hx + 9, hy - 3],
+    ],
+    (x, y) => litTone(x, y, hx + 5, hy - 9, 3, 4, JEFE_FUR),
+  );
+  const collar = layer();
+  collar.fill(Math.round(hx - 4), Math.round(hy + 7), Math.round(hx + 7), Math.round(hy + 9), () => true, (x) => c(COLLAR, x < hx + 2 ? 0 : 1));
+  const d = layer();
+  // Hocico claro, nariz y boca.
+  d.ellipse(hx - 4, hy + 3, 4, 2.5, (_x, y) => c(JEFE_LIGHT, y < hy + 3 ? 0 : 1));
+  d.set(Math.round(hx - 6), Math.round(hy + 1), c(JEFE_PINK, 1));
+  const grin = pose === 'taunt' || pose === 'run1' || pose === 'run3';
+  if (pose === 'hurt' || grin) d.fill(Math.round(hx - 7), Math.round(hy + 4), Math.round(hx - 3), Math.round(hy + 5), () => true, (x) => (grin && x % 2 === 0 ? WHITE : c(JEFE_PINK, 1)));
+  // Ojo bueno (adelante) entrecerrado de malo; el otro cerrado con la cicatriz.
+  const ex = Math.round(hx - 5);
+  const ey = Math.round(hy - 2);
+  if (pose.startsWith('dizzy') || pose === 'hurt') {
+    d.segment([ex - 1.5, ey - 1.5], [ex + 1.5, ey + 1.5], 0.4, OUTLINE);
+    d.segment([ex - 1.5, ey + 1.5], [ex + 1.5, ey - 1.5], 0.4, OUTLINE);
+  } else {
+    d.fill(ex - 2, ey - 1, ex + 1, ey + 1, () => true, (_x, y) => (y < ey ? c(JEFE_EYE, 0) : c(JEFE_EYE, 1)));
+    d.set(ex, ey, OUTLINE);
+    d.set(ex, ey + 1, OUTLINE);
+    d.segment([ex - 3, ey - 3], [ex + 2, ey - 2], 0.5, OUTLINE);
+  }
+  d.segment([hx + 1, ey], [hx + 5, ey], 0.4, OUTLINE);
+  d.segment([hx + 2, ey - 4], [hx + 4, ey + 3], 0.5, c(JEFE_PINK, 1));
+  // Púas del collar y bigotes.
+  for (let k = 0; k < 3; k++) d.set(Math.round(hx - 2 + k * 3), Math.round(hy + 10), c(METAL, 1));
+  for (const dy of [-1, 1]) d.segment([hx - 9, hy + 3], [hx - 14, hy + 3 + dy * 2], 0.3, c(JEFE_LIGHT, 0));
+  // Pata levantada (burla) o estrellitas (mareado).
+  const paw = layer();
+  if (pose === 'taunt') paw.segment([bx - 7, by - 4], [hx - 10, hy - 6], 2.4, legTone);
+  if (pose.startsWith('dizzy')) {
+    const t = pose === 'dizzy0' ? 0 : 1;
+    for (let k = 0; k < 3; k++) {
+      const a = ((k / 3) * 2 + t / 3) * Math.PI;
+      const sx = Math.round(hx + Math.cos(a) * 10);
+      const sy = Math.round(hy - 14 + Math.sin(a) * 3);
+      d.fill(sx - 1, sy, sx + 1, sy, () => true, c(STAR, 0));
+      d.fill(sx, sy - 1, sx, sy + 1, () => true, c(STAR, 1));
+    }
+  }
+  return build(tail, legs, body, chest, ears, head, collar, paw).draw(d);
+}
+
+/** La tapa del tanque está en esta fila del cuadro (ahí se para El Jefe). */
+export const TANK_LID = 6;
+
+/** Tanque de agua de plástico: tambor con tapa abovedada y aros. Sin las patas (van aparte). */
+function tankFrame(): Raster {
+  const top = TANK_LID;
+  const l = layer();
+  const hw = 26;
+  l.fill(CX - hw, top + 4, CX + hw, top + 38, () => true, (x, y) =>
+    (y - top) % 11 === 0 ? c(TANK, 3) : litTone(x, y, CX - 10, top + 14, hw, 20, TANK, 0.05),
+  );
+  const lid = layer();
+  lid.ellipse(CX, top + 4, hw, 5, lit(CX - 8, top + 2, hw, 5, TANK));
+  lid.fill(CX - 5, top - 1, CX + 5, top + 2, () => true, (x) => c(TANK, x < CX ? 1 : 3));
+  return build(l, lid);
+}
+
+/** Teja colonial que sale volando por el piso. */
+function tejaFrame(): Raster {
+  const l = layer();
+  l.ellipse(CX, CY, 6, 3.5, (x, y) => litTone(x, y, CX - 2, CY - 2, 6, 3.5, TEJA));
+  const d = layer();
+  d.segment([CX - 4, CY + 1], [CX + 4, CY + 1], 0.4, c(TEJA, 2));
+  return build(l).draw(d);
+}
 
 function buildFrames(): SpriteFrame[] {
   return [
@@ -475,6 +645,9 @@ function buildFrames(): SpriteFrame[] {
     { name: 'bus0', raster: busFrame(0) },
     { name: 'bus1', raster: busFrame(1) },
     { name: 'cone', raster: coneFrame() },
+    { name: 'tank', raster: tankFrame() },
+    { name: 'teja', raster: tejaFrame() },
+    ...(['idle', 'run0', 'run1', 'run2', 'run3', 'jump', 'crouch', 'pounce', 'dizzy0', 'dizzy1', 'hurt', 'taunt', 'sit'] as const).map((p) => ({ name: `jefe_${p}`, raster: jefeFrame(p) })),
   ];
 }
 
@@ -499,6 +672,8 @@ export function bossSheet(): SheetSpec {
       mower: loop(['mower0', 'mower1', 'mower2'], 2),
       clump: loop(['clump'], 60),
       tire: loop(['tire'], 60),
+      jefeRun: loop(['jefe_run0', 'jefe_run1', 'jefe_run2', 'jefe_run3'], 4),
+      jefeDizzy: loop(['jefe_dizzy0', 'jefe_dizzy1'], 8),
     },
   };
   return cached;

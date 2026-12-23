@@ -187,6 +187,29 @@ const CENTRO: SongDef = {
 };
 
 // ---------------------------------------------------------------------------
+// Techos: Mi menor, de noche; el bajo empuja como en una persecución por los tejados.
+
+const TECHOS_CHORDS = ['Em', 'C', 'G', 'D', 'Em', 'C', 'Am', 'B7', 'C', 'D', 'G', 'Em', 'Am', 'C', 'B7', 'Em'];
+const TECHOS: SongDef = {
+  bpm: 144,
+  loop: true,
+  tracks: [
+    {
+      instrument: 'lead',
+      text: `E5 - G5 - B5 - G5 E5 | E5 - C5 - G4 - - - | D5 - G5 - B5 - D6 - | A5 - F#5 - D5 - - - |
+             B5 - - - G5 - E5 - | C6 - - - G5 - E5 - | A5 - C6 - E6 - C6 A5 | B5 - - - D#5 - F#5 - |
+             G5 - E5 - C5 - E5 - | F#5 - A5 - D6 - A5 - | G5 - - - D5 - B4 - | E5 - G5 - B5 - - - |
+             C6 - - - A5 - E5 - | E5 - G5 - C6 - G5 - | F#5 - - - D#5 - B4 - | E5 - - - - - . .`,
+    },
+    { instrument: 'arp', text: arpeggio(TECHOS_CHORDS, 8) },
+    { instrument: 'bass', text: drivingBass(TECHOS_CHORDS) },
+    { instrument: 'kick', text: repeat('k . . k . . k .', 16) },
+    { instrument: 'snare', text: repeat('. . s . . . s .', 16) },
+    { instrument: 'hat', text: repeat('h o h o h o h o', 16) },
+  ],
+};
+
+// ---------------------------------------------------------------------------
 // Título: alegre y luminoso, en Do mayor.
 
 const TITLE_CHORDS = ['C', 'Am', 'F', 'G', 'C', 'Am', 'F/G', 'C'];
@@ -286,6 +309,7 @@ const DEFS = {
   barrancas: BARRANCAS,
   tunel: TUNEL,
   centro: CENTRO,
+  techos: TECHOS,
   boss: BOSS,
   invincible: INVINCIBLE,
   gameOver: GAME_OVER,
@@ -308,5 +332,5 @@ export function song(id: SongId): Song {
 
 /** Tema de cada zona (las que todavía no tienen el suyo usan el de la Costanera). */
 export function zoneSong(zone: string): SongId {
-  return zone === 'barrancas' || zone === 'tunel' || zone === 'centro' ? zone : 'costanera';
+  return zone === 'barrancas' || zone === 'tunel' || zone === 'centro' || zone === 'techos' ? zone : 'costanera';
 }

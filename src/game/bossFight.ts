@@ -5,6 +5,7 @@ import { BOSS } from '../entities/bosses/bossConstants';
 import { HarpoonBoat } from '../entities/bosses/HarpoonBoat';
 import { Mower } from '../entities/bosses/Mower';
 import { Truck } from '../entities/bosses/Truck';
+import { GangBoss } from '../entities/bosses/GangBoss';
 import { Bus } from '../entities/bosses/Bus';
 import type { CutsceneId } from './cutscenes';
 import { overlaps, touchBox, type Box } from '../objects/geometry';
@@ -19,9 +20,11 @@ export type BossSpec =
   /** El camión: tramo recto de ruta con el piso en `floor`. */
   | { kind: 'camion'; x0: number; x1: number; floor: number }
   /** El colectivo: una cuadra plana. */
-  | { kind: 'colectivo'; x0: number; x1: number; floor: number };
+  | { kind: 'colectivo'; x0: number; x1: number; floor: number }
+  /** El Jefe de la banda: techo plano con el tanque de agua en el medio. */
+  | { kind: 'tanque'; x0: number; x1: number; floor: number };
 
-/** Con la cortadora, cuánto se ve debajo del llano de abajo (px): deja lugar al cuadro de diálogo. */
+/** Con la cortadora y el tanque, cuánto se ve debajo del llano de abajo (px): deja lugar al cuadro de diálogo. */
 const ARENA_FLOOR_MARGIN = 64;
 
 /** Escenas de entrada y de huida de cada jefe. */
@@ -30,6 +33,7 @@ export const BOSS_CUTSCENES: Readonly<Record<BossSpec['kind'], { intro: Cutscene
   cortadora: { intro: 'barrancasBossIntro', outro: 'barrancasBossOutro' },
   camion: { intro: 'tunelBossIntro', outro: 'tunelBossOutro' },
   colectivo: { intro: 'centroBossIntro', outro: 'centroBossOutro' },
+  tanque: { intro: 'techosBossIntro', outro: 'techosBossOutro' },
 };
 
 export function createBoss(spec: BossSpec): BossBase {
@@ -42,6 +46,8 @@ export function createBoss(spec: BossSpec): BossBase {
       return new Truck({ x0: spec.x0, x1: spec.x1, floor: spec.floor });
     case 'colectivo':
       return new Bus({ x0: spec.x0, x1: spec.x1, floor: spec.floor });
+    case 'tanque':
+      return new GangBoss({ x0: spec.x0, x1: spec.x1, floor: spec.floor });
   }
 }
 
@@ -101,8 +107,9 @@ export class BossFight {
       this.savedLeft = bounds.left;
       this.savedRight = bounds.right;
       bounds.right = x1;
-      // La cortadora: la cámara no baja más que el llano, así se ve la pendiente entera.
-      if (this.spec.kind === 'cortadora') {
+      // La cortadora: la cámara no baja más que el llano, así se ve la pendiente entera. El
+      // tanque: igual, así entra El Jefe parado arriba.
+      if (this.spec.kind === 'cortadora' || this.spec.kind === 'tanque') {
         this.savedBottom = bounds.bottom;
         bounds.bottom = Math.min(bounds.bottom, this.spec.floor + ARENA_FLOOR_MARGIN);
       }

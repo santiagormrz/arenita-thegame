@@ -131,7 +131,7 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - [x] 11a Barrancas (2 actos, puentes que ceden, ratas y chicharras robot, jefe cortadora de pasto, tema propio)
 - [x] 11b Túnel (2 actos, tubos, autos, filtraciones, cucarachas que trepan, persecución del camión robot, tema propio)
 - [x] 11c Centro (2 actos, baldosas flojas, semáforos, toldos, carritos de súper, bolsas de basura, colectivo blindado, tema propio)
-- [ ] 11d Techos
+- [x] 11d Techos (2 actos de noche, cables para deslizarse, gatos secuaces Flaco/Gordo/Tirador, carrera contra El Jefe en el acto 1, El Jefe sobre el tanque de agua, tema propio)
 - [ ] 11e Vicoer
 
 ## Fase 12 — Zona Casa y final

@@ -1,11 +1,14 @@
 import type { View } from '../companion/ballEvent';
-import { overlaps, touchBox, type Box } from '../../objects/geometry';
+import { box, overlaps, touchBox, type Box } from '../../objects/geometry';
 import type { PlayerBody } from '../../physics/player/PlayerBody';
 import { createEnemy } from './createEnemy';
 import { Critter, Poof, ScorePopup, type CritterKind } from './effects';
 import { ENEMY } from './enemyConstants';
 import { Pool } from './Pool';
-import type { Enemy, EnemyContext, EnemySpec } from './types';
+import type { Enemy, EnemyContext, EnemySpec, Missile } from './types';
+
+/** Los gatos de la banda: al vencerlos huyen. */
+const STRAYS: ReadonlySet<string> = new Set(['skinny', 'chubby', 'thrower']);
 
 /** Resultado de que un personaje toque enemigos en un paso. */
 export interface Contact {
@@ -72,7 +75,21 @@ export class EnemyWorld {
         out.hurtFrom = e.x;
       }
     }
+    // Lo que tiran (latas): lastima aunque esté saltando, salvo invencible.
+    if (!invincible && out.hurtFrom === null) {
+      const hit = this.missileTouching(touchBox(p), view);
+      if (hit) out.hurtFrom = hit.x - Math.sign(hit.vx) * 8;
+    }
     return out;
+  }
+
+  private missileTouching(b: Box, view: View): Missile | null {
+    const h = ENEMY.stray.canHalfSize;
+    for (const e of this.enemies) {
+      if (!e.alive || !this.isActive(e, view)) continue;
+      for (const m of e.missiles?.() ?? []) if (overlaps(b, box(m.x, m.y, h, h))) return m;
+    }
+    return null;
   }
 
   /** Alaska: con su salto o giro los elimina; si no, rebota (nunca muere). */
@@ -128,8 +145,11 @@ export class EnemyWorld {
     if (!e.alive) return;
     e.alive = false;
     this.poofs.acquire().start(e.x, e.y);
-    const kind: CritterKind = this.defeatedCount % 2 === 0 ? 'butterfly' : 'bird';
-    this.critters.acquire().start(e.x, e.y, this.defeatedCount % 4 < 2 ? 1 : -1, kind);
+    if (STRAYS.has(e.kind)) this.critters.acquire().start(e.x, e.y, e.facing > 0 ? -1 : 1, 'strayFlee');
+    else {
+      const kind: CritterKind = this.defeatedCount % 2 === 0 ? 'butterfly' : 'bird';
+      this.critters.acquire().start(e.x, e.y, this.defeatedCount % 4 < 2 ? 1 : -1, kind);
+    }
     this.popups.acquire().start(e.x, e.y - 8, points);
     this.defeatedCount++;
   }

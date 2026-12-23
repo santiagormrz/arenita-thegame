@@ -1,6 +1,7 @@
 import { ENEMY } from './enemyConstants';
 
-export type CritterKind = 'butterfly' | 'bird';
+/** `strayFlee`: un gato de la banda que sale corriendo (no es un robot: no libera bichitos). */
+export type CritterKind = 'butterfly' | 'bird' | 'strayFlee';
 
 /** Bichito liberado al eliminar un enemigo: se va volando. */
 export class Critter {
@@ -22,6 +23,13 @@ export class Critter {
   step(): void {
     const c = ENEMY.critter;
     this.age++;
+    if (this.kind === 'strayFlee') {
+      // Sale disparado con saltitos asustados y se va antes.
+      this.x += this.dir * c.fleeSpeed;
+      this.y += this.age < 8 ? -2 : this.age < 16 ? 2 : 0;
+      if (this.age >= c.fleeLifetime) this.active = false;
+      return;
+    }
     this.x += this.dir * c.speed;
     // Mariposa: sube ondulando; pajarito: aletea a saltos.
     this.y -= this.kind === 'butterfly' ? c.rise + Math.sin(this.age * 0.2) * 0.8 : this.age % 16 < 8 ? c.rise * 2 : 0;

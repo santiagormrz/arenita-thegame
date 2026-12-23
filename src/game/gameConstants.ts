@@ -11,6 +11,24 @@ export const GAME = {
   gameOverFrames: 180,
 } as const;
 
+/** La carrera contra El Jefe de la banda (frames y px). */
+export const RACE = {
+  /** Si le saca más que esto a Arenita, afloja (así se le puede ganar corriendo bien). */
+  leadMax: 200,
+  /** Al aflojar frena mientras vaya más rápido que esto. */
+  brakeAbove: 1,
+  /** Salta si se traba este tiempo o si hay un pozo a esta distancia adelante. */
+  stuckFrames: 10,
+  /** Al largar no cuenta como trabado (arranca despacio). */
+  stuckGrace: 40,
+  pitLookAhead: 40,
+  jumpHold: 40,
+  /** Si se cae a un pozo, vuelve al último lugar firme después de esto. */
+  respawnDelay: 60,
+  /** Cartelito de burla al ganar (frames). */
+  tauntFrames: 240,
+} as const;
+
 /** Cronómetro y tabla de puntaje al final del acto. */
 export const TALLY = {
   /** Límite por acto: 10 minutos (al llegar, muere). */
@@ -30,6 +48,8 @@ export const TALLY = {
   ],
   /** Puntos por cada croqueta que tenga al llegar. */
   croquetaBonus: 100,
+  /** Ganarle la carrera a El Jefe (Techos, acto 1). */
+  raceBonus: 10000,
   /** Velocidad con que se cuentan los bonus en la tabla (puntos por frame). */
   countPerFrame: 100,
 } as const;

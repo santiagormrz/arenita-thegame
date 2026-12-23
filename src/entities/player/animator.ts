@@ -24,6 +24,8 @@ export interface AnimSource {
   hurt: boolean;
   dead: boolean;
   sprung: boolean;
+  /** Colgada de un cable (opcional: los tests viejos no lo dan). */
+  hanging?: boolean;
 }
 
 /** Cómo dibujar a Arenita este paso. */
@@ -99,6 +101,8 @@ export function selectAnimation(p: AnimSource, idleFrames: number): string {
   if (p.dead) return 'death';
   if (p.hurt) return 'hurt';
   if (p.spindashing) return 'spindash';
+  // Colgada de un cable: estirada, con las patas arriba.
+  if (p.hanging) return 'jumpApex';
   if (!p.grounded) {
     // Salta como una gata, no hecha bolita; solo rueda en el aire si venía rodando.
     if (p.jumping || p.sprung) return jumpPhase(p.ysp);

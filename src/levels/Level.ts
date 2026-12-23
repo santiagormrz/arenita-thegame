@@ -25,6 +25,8 @@ export interface Level {
   water: WaterZone[];
   /** Dónde espera Santi: (x, piso). Al tocarlo termina el acto. */
   goal?: { x: number; y: number } | null;
+  /** Carrera contra El Jefe de la banda: dónde arranca él (x, piso). */
+  race?: { x: number; y: number } | null;
   /** Jefe del acto (arena de un ancho de pantalla), si hay. */
   boss?: BossSpec | null;
   /** Arte del nivel (solo los niveles de Tiled; el sandbox se dibuja con la colisión). */

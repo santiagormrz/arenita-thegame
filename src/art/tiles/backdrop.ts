@@ -679,3 +679,133 @@ export function seamGap(img: BackdropImage): number {
   }
   return diff;
 }
+
+// ---------------------------------------------------------------------------
+// Techos de noche: cielo azul noche con estrellas y una luna grande, la ciudad a lo lejos con
+// ventanas prendidas y, cerca, techos de casas (a dos aguas, con tanques y antenas).
+
+export const TECHOS_BACKDROP: BackdropPalette = {
+  sky: [0x0c0c26, 0x10122e, 0x141836, 0x1a1e40, 0x22264a, 0x2a2c54, 0x34345e, 0x403a66, 0x4e426c, 0x5c4a70],
+  sun: [0xfffbe8, 0xf4ecc8, 0xd8d0b0, 0x8c88a0],
+  cloud: { outline: 0x1e2040, shade: 0x2a2c50, body: 0x3a3a62, light: 0x50507a, rim: 0x6e6c94 },
+  islands: { far: 0x1c1c3a, mid: 0x222444, light: 0x7a6c58, rim: 0x2c2e52 },
+  river: [0x1a1e40],
+  ripple: { light: 0x50507a, dark: 0x101228 },
+  glare: [0xfff4c8],
+  trees: { outline: 0x0a0a1a, dark: 0x141830, mid: 0x1c2038, light: 0x262a46, rim: 0x343858, ground: 0x141830, grass: 0x1c2038 },
+};
+
+/** Cielo de noche (fijo en pantalla): degradé, estrellas que no titilan y la luna llena, grande. */
+export function nightSkyImage(width: number, height: number, moonX: number, moonY: number, pal: BackdropPalette = TECHOS_BACKDROP): BackdropImage {
+  const img = skyImage(width, height, -100, -100, pal);
+  const star = pal.sun[1];
+  const dim = pal.sun[3];
+  for (let y = 0; y < height * 0.6; y++)
+    for (let x = 0; x < width; x++) {
+      const n = hash2(x * 3 + 7, y * 5 + 11);
+      if (n > 0.997) put(img, x, y, star);
+      else if (n > 0.991) put(img, x, y, dim);
+    }
+  const [core, inner, ring, halo] = pal.sun;
+  const R = 22;
+  for (let y = moonY - R - 14; y <= moonY + R + 14; y++)
+    for (let x = moonX - R - 14; x <= moonX + R + 14; x++) {
+      const d = Math.hypot(x - moonX, y - moonY);
+      if (d <= R) {
+        // Mares (manchas) y sombreado del borde de abajo a la derecha.
+        const mare = loopNoise((x - moonX) / 6 + 20, (y - moonY) / 6 + 20, 1000) > 0.62;
+        const edge = (x - moonX) + (y - moonY) > R * 0.9;
+        put(img, x, y, edge ? ring : mare ? inner : core);
+      } else if (d <= R + 3 && bayer(x, y) > 0.4) put(img, x, y, halo);
+      else if (d <= R + 12 && bayer(x, y) > 0.75 + (d - R) / 24) put(img, x, y, halo);
+    }
+  return img;
+}
+
+/** Colores de los techos cercanos. */
+const ROOFS = {
+  outline: 0x0c0a1a,
+  wall: [0x2a2a4a, 0x22223e, 0x1c1c34],
+  roof: [0x4a3048, 0x3c283e, 0x2e2034],
+  roofRim: 0x6a4a5c,
+  window: [0xffe08a, 0xe8b860],
+  dark: 0x16162a,
+  tank: [0x3a4064, 0x2c3050],
+  metal: 0x4a4e70,
+} as const;
+
+/**
+ * Techos de las casas de enfrente: a dos aguas con tejas (filas) o planos con tanque de agua
+ * sobre patas, chimeneas y antenas; algunas ventanas prendidas. Toca el borde de abajo.
+ */
+export function rooftopsBand(width: number, height: number): BackdropImage {
+  const img = image(width, height);
+  const R = ROOFS;
+  let x = 0;
+  let k = 0;
+  while (x < width) {
+    const w = Math.min(width - x, 40 + Math.floor(hash2(k, 61) * 5) * 8);
+    if (w < 24) {
+      // Relleno: pared lisa hasta el borde (sin costura).
+      for (let bx = x; bx < width; bx++) for (let y = height - 50; y < height; y++) put(img, bx, y, R.wall[1]);
+      break;
+    }
+    const wallTop = height - 50 - Math.floor(hash2(k, 62) * 4) * 10;
+    const gable = hash2(k, 63) > 0.4;
+    const roofH = gable ? Math.floor(w * 0.4) : 0;
+    // Pared con ventanas.
+    for (let bx = x; bx < x + w; bx++)
+      for (let y = wallTop; y < height; y++) {
+        const lx = bx - x;
+        const ly = y - wallTop;
+        let c: number = R.wall[ly < 3 ? 0 : 1];
+        if (lx === 0 || lx === w - 1) c = R.outline;
+        const col = (lx - 6) % 18;
+        const row = (ly - 8) % 24;
+        if (col >= 0 && col < 8 && lx < w - 6 && row >= 0 && row < 10) {
+          const on = hash2(k * 5 + Math.floor((lx - 6) / 18), Math.floor((ly - 8) / 24)) > 0.55;
+          c = on ? (row < 4 ? R.window[0] : R.window[1]) : R.dark;
+          if (col === 4 || row === 5) c = R.outline;
+        }
+        put(img, bx, y, c);
+      }
+    if (gable) {
+      // Techo a dos aguas con filas de tejas.
+      for (let y = wallTop - roofH; y <= wallTop; y++) {
+        const half = ((y - (wallTop - roofH)) / roofH) * (w / 2 + 3);
+        for (let bx = Math.round(x + w / 2 - half); bx <= Math.round(x + w / 2 + half); bx++) {
+          const edge = Math.abs(bx - (x + w / 2)) > half - 1.5;
+          const row = (wallTop - y) % 4 === 0;
+          put(img, bx, y, edge || y === wallTop ? R.outline : row ? R.roof[2] : bx < x + w / 2 ? R.roof[0] : R.roof[1]);
+        }
+      }
+      put(img, Math.round(x + w / 2), wallTop - roofH - 1, R.roofRim);
+    } else {
+      // Techo plano: baranda y un tanque sobre patas o una antena.
+      for (let bx = x; bx < x + w; bx++) put(img, bx, wallTop, R.outline);
+      const tx = x + Math.floor(w * (0.3 + hash2(k, 64) * 0.4));
+      if (hash2(k, 65) > 0.35) {
+        for (const lx of [tx - 6, tx + 5]) for (let y = wallTop - 14; y < wallTop; y++) put(img, lx, y, R.metal);
+        for (let y = wallTop - 26; y < wallTop - 14; y++)
+          for (let bx = tx - 8; bx <= tx + 8; bx++) put(img, bx, y, bx === tx - 8 || bx === tx + 8 || y === wallTop - 26 ? R.outline : bx < tx - 3 ? R.tank[0] : R.tank[1]);
+      } else {
+        for (let y = wallTop - 30; y < wallTop; y++) put(img, tx, y, R.metal);
+        for (const [yy, hw] of [
+          [wallTop - 28, 7],
+          [wallTop - 22, 5],
+          [wallTop - 16, 3],
+        ] as const)
+          for (let bx = tx - hw; bx <= tx + hw; bx++) put(img, bx, yy, R.metal);
+      }
+    }
+    // Chimenea en algunas.
+    if (hash2(k, 66) > 0.6) {
+      const cx = x + Math.floor(w * 0.75);
+      const base = gable ? wallTop - Math.floor(roofH * 0.5) : wallTop;
+      for (let y = base - 14; y < base; y++) for (let bx = cx - 3; bx <= cx + 3; bx++) put(img, bx, y, bx === cx - 3 || bx === cx + 3 || y === base - 14 ? R.outline : R.roof[1]);
+    }
+    x += w;
+    k++;
+  }
+  return img;
+}
