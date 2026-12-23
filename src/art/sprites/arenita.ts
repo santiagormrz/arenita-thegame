@@ -8,6 +8,12 @@ import { ReferenceSprites, type PlaceOptions } from './reference';
  * las animaciones que pide el animador. Mira a la derecha.
  */
 
+/**
+ * Arenita se dibuja más chica que la referencia: es una gata al lado de una perra grande y de
+ * Santi. Al 75 % mide unos 30 px de alto, lo mismo que su cuerpo físico.
+ */
+export const ARENITA_SCALE = 0.75;
+
 export const ARENITA_LAYOUT = { frameWidth: 72, frameHeight: 56, originX: 36, originY: 30, ground: 45 } as const;
 
 const BALL_FRAMES = 8;
@@ -83,7 +89,7 @@ let cached: SheetSpec | null = null;
 /** Hoja de sprites de Arenita (se arma una sola vez). */
 export function arenitaSheet(): SheetSpec {
   if (!cached) {
-    const sprites = new ReferenceSprites(ARENITA_REFERENCE, ARENITA_LAYOUT, 'idle0');
+    const sprites = new ReferenceSprites(ARENITA_REFERENCE, ARENITA_LAYOUT, 'idle0', ARENITA_SCALE);
     cached = {
       key: 'arenita',
       ...ARENITA_LAYOUT,

@@ -1,3 +1,4 @@
+import { downscaleGrid } from './downscale';
 import { Raster } from '../pixel/Raster';
 import type { ReferenceFrame, ReferenceSheet } from './data/referenceFrames';
 
@@ -59,6 +60,16 @@ export function decodeFrame(ref: ReferenceFrame): DecodedFrame {
   return { ref, pixels };
 }
 
+/** El recorte achicado a `scale` (la cabeza y el centro se escalan con él). */
+function scaleFrame(f: DecodedFrame, scale: number, outline: number): DecodedFrame {
+  if (scale >= 1) return f;
+  const g = downscaleGrid({ w: f.ref.w, h: f.ref.h, pixels: f.pixels }, scale, outline);
+  const kx = g.w / f.ref.w;
+  const ky = g.h / f.ref.h;
+  const head: [number, number] = [Math.round(f.ref.head[0] * kx), Math.round(f.ref.head[1] * ky)];
+  return { ref: { ...f.ref, w: g.w, h: g.h, cx: f.ref.cx * kx, below: Math.round(f.ref.below * ky), head }, pixels: g.pixels };
+}
+
 /** Caja de los píxeles visibles de un recorte. */
 function bounds(f: DecodedFrame): { x0: number; y0: number; x1: number; y1: number } {
   const { w, h } = f.ref;
@@ -91,8 +102,11 @@ export class ReferenceSprites {
     readonly sheet: ReferenceSheet,
     readonly layout: ReferenceLayout,
     pivot: string,
+    /** Escala del dibujo respecto de la referencia (menor que 1 = más chico; ver `downscale.ts`). */
+    scale = 1,
   ) {
-    for (const ref of sheet.frames) this.frames.set(ref.name, decodeFrame(ref));
+    const outline = darkest(sheet.palette);
+    for (const ref of sheet.frames) this.frames.set(ref.name, scaleFrame(decodeFrame(ref), scale, outline));
     const p = this.get(pivot);
     const b = bounds(p);
     this.headToCenter = p.ref.head[0] - (b.x0 + b.x1 + 1) / 2;

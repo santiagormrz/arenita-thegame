@@ -43,6 +43,6 @@ Arenita, Alaska y Santi **no se dibujan por código**: salen de la hoja de refer
 
 1. `python3 scripts/reference/extract_characters.py` (requiere Pillow, numpy y scipy) encuentra la grilla de píxeles original de la imagen (~3,48 px de imagen por píxel), vuelve a la resolución nativa, separa cada cuadro, limpia el halo del fondo, reduce los colores a una paleta por personaje y escribe `src/art/sprites/data/referenceFrames.ts`. No editar ese archivo a mano.
 2. `src/art/sprites/reference.ts` (`ReferenceSprites`) ubica cada recorte en el cuadro del juego: apoyado en el piso físico o centrado en el cuerpo si está en el aire, alineado por la cabeza para que no tiemble al correr. También genera los cuadros que la referencia no trae: la bolita (un disco de pelaje que gira) y la caída patas para arriba.
-3. Un píxel de la referencia es un píxel del mundo (`density` 1). Para cambiar un cuadro, editá la imagen de referencia y volvé a correr el script.
+3. Un píxel de la referencia es un píxel del mundo (`density` 1), salvo Arenita, que se achica al 75 % al armar la hoja (`ARENITA_SCALE`, `src/art/sprites/downscale.ts`). Para cambiar un cuadro, editá la imagen de referencia y volvé a correr el script.
 
 El snorkel sigue dibujándose por código a 2× (`ScaledRaster`, `density: 2`) para que el tubo y la correa queden finos.
