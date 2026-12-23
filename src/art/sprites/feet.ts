@@ -2,6 +2,12 @@ import type { Raster } from '../pixel/Raster';
 import type { SheetSpec } from '../spritesheet';
 import { ENEMY } from '../../entities/enemies/enemyConstants';
 
+/**
+ * Cuánto se hunde en el piso la base de los personajes y enemigos (px): la fila de abajo del
+ * dibujo pisa el borde del suelo en vez de quedar justo encima, así se ven bien plantados.
+ */
+export const FOOT_SINK = 1;
+
 /** Primera fila vacía debajo del dibujo (en filas del cuadro); -1 si el cuadro está vacío. */
 export function rasterBottom(r: Raster): number {
   for (let y = r.height - 1; y >= 0; y--) for (let x = 0; x < r.width; x++) if (r.data[y * r.width + x]) return y + 1;
@@ -37,7 +43,7 @@ export function enemyFeetLift(sheet: SheetSpec): Map<string, number> {
     if (!feet) continue;
     const bottom = rasterBottom(f.raster);
     if (bottom < 0) continue;
-    const lift = feet[1] + 1 - (bottom - sheet.originY) / density;
+    const lift = feet[1] + 1 + FOOT_SINK - (bottom - sheet.originY) / density;
     if (lift !== 0) out.set(f.name, lift);
   }
   return out;

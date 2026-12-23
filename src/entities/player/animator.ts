@@ -1,3 +1,4 @@
+import { FOOT_SINK } from '../../art/sprites/feet';
 import type { AnimationDef } from '../../art/spritesheet';
 import { angleDelta, normalizeAngle } from '../../physics/angles';
 import { ANIM } from './animConstants';
@@ -169,7 +170,7 @@ export class PlayerAnimator {
       frame,
       flipX: facing < 0,
       rotation: UPRIGHT.has(name) ? 0 : this.angle,
-      sink: p.grounded && !UPRIGHT.has(name) ? slopeSink(p.visualAngle, p.widthRadius ?? 0) : 0,
+      sink: p.grounded ? (UPRIGHT.has(name) ? 0 : slopeSink(p.visualAngle, p.widthRadius ?? 0)) + FOOT_SINK : 0,
     };
   }
 

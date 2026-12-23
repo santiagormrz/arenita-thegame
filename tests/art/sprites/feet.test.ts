@@ -3,7 +3,7 @@ import { alaskaSheet, ALASKA_LAYOUT } from '../../../src/art/sprites/alaska';
 import { arenitaSheet, ARENITA_LAYOUT } from '../../../src/art/sprites/arenita';
 import { bossSheet } from '../../../src/art/sprites/boss';
 import { enemiesSheet } from '../../../src/art/sprites/enemies';
-import { enemyFeetLift, frameFeet, frontPaw, rasterBottom } from '../../../src/art/sprites/feet';
+import { enemyFeetLift, FOOT_SINK, frameFeet, frontPaw, rasterBottom } from '../../../src/art/sprites/feet';
 import { Raster } from '../../../src/art/pixel/Raster';
 import { ENEMY } from '../../../src/entities/enemies/enemyConstants';
 
@@ -35,7 +35,7 @@ describe('pies de los sprites', () => {
     const lift = enemyFeetLift(sheet);
     const feet = frameFeet(sheet);
     for (const [frame, hh] of [['vacuum0', ENEMY.vacuum.halfHeight], ['rat_run0', ENEMY.rat.halfHeight], ['chubby_sit', ENEMY.stray.halfHeight], ['sprinkler_idle', ENEMY.sprinkler.halfHeight]] as const) {
-      expect((feet.get(frame) ?? 0) + (lift.get(frame) ?? 0), frame).toBe(hh + 1);
+      expect((feet.get(frame) ?? 0) + (lift.get(frame) ?? 0), frame).toBe(hh + 1 + FOOT_SINK);
     }
     // Lo que vuela no se corre.
     expect(lift.has('mosquito0')).toBe(false);

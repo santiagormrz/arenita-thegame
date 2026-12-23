@@ -1,4 +1,4 @@
-# Arenita: Vuelta a Casa
+# Arenita y Alaska, vuelta a casa
 
 Plataformas 2D de alta velocidad para el navegador, inspirado en los clásicos de 16 bits. Arenita (una gata) y Alaska (una perra) tienen que volver desde la otra punta de Paraná, Entre Ríos, hasta el barrio Vicoer, donde las espera Santi.
 

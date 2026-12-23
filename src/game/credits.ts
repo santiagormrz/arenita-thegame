@@ -13,7 +13,7 @@ const n = (text: string): CreditLine => ({ kind: 'name', text });
 const gap: CreditLine = { kind: 'gap', text: '' };
 
 export const CREDITS: readonly CreditLine[] = [
-  t('Arenita: Vuelta a Casa'),
+  t('Arenita y Alaska, vuelta a casa'),
   gap,
   h('Protagonistas'),
   n('Arenita, la gata'),

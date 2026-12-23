@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Arenita: Vuelta a Casa — plataformas 2D de alta velocidad para el navegador",
+  "description": "Arenita y Alaska, vuelta a casa — plataformas 2D de alta velocidad para el navegador",
   "scripts": {
     "dev": "vite",
     "build": "npm run typecheck && vite build",
