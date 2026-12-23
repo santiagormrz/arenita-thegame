@@ -15,6 +15,8 @@ import type { Ball } from '../entities/companion/Ball';
 import { companionOverride } from '../entities/companion/companionAnim';
 import { PlaySession, type GameEvent } from '../game/PlaySession';
 import type { ArrivalEvent } from '../game/arrival';
+import { specialStageFor } from '../game/special/entry';
+import type { SpecialSceneData } from './SpecialScene';
 import { FIRST_LEVEL, levelEntry, SANDBOX_LEVEL } from '../levels/catalog';
 import type { Level } from '../levels/Level';
 import { buildSandboxLevel } from '../levels/sandbox';
@@ -297,7 +299,15 @@ export class GameScene extends Phaser.Scene {
 
   /** Terminó la tabla: al acto siguiente con la partida (o al título si era el último). */
   private leaveLevel(): void {
-    if (levelEntry(this.levelId).ending) {
+    const ending = levelEntry(this.levelId).ending === true;
+    const special = this.levelId === SANDBOX_LEVEL ? null : specialStageFor(this.session.stats.croquetas, services().profile.data.ovillos);
+    if (special !== null) {
+      const { score, lives } = this.session.stats;
+      const data: SpecialSceneData = { index: special, carry: { score, lives, continues: this.run.continues }, next: nextLevel(this.levelId), ending };
+      this.fadeTo(() => this.scene.start(SceneKey.Special, data));
+      return;
+    }
+    if (ending) {
       this.fadeTo(() => this.scene.start(SceneKey.Ending));
       return;
     }

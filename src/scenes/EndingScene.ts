@@ -10,6 +10,8 @@ import { useWorldCamera } from '../core/scaling';
 import { services } from '../core/services';
 import { Cutscene } from '../game/cutscene';
 import { CUTSCENES } from '../game/cutscenes';
+import { hasTrueEnding } from '../game/special/entry';
+import { ensureBalloonArt, YARN_COLORS } from '../ui/balloonArt';
 import { DialogBox } from '../ui/dialogBox';
 import { ParallaxBackground } from '../ui/parallax';
 import { SceneKey } from './keys';
@@ -17,8 +19,14 @@ import { SceneKey } from './keys';
 const FADE_MS = 600;
 /** Piso de granito del living. */
 const FLOOR_Y = GAME_HEIGHT - 92;
-/** Desde qué paso del guion se hace de noche y se duermen. */
-const DUSK_STEP = 5;
+/**
+ * Los dos guiones: el de siempre y el verdadero (con los siete ovillos). Desde qué paso se ven
+ * los ovillos en el piso, desde cuál está la manta tejida y desde cuál se hace de noche.
+ */
+const SCRIPTS = {
+  normal: { id: 'finale', yarns: Infinity, blanket: Infinity, dusk: 5 },
+  true: { id: 'finaleTrue', yarns: 2, blanket: 5, dusk: 7 },
+} as const;
 /** Oscuridad de la noche (alfa del velo) y cuánto tarda en llegar (frames). */
 const DUSK = { alpha: 0.45, frames: 240 } as const;
 
@@ -35,6 +43,9 @@ export class EndingScene extends Phaser.Scene {
   private arenita!: Phaser.GameObjects.Image;
   private alaska!: Phaser.GameObjects.Image;
   private veil!: Phaser.GameObjects.Rectangle;
+  private script: (typeof SCRIPTS)[keyof typeof SCRIPTS] = SCRIPTS.normal;
+  private yarns: Phaser.GameObjects.Image[] = [];
+  private blanket!: Phaser.GameObjects.Graphics;
 
   constructor() {
     super(SceneKey.Ending);
@@ -44,18 +55,24 @@ export class EndingScene extends Phaser.Scene {
     this.ticks = 0;
     this.dusk = 0;
     this.leaving = false;
+    this.yarns = [];
+    this.script = hasTrueEnding(services().profile.data.ovillos) ? SCRIPTS.true : SCRIPTS.normal;
   }
 
   create(): void {
     useWorldCamera(this).setBackgroundColor(0x000000);
     new ParallaxBackground(this, 0, 'casa').update(0, 0);
     this.drawRoom();
+    ensureBalloonArt(this);
+    this.blanket = this.drawBlanket();
+    // Los siete ovillos, en fila al lado del sillón (solo en el final verdadero).
+    this.yarns = YARN_COLORS.map((_, i) => this.add.image(GAME_WIDTH / 2 + 74 + i * 14, FLOOR_Y + 10 + (i % 2) * 3, `yarn${i}`).setDepth(1.5).setVisible(false));
     const cx = GAME_WIDTH / 2;
     this.santi = this.figure(santiSheet(), 'serve1', cx + 34, null).setFlipX(true);
     this.alaska = this.figure(alaskaSheet(), 'sit', cx - 62, ALASKA_LAYOUT.ground);
     this.arenita = this.figure(arenitaSheet(), 'sit0', cx - 14, ARENITA_LAYOUT.ground);
     this.veil = this.add.rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x1a1440, 0).setOrigin(0).setDepth(5);
-    this.cutscene = new Cutscene(CUTSCENES.finale);
+    this.cutscene = new Cutscene(CUTSCENES[this.script.id]);
     this.dialog = new DialogBox(this);
     this.audio = gameAudio(this.sound instanceof Phaser.Sound.WebAudioSoundManager ? this.sound.context : null);
     this.cameras.main.fadeIn(FADE_MS, 0, 0, 0);
@@ -76,7 +93,7 @@ export class EndingScene extends Phaser.Scene {
     if (this.leaving) return;
     const p1 = input.player(0);
     this.cutscene.step(p1.pressed('jump'));
-    if (this.cutscene.index >= DUSK_STEP) this.dusk = Math.min(1, this.dusk + 1 / DUSK.frames);
+    if (this.cutscene.index >= this.script.dusk) this.dusk = Math.min(1, this.dusk + 1 / DUSK.frames);
     if (this.cutscene.done || p1.pressed('pause')) this.toCredits();
   }
 
@@ -97,6 +114,10 @@ export class EndingScene extends Phaser.Scene {
     if (cat) this.arenita.setFrame(sleepy ? frameAt(cat, this.ticks) : this.ticks % 200 < 30 ? frameAt(cat, this.ticks) : 'sit0');
     if (dog) this.alaska.setFrame(sleepy ? frameAt(dog, this.ticks) : this.ticks % 260 < 24 ? frameAt(dog, this.ticks) : 'sit');
     this.veil.setAlpha(this.dusk * DUSK.alpha);
+    const i = this.cutscene.index;
+    const knitted = i >= this.script.blanket;
+    this.blanket.setVisible(knitted);
+    for (const y of this.yarns) y.setVisible(i >= this.script.yarns && !knitted);
     this.dialog.render(this.leaving ? null : this.cutscene, this.ticks);
   }
 
@@ -109,6 +130,28 @@ export class EndingScene extends Phaser.Scene {
       .setOrigin(sheet.originX / sheet.frameWidth, oy)
       .setScale(1 / density)
       .setDepth(2);
+  }
+
+  /** La manta tejida con los siete colores, sobre la alfombra (debajo de las tres). */
+  private drawBlanket(): Phaser.GameObjects.Graphics {
+    const g = this.add.graphics().setDepth(1.5).setVisible(false);
+    const w = 112;
+    const h = 16;
+    const x0 = Math.round(GAME_WIDTH / 2 - 16 - w / 2);
+    const y0 = FLOOR_Y + 4;
+    g.fillStyle(0x2b1d2e, 1).fillRect(x0 - 1, y0 - 1, w + 2, h + 2);
+    const stripe = w / YARN_COLORS.length;
+    YARN_COLORS.forEach((c, k) => {
+      const sx = Math.round(x0 + k * stripe);
+      g.fillStyle(c, 1).fillRect(sx, y0, Math.ceil(stripe), h);
+      // Puntos del tejido: una V cada 4 píxeles, un poco más oscura.
+      g.fillStyle(0x000000, 0.18);
+      for (let y = y0 + 1; y < y0 + h; y += 3) for (let x = sx + 1; x < sx + stripe - 1; x += 4) g.fillRect(x, y, 1, 1).fillRect(x + 2, y, 1, 1).fillRect(x + 1, y + 1, 1, 1);
+    });
+    // Flecos en las puntas.
+    g.fillStyle(0xfff0d0, 1);
+    for (let y = y0; y < y0 + h; y += 3) g.fillRect(x0 - 3, y, 2, 1).fillRect(x0 + w + 1, y, 2, 1);
+    return g;
   }
 
   /** El piso de granito, el sillón de atrás, la alfombra redonda y los platos de Alaska. */

@@ -34,6 +34,13 @@ describe('guardado', () => {
     expect(s.records).toEqual({});
   });
 
+  it('guarda los ovillos entre 0 y 7', () => {
+    expect(emptySave().ovillos).toBe(0);
+    expect(parseSave({ ovillos: 3 }).ovillos).toBe(3);
+    expect(parseSave({ ovillos: 12 }).ovillos).toBe(7);
+    expect(parseSave({ ovillos: 'muchos' }).ovillos).toBe(0);
+  });
+
   it('si el navegador no deja guardar, sigue sin fallar', () => {
     const store: KeyValueStore = { getItem: () => null, setItem: () => { throw new Error('cuota'); } };
     expect(writeSave(store, emptySave())).toBe(false);

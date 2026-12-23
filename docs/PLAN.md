@@ -138,7 +138,7 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - [x] Interior de la casa, jefe final con fases, escena final, créditos (acto único con pantuflas gigantes que caminan, La Aspiradora gigante en tres fases con la ayuda de El Jefe, temas de la Casa, del jefe final y del final)
 
 ## Fase 13 — Etapas especiales
-- [ ] Globo aerostático, 7 ovillos, final verdadero
+- [x] Globo aerostático, 7 ovillos, final verdadero (etapa especial al llegar a Santi con 50+ croquetas: el globo sobre el río al atardecer, siete recorridos cada vez más difíciles, un continue por ovillo, la manta tejida del final verdadero)
 
 ## Fase 14 — Pulido y lanzamiento
 - [ ] Balance, partículas, screen shake, pruebas multi-navegador
