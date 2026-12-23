@@ -94,6 +94,8 @@ describe('qué tema suena', () => {
     expect(chooseSong(base)).toBe('costanera');
     expect(chooseSong({ ...base, invincible: 100 })).toBe('invincible');
     expect(chooseSong({ ...base, bossActive: true, bossPhase: 'fight' })).toBe('boss');
+    expect(chooseSong({ ...base, bossActive: true, bossPhase: 'fight', finalBoss: true })).toBe('finalBoss');
+    expect(chooseSong({ ...base, zone: 'casa' })).toBe('casa');
     expect(chooseSong({ ...base, bossActive: true, bossPhase: 'fight', invincible: 5 })).toBe('invincible');
     expect(chooseSong({ ...base, bossActive: true, bossPhase: 'defeated', invincible: 5 })).toBeNull();
     expect(chooseSong({ ...base, arrived: true, invincible: 5 })).toBe('actClear');

@@ -249,6 +249,29 @@ export class ObjectRenderer {
   /** Juegos de la plaza (hamacas, subibajas, arenero), mangueras y perros tras la reja. */
   private renderPlaza(g: Phaser.GameObjects.Graphics, world: ObjectWorld, ticks: number): void {
     const ink = 0x231a26;
+    for (const s of world.slippers) {
+      // Pantufla gigante: suela, felpa acolchada, la boca del pie atrás y el pompón en la punta.
+      const L = OBJ.slipper.length;
+      const x = Math.round(s.x);
+      const top = Math.round(s.top);
+      const bottom = Math.round(s.floor - s.lift);
+      const toe = s.dir > 0 ? x + L : x;
+      if (s.lift > 0) g.fillStyle(0x000000, 0.18).fillEllipse(x + L / 2, s.floor - 1, L * (1 - s.lift / 80), 5);
+      g.fillStyle(ink, 1).fillRoundedRect(x - 1, top - 1, L + 2, bottom - top + 2, 9);
+      g.fillStyle(0x4a2e22, 1).fillRoundedRect(x, bottom - 7, L, 7, 3);
+      g.fillStyle(0x7a8ed0, 1).fillRoundedRect(x, top, L, bottom - top - 6, 8);
+      g.fillStyle(0xa8bcf0, 1).fillRoundedRect(x + 3, top + 1, L - 6, 5, 3);
+      g.fillStyle(0x5a6aa8, 1).fillRect(x + 4, bottom - 10, L - 8, 2);
+      // La boca (del lado del talón) con la plantilla.
+      const hx = s.dir > 0 ? x + 6 : x + L - 30;
+      g.fillStyle(ink, 1).fillRoundedRect(hx, top + 1, 24, 6, 3);
+      g.fillStyle(0xe8d8b8, 1).fillRoundedRect(hx + 2, top + 3, 20, 3, 2);
+      // Pompón.
+      const px = toe - s.dir * 14;
+      g.fillStyle(ink, 1).fillCircle(px, top + 1, 6);
+      g.fillStyle(0xfff4e2, 1).fillCircle(px, top + 1, 5);
+      g.fillStyle(0xd8c8e0, 1).fillRect(px - 2, top + 2, 4, 2);
+    }
     for (const s of world.sandpits) {
       // Borde de madera y la arena con granitos.
       const w = s.x1 - s.x0;

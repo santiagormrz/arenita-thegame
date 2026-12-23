@@ -11,7 +11,7 @@ import { formatClock } from '../game/clock';
 import { Menu, MenuRepeat, type MenuEvent, type MenuItem } from '../game/menu';
 import { newRun } from '../game/run';
 import { isUnlocked } from '../game/save';
-import { ACT_ORDER, FIRST_LEVEL, levelEntry, SANDBOX_LEVEL, ZONES } from '../levels/catalog';
+import { ACT_ORDER, FINAL_ACT, FIRST_LEVEL, levelEntry, SANDBOX_LEVEL, ZONES } from '../levels/catalog';
 import { MenuView } from '../ui/menuView';
 import { OptionsFlow } from '../ui/optionsFlow';
 import { ParallaxBackground } from '../ui/parallax';
@@ -78,6 +78,8 @@ export class TitleScene extends Phaser.Scene {
       { kind: 'action', id: 'play', label: 'Jugar' },
       { kind: 'action', id: 'zones', label: 'Elegir acto' },
       { kind: 'action', id: 'options', label: 'Opciones' },
+      // Después de terminar el juego, se pueden volver a ver los créditos.
+      ...(services().profile.data.records[FINAL_ACT] ? [{ kind: 'action', id: 'credits', label: 'Créditos' } as const] : []),
     ]);
     this.zones = new Menu('Elegir acto', []);
     this.audio = gameAudio(this.sound instanceof Phaser.Sound.WebAudioSoundManager ? this.sound.context : null);
@@ -134,6 +136,10 @@ export class TitleScene extends Phaser.Scene {
     } else if (id === 'options') {
       this.options.start();
       this.screen = 'options';
+    } else if (id === 'credits') {
+      this.leaving = true;
+      this.cameras.main.fadeOut(FADE_MS, 0, 0, 0);
+      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start(SceneKey.Credits));
     } else if (id === 'back') this.screen = 'main';
     else if (id === SANDBOX_LEVEL || ACT_ORDER.includes(id)) this.startLevel(id);
   }

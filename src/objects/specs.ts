@@ -50,4 +50,6 @@ export type ObjectSpec =
   /** Manguera: punta en (x, y = piso), chorro de `height` px. */
   | { type: 'hose'; x: number; y: number; height: number; offset: number }
   /** Perro tras la reja de x a x + width, piso en y. */
-  | { type: 'dog'; x: number; y: number; width: number };
+  | { type: 'dog'; x: number; y: number; width: number }
+  /** Pantufla gigante: camina entre x y x + width (si width es su largo, queda quieta). */
+  | { type: 'slipper'; x: number; y: number; width: number; dir: 1 | -1; offset: number };

@@ -135,7 +135,7 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - [x] 11e Vicoer (2 actos de día en el barrio, hamacas, subibajas, arenero, mangueras, perros tras la reja, tobogán-loop, aspersores, la casa de Santi que se acerca en el fondo, La Aspiradora en la súper aspiradora de la plaza que traiciona a la banda, tema propio)
 
 ## Fase 12 — Zona Casa y final
-- [ ] Interior de la casa, jefe final con fases, escena final, créditos
+- [x] Interior de la casa, jefe final con fases, escena final, créditos (acto único con pantuflas gigantes que caminan, La Aspiradora gigante en tres fases con la ayuda de El Jefe, temas de la Casa, del jefe final y del final)
 
 ## Fase 13 — Etapas especiales
 - [ ] Globo aerostático, 7 ovillos, final verdadero

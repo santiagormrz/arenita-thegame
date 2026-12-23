@@ -5,6 +5,8 @@ import {
   TECHOS_BACKDROP,
   VICOER_BACKDROP,
   barrioBand,
+  homeRoomBand,
+  homeWallImage,
   santiHouseImage,
   nightSkyImage,
   rooftopsBand,
@@ -137,7 +139,14 @@ const VICOER: BackdropLayout = {
   ],
 };
 
-const LAYOUTS: Readonly<Record<string, BackdropLayout>> = { costanera: COSTANERA, barrancas: BARRANCAS, tunel: TUNEL, centro: CENTRO, techos: TECHOS, vicoer: VICOER };
+/** Casa: la pared blanca del fondo y el living con ventanas a la tarde. */
+const CASA: BackdropLayout = {
+  skyKey: 'bg-casa-wall',
+  sky: () => homeWallImage(GAME_WIDTH, GAME_HEIGHT),
+  bands: [{ key: 'bg-casa-room', factor: 0.25, screenY: 0, make: () => homeRoomBand(512, 240) }],
+};
+
+const LAYOUTS: Readonly<Record<string, BackdropLayout>> = { costanera: COSTANERA, barrancas: BARRANCAS, tunel: TUNEL, centro: CENTRO, techos: TECHOS, vicoer: VICOER, casa: CASA };
 
 /** Escala de una capa que se acerca, con `progress` (0..1) el avance en el acto. */
 export function approachScale(approach: readonly (readonly [number, number])[], act: number, progress: number): number {

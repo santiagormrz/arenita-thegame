@@ -10,6 +10,8 @@ export interface MusicState {
   /** La arena del jefe está cerrada; y en qué etapa está el jefe. */
   bossActive: boolean;
   bossPhase: BossPhase | null;
+  /** El jefe final tiene su propio tema. */
+  finalBoss?: boolean;
   /** Frames de invencibilidad que le quedan a Arenita. */
   invincible: number;
 }
@@ -20,6 +22,6 @@ export function chooseSong(s: MusicState): SongId | null {
   // Al explotar y escaparse el jefe, silencio; cuando se va, vuelve el tema de la zona.
   if (s.bossActive && (s.bossPhase === 'defeated' || s.bossPhase === 'escape' || s.bossPhase === 'gone')) return null;
   if (s.invincible > 0) return 'invincible';
-  if (s.bossActive) return 'boss';
+  if (s.bossActive) return s.finalBoss ? 'finalBoss' : 'boss';
   return zoneSong(s.zone);
 }

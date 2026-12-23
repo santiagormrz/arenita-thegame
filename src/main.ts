@@ -12,6 +12,8 @@ import { SceneKey } from './scenes/keys';
 import { GameScene, type GameSceneData } from './scenes/GameScene';
 import { SpriteViewerScene } from './scenes/SpriteViewerScene';
 import { TitleScene } from './scenes/TitleScene';
+import { EndingScene } from './scenes/EndingScene';
+import { CreditsScene } from './scenes/CreditsScene';
 import { newRun } from './game/run';
 
 /** localStorage, si el navegador lo deja usar (modo privado o bloqueado: juega sin guardar). */
@@ -55,7 +57,7 @@ const game = new Phaser.Game({
   audio: { disableWebAudio: false },
   scale: { mode: Phaser.Scale.NONE, autoCenter: Phaser.Scale.NO_CENTER },
   fps: { target: 60, smoothStep: false },
-  scene: [BootScene, TitleScene, GameScene, SpriteViewerScene, DebugScene],
+  scene: [BootScene, TitleScene, GameScene, EndingScene, CreditsScene, SpriteViewerScene, DebugScene],
   banner: false,
 });
 
@@ -100,6 +102,7 @@ installSystemKeys({
   act10: () => playLevel('techos-2'),
   act11: () => playLevel('vicoer-1'),
   act12: () => playLevel('vicoer-2'),
+  act13: () => playLevel('casa-1'),
   sandbox: () => playLevel('sandbox'),
 });
 

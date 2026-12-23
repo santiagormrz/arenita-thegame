@@ -57,11 +57,12 @@ Los objetos "de piso" se ubican con un punto **en el piso** (o un rectángulo cu
 | `subibaja` | punto en el piso (el eje) | `abajo`: qué punta toca el piso (`izquierda` por defecto). Cayendo sobre la punta alta tira bien alto |
 | `arenero` | rectángulo; su borde de abajo es el piso | adentro se camina despacio |
 | `manguera` | rectángulo; abajo la punta, el alto es el del chorro | `desfase` (frames). Gotea (aviso) y larga un chorro que tira para arriba |
+| `pantufla` | punto en el piso (quieta, centrada) o rectángulo con el borde de abajo en el piso (camina a lo ancho) | `dir` (`derecha` por defecto), `desfase` (frames). Pantufla gigante: se pisa arriba |
 | `perro` | rectángulo; su borde de abajo es el piso | perro tras la reja (la reja se dibuja sola): la sigue y la empuja si pasa despacio; no se le pega |
 | `pelota` | punto o rectángulo | — trigger del evento de Alaska (se usa la x del centro) |
 | `enemigo` | punto (centro) | `tipo`: `aspiradora` \| `mosquito` \| `pescado` \| `paloma` \| `rata` \| `chicharra` \| `cucaracha` \| `bolsa` \| `flaco` \| `gordo` \| `tirador` \| `aspersor` |
 | `agua` | rectángulo | `y` = superficie |
 | `cambio-capa` | rectángulo | `izquierda`, `derecha`: `A` \| `B` (plano al cruzarlo hacia cada lado) |
-| `jefe` | rectángulo = la arena (un ancho de pantalla, 424 px); su borde de arriba es el piso | `tipo`: `lancha` (`superficie`: y del agua del canal, por defecto piso + 16) \| `cortadora` (el rectángulo va del llano de arriba al de abajo) \| `camion` \| `colectivo` \| `tanque` (el tanque de agua va solo en el medio de la arena) \| `plaza` (la súper aspiradora; la banda espera en la plaza) |
+| `jefe` | rectángulo = la arena (un ancho de pantalla, 424 px); su borde de arriba es el piso | `tipo`: `lancha` (`superficie`: y del agua del canal, por defecto piso + 16) \| `cortadora` (el rectángulo va del llano de arriba al de abajo) \| `camion` \| `colectivo` \| `tanque` (el tanque de agua va solo en el medio de la arena) \| `plaza` (la súper aspiradora; la banda espera en la plaza) \| `final` (La Aspiradora gigante, en el living) |
 
 Los errores leves (un tipo desconocido, una propiedad inválida) se avisan por consola y el objeto se ignora; un mapa sin `inicio` o con tiles que no son de 16 px no carga.

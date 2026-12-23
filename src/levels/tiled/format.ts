@@ -58,6 +58,7 @@ export const OBJECT_TYPES = [
   'arenero',
   'manguera',
   'perro',
+  'pantufla',
   'pelota',
   'enemigo',
   'agua',
@@ -66,7 +67,7 @@ export const OBJECT_TYPES = [
 ] as const;
 
 /** Jefes (propiedad `tipo` del objeto `jefe`). */
-export const BOSS_NAMES = { lancha: 'lancha', cortadora: 'cortadora', camion: 'camion', colectivo: 'colectivo', tanque: 'tanque', plaza: 'plaza' } as const;
+export const BOSS_NAMES = { lancha: 'lancha', cortadora: 'cortadora', camion: 'camion', colectivo: 'colectivo', tanque: 'tanque', plaza: 'plaza', final: 'final' } as const;
 
 /** Premios de los monitores (propiedad `premio`). */
 export const MONITOR_PRIZES = {

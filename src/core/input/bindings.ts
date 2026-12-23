@@ -54,6 +54,7 @@ export const SYSTEM_KEYS = {
   act10: ['Minus'],
   act11: ['Equal'],
   act12: ['BracketLeft'],
+  act13: ['BracketRight'],
   sandbox: ['Digit0'],
 } as const satisfies Record<string, readonly string[]>;
 

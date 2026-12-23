@@ -26,6 +26,7 @@ import { LaunchRamp } from './LaunchRamp';
 import { Monitor } from './Monitor';
 import { OBJ } from './objectConstants';
 import { MovingPlatform } from './MovingPlatform';
+import { Slipper } from './Slipper';
 import { ObjectCollisionMap, type Solid } from './ObjectCollisionMap';
 import type { MonitorKind, ObjectSpec } from './specs';
 import { Spikes } from './Spikes';
@@ -58,7 +59,8 @@ export type ObjectEvent =
   | { type: 'seesaw' }
   | { type: 'sand'; x: number; y: number }
   | { type: 'spray'; x: number; y: number }
-  | { type: 'dog'; x: number; y: number };
+  | { type: 'dog'; x: number; y: number }
+  | { type: 'slipper'; x: number; y: number };
 
 /** Dónde estaba el personaje antes de su paso físico. */
 export interface PrevState {
@@ -97,6 +99,7 @@ export class ObjectWorld {
   sandpits: Sandpit[] = [];
   hoses: Hose[] = [];
   dogs: FenceDog[] = [];
+  slippers: Slipper[] = [];
   readonly bowls: Bowl[] = [];
   /** El último tazón activado (punto de reaparición). */
   checkpoint: Bowl | null = null;
@@ -122,6 +125,7 @@ export class ObjectWorld {
     this.boosters = [];
     this.ramps = [];
     this.platforms = [];
+    this.slippers = [];
     this.spikes = [];
     this.camalotes = [];
     this.vents = [];
@@ -209,18 +213,25 @@ export class ObjectWorld {
         case 'dog':
           this.dogs.push(new FenceDog(s.x, s.x + s.width, s.y));
           break;
+        case 'slipper':
+          this.slippers.push(new Slipper(s.x, s.x + s.width, s.y, s.dir, s.offset));
+          break;
         case 'bubbles':
           this.vents.push(new BubbleVent(s.x, s.y, waterSurfaceAt(this.water, s.x) ?? s.y - 64));
           break;
       }
     }
-    this.solids = [...this.monitors, ...this.springs, ...this.ramps, ...this.platforms, ...this.camalotes, ...this.awnings, ...this.carts, ...this.spikes, ...this.bridges.flatMap((b) => b.planks)];
+    this.solids = [...this.monitors, ...this.springs, ...this.ramps, ...this.platforms, ...this.slippers, ...this.camalotes, ...this.awnings, ...this.carts, ...this.spikes, ...this.bridges.flatMap((b) => b.planks)];
   }
 
   /** Antes de los pasos físicos: mueve las plataformas y arrastra a quien esté encima. */
   stepPlatforms(riders: readonly PlayerBody[]): ObjectEvent[] {
     const out: ObjectEvent[] = [];
     for (const p of this.platforms) p.step(riders);
+    for (const s of this.slippers) {
+      s.step(riders);
+      if (s.landed) out.push({ type: 'slipper', x: s.x + OBJ.slipper.length / 2, y: s.floor });
+    }
     for (const c of this.camalotes) c.step(riders);
     for (const c of this.carts) c.step(riders);
     for (const z of this.ziplines) z.step();

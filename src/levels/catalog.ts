@@ -8,6 +8,8 @@ export interface LevelEntry {
   file: string | null;
   /** Escena corta después de la tabla de puntaje (al terminar una zona). */
   outro?: CutsceneId;
+  /** Último acto: después de su escena viene el final del juego (y los créditos). */
+  ending?: boolean;
 }
 
 const FIRST: LevelEntry = { id: 'costanera-1', title: 'Costanera · Acto 1', file: 'levels/costanera-1.tmj' };
@@ -25,11 +27,14 @@ export const LEVELS: readonly LevelEntry[] = [
   { id: 'techos-2', title: 'Techos · Acto 2', file: 'levels/techos-2.tmj', outro: 'techosEnd' },
   { id: 'vicoer-1', title: 'Vicoer · Acto 1', file: 'levels/vicoer-1.tmj' },
   { id: 'vicoer-2', title: 'Vicoer · Acto 2', file: 'levels/vicoer-2.tmj', outro: 'vicoerEnd' },
+  { id: 'casa-1', title: 'Casa · Acto único', file: 'levels/casa-1.tmj', outro: 'casaEnd', ending: true },
   { id: 'sandbox', title: 'Sandbox', file: null },
 ];
 
 export const FIRST_LEVEL = FIRST.id;
 export const SANDBOX_LEVEL = 'sandbox';
+/** El último acto: terminarlo es terminar el juego. */
+export const FINAL_ACT = 'casa-1';
 
 /** Zonas del juego, en orden (GDD §6). Las que todavía no tienen actos se ven bloqueadas en el menú. */
 export interface ZoneEntry {
@@ -45,7 +50,7 @@ export const ZONES: readonly ZoneEntry[] = [
   { id: 'centro', name: 'Centro', acts: ['centro-1', 'centro-2'] },
   { id: 'techos', name: 'Techos', acts: ['techos-1', 'techos-2'] },
   { id: 'vicoer', name: 'Vicoer', acts: ['vicoer-1', 'vicoer-2'] },
-  { id: 'casa', name: 'Casa', acts: [] },
+  { id: 'casa', name: 'Casa', acts: ['casa-1'] },
 ];
 
 /** Todos los actos jugables en orden (para desbloquear el siguiente). */

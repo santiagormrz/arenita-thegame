@@ -13,6 +13,8 @@ import { GangBoss } from '../entities/bosses/GangBoss';
 import { GANG, PLAZA } from '../entities/bosses/bossConstants';
 import { PlazaVacuum, type BandCat } from '../entities/bosses/PlazaVacuum';
 import { VACUUM_BASE } from '../art/sprites/boss';
+import { GiantVacuum } from '../entities/bosses/GiantVacuum';
+import { FINAL } from '../entities/bosses/bossConstants';
 import { enemiesSheet } from '../art/sprites/enemies';
 import { ENEMY } from '../entities/enemies/enemyConstants';
 
@@ -88,6 +90,7 @@ export class BossRenderer {
     this.hideAll();
     if (b instanceof GangBoss) this.renderGang(b, ticks);
     else if (b instanceof PlazaVacuum) this.renderVacuum(b, ticks);
+    else if (b instanceof GiantVacuum) this.renderGiant(b, ticks);
     else if (b instanceof HarpoonBoat) this.renderBoat(b, ticks);
     else if (b instanceof Bus) this.renderBus(b, ticks);
     else if (b instanceof Truck) this.renderTruck(b, ticks);
@@ -167,6 +170,93 @@ export class BossRenderer {
     }
     while (this.dust.length < b.balls.length) this.dust.push(this.scene.add.image(0, 0, this.key, 'dust').setDepth(DEPTH.harpoon));
     b.balls.forEach((d, i) => this.dust[i]?.setVisible(true).setPosition(Math.round(d.x), floor - PLAZA.ballHalfSize).setAngle((d.spin * 8) % 360));
+  }
+
+  /** La Aspiradora gigante: el robot disco, ruedas, cepillo, la cúpula, la pelusa y El Jefe que ayuda. */
+  private renderGiant(b: GiantVacuum, ticks: number): void {
+    const floor = b.arena.floor;
+    const g = this.hose;
+    const f = b.facing;
+    const steady = reduceFlashes();
+    const hw = FINAL.bodyHalfWidth;
+    const shake = b.revving || b.mode === 'roar' || b.mode === 'jam' ? (ticks % 4 < 2 ? 1 : -1) : b.phase === 'defeated' ? (ticks % 6 < 3 ? 1 : 0) : 0;
+    this.renderHelper(b, ticks);
+    if (!b.visible) return;
+    const x = Math.round(b.x) + shake;
+    const roof = b.roof;
+    const ink = TANK_OUTLINE;
+    // Sombra, cuerpo acolchado, franja de arriba y paragolpes de adelante.
+    g.fillStyle(0x000000, 0.2).fillEllipse(x, floor - 1, hw * 2 + 10, 6);
+    g.fillStyle(ink, 1).fillRoundedRect(x - hw - 1, roof - 1, hw * 2 + 2, floor - 4 - roof + 2, 12);
+    g.fillStyle(0x5a3a8a, 1).fillRoundedRect(x - hw, roof, hw * 2, floor - 5 - roof, 11);
+    g.fillStyle(0x9c76d4, 1).fillRoundedRect(x - hw + 4, roof + 2, hw * 2 - 8, 6, 3);
+    g.fillStyle(0x3e2866, 1).fillRect(x - hw + 6, floor - 12, hw * 2 - 12, 3);
+    const bx0 = f > 0 ? x + hw - 26 : x - hw + 4;
+    g.fillStyle(0xc8ccd8, 1).fillRoundedRect(bx0, roof + 10, 22, 9, 3);
+    g.fillStyle(0x8c96aa, 1).fillRect(bx0 + 2, roof + 16, 18, 2);
+    // Ojo de sensor: rojo; titila al avisar.
+    const eyeOn = !b.revving || steady || Math.floor(ticks / 5) % 2 === 0;
+    const ex = x + f * (hw - 10);
+    g.fillStyle(ink, 1).fillRect(ex - 4, roof + 11, 8, 6);
+    g.fillStyle(eyeOn ? (b.revving ? 0xffe066 : 0xff4a5a) : 0x6a2030, 1).fillRect(ex - 3, roof + 12, 6, 4);
+    // Ruedas (giran con el cepillo).
+    for (const wx of [x - hw + 16, x + hw - 16]) {
+      g.fillStyle(ink, 1).fillCircle(wx, floor - 6, 7);
+      g.fillStyle(0x3a3440, 1).fillCircle(wx, floor - 6, 6);
+      const a = b.brush * f;
+      g.lineStyle(1, 0x8c96aa, 1).lineBetween(wx - Math.cos(a) * 4, floor - 6 - Math.sin(a) * 4, wx + Math.cos(a) * 4, floor - 6 + Math.sin(a) * 4);
+    }
+    // Cepillo lateral adelante.
+    const brx = Math.round(b.brushX) + shake;
+    g.fillStyle(ink, 1).fillCircle(brx, floor - 5, 4);
+    for (let k = 0; k < 3; k++) {
+      const a = b.brush * 2 + (k * Math.PI * 2) / 3;
+      g.lineStyle(2, 0xe8d8a8, 1).lineBetween(brx, floor - 5, brx + Math.cos(a) * 9, floor - 5 + Math.sin(a) * 3);
+    }
+    g.fillStyle(0xffd23f, 1).fillCircle(brx, floor - 5, 2);
+    // Succión: rayitas que entran al cepillo.
+    if (b.sucking) {
+      for (let k = 0; k < 7; k++) {
+        const d = ((ticks * 4 + k * 37) % 180) + 10;
+        const lx = brx + f * d;
+        const ly = floor - 4 - ((k * 23) % 60) * (d / 180);
+        g.fillStyle(0xfff4e2, steady ? 0.5 : 0.8).fillRect(Math.round(lx), Math.round(ly), 6, 1);
+      }
+    }
+    // Embistiendo: polvo atrás.
+    if (b.engaged && b.mode === 'charge') {
+      for (let k = 0; k < 4; k++) g.fillStyle(0xd8d0c8, 0.6).fillCircle(x - f * (hw + 6 + k * 9), floor - 4 - (k % 2) * 3, 4 - k * 0.7);
+    }
+    // Trabada: chispas en la rueda.
+    if (b.engaged && b.mode === 'jam' && (steady || ticks % 4 < 2)) {
+      const wx = Math.round(b.wheelX);
+      g.fillStyle(0xffe066, 1).fillRect(wx - 6, floor - 12, 2, 2).fillRect(wx + 5, floor - 10, 2, 2).fillRect(wx, floor - 15, 2, 2);
+    }
+    // La Aspiradora en la cúpula; mareada: estrellitas.
+    if (b.phase !== 'gone') this.pilotPose(b, b.revving, ticks, b.pilotX + shake, b.pilotY, f > 0);
+    const dx = Math.round(b.pilotX) + shake;
+    if (b.lid < 0.5 && b.phase !== 'escape') {
+      g.fillStyle(0xd8f0ff, 0.45).fillEllipse(dx, roof - 8, 26, 22);
+      g.fillStyle(0xffffff, 0.8).fillRect(dx - 7, roof - 15, 3, 5);
+    } else g.fillStyle(0xd8f0ff, 0.6).fillEllipse(dx - f * 18, roof - 4, 10, 18);
+    if (b.engaged && (b.mode === 'stun' || b.mode === 'jam')) {
+      for (let k = 0; k < 3; k++) {
+        const a = ticks / 8 + (k * Math.PI * 2) / 3;
+        const sx = dx + Math.cos(a) * 14;
+        const sy = b.pilotY - 16 + Math.sin(a) * 4;
+        g.fillStyle(0xffe066, 1).fillRect(Math.round(sx) - 1, Math.round(sy), 3, 1).fillRect(Math.round(sx), Math.round(sy) - 1, 1, 3);
+      }
+    }
+    while (this.dust.length < b.balls.length) this.dust.push(this.scene.add.image(0, 0, this.key, 'dust').setDepth(DEPTH.harpoon));
+    b.balls.forEach((d, i) => this.dust[i]?.setVisible(true).setPosition(Math.round(d.x), floor - FINAL.ballHalfSize).setAngle((d.spin * 8) % 360));
+  }
+
+  /** El Jefe de la banda corre a trabar la rueda y se va. */
+  private renderHelper(b: GiantVacuum, ticks: number): void {
+    const h = b.helper;
+    if (h.state === 'off' || b.phase === 'gone') return;
+    const frame = h.state === 'jam' ? 'jefe_idle' : `jefe_run${Math.floor(ticks / 4) % 4}`;
+    this.jefe.setVisible(true).setFrame(frame).setScale(1).setAngle(0).setPosition(Math.round(h.x), b.arena.floor - JEFE_BASE).setFlipX(h.dir > 0).setDepth(DEPTH.pilot + 0.1);
   }
 
   /** La banda: parados en la plaza, volando al cabezal y escapando de la bolsa rota. */
