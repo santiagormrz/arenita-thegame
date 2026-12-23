@@ -3,6 +3,8 @@ export const SceneKey = {
   Boot: 'Boot',
   Title: 'Title',
   Game: 'Game',
+  Ending: 'Ending',
+  Credits: 'Credits',
   Debug: 'Debug',
   SpriteViewer: 'SpriteViewer',
 } as const;

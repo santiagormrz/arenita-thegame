@@ -96,7 +96,37 @@ export const CUTSCENES = {
     { kind: 'card', title: '¡Zona Vicoer superada!', frames: 150 },
     { kind: 'say', speaker: 'narrador', text: 'La Aspiradora se metió en la casa de Santi. Desde adentro se escucha un zumbido enorme.' },
     { kind: 'say', speaker: 'santi', text: '¡Chicas! ¡Algo se metió en casa y no me deja entrar!' },
-    { kind: 'card', title: 'Próxima zona: Casa', subtitle: 'Muy pronto', frames: 180 },
+    { kind: 'card', title: 'Próxima zona: Casa', frames: 180 },
+  ],
+  /** El living: La Aspiradora en su forma gigante. */
+  casaBossIntro: [
+    { kind: 'say', speaker: 'aspiradora', text: '¡Bip! ¡Llegaron tarde! Esta casa ahora es MÍA. Ni un pelo en el sillón, ni una croqueta en el piso.' },
+    { kind: 'say', speaker: 'aspiradora', text: '¡Contemplen mi forma final: la Aspiradora GIGANTE! ¡Bip bup bip!' },
+    { kind: 'say', speaker: 'alaska', text: '¡Grrr... guau!' },
+    { kind: 'say', speaker: 'arenita', text: '¡Mrrrau!' },
+  ],
+  /** Vencida: se le acaba la batería. */
+  casaBossOutro: [
+    { kind: 'say', speaker: 'aspiradora', text: '¡Bip... bup... batería baja...! ¡Era una casa tan limpia!' },
+    { kind: 'say', speaker: 'jefe', text: 'Te dije que la banda te debía una, gatita. Ahora estamos a mano.' },
+    { kind: 'say', speaker: 'jefe', text: 'Y vos, lata: el barrio es de todos. Con pelos y todo.' },
+    { kind: 'say', speaker: 'alaska', text: '¡Guau! ¡Guau!' },
+  ],
+  /** Después de la tabla del último acto (sigue la escena final). */
+  casaEnd: [
+    { kind: 'card', title: '¡Llegaron a casa!', frames: 150 },
+    { kind: 'say', speaker: 'narrador', text: 'Después de cruzar toda Paraná, Arenita y Alaska volvieron a casa.' },
+  ],
+  /** La escena final: las tres en el living. */
+  finale: [
+    { kind: 'wait', frames: 60 },
+    { kind: 'say', speaker: 'santi', text: '¡Ahí están mis chicas! Qué viaje, ¿eh? Cruzaron la ciudad entera.' },
+    { kind: 'say', speaker: 'santi', text: 'Y la casa quedó impecable... bueno, casi. Un poco de pelo nunca le hizo mal a nadie.' },
+    { kind: 'say', speaker: 'alaska', text: '¡Guau!' },
+    { kind: 'say', speaker: 'arenita', text: 'Prrrr... prrrr...' },
+    { kind: 'say', speaker: 'narrador', text: 'Esa tarde, las tres se quedaron en el living, sobre la alfombra, hasta que se hizo de noche.' },
+    { kind: 'wait', frames: 90 },
+    { kind: 'card', title: 'Fin', frames: 180 },
   ],
   centroEnd: [
     { kind: 'card', title: '¡Zona Centro superada!', frames: 150 },

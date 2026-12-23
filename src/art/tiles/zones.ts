@@ -4,6 +4,7 @@ import { TUNEL_GROUND, tunelTileset } from './tunel';
 import { CENTRO_GROUND, centroTileset } from './centro';
 import { TECHOS_GROUND, techosTileset } from './techos';
 import { VICOER_GROUND, vicoerTileset } from './vicoer';
+import { CASA_GROUND, casaTileset } from './casa';
 import type { DecoTileset } from './tileset';
 
 /** Colores del suelo de una zona (RGB). Las rampas van de claro a oscuro. */
@@ -27,6 +28,8 @@ export interface GroundStyle {
   grass?: readonly [number, number, number, number];
   /** Tamaño de los bloques (si no, ladrillos de 16×8). */
   block?: { w: number; h: number };
+  /** Puntitos sueltos sobre la superficie y los bloques (granito). */
+  speckle?: number;
 }
 
 /** Arte de cada zona: tileset de decoración y colores del suelo. */
@@ -42,6 +45,7 @@ const ZONES: Readonly<Record<string, ZoneArt>> = {
   centro: { tileset: centroTileset, ground: CENTRO_GROUND },
   techos: { tileset: techosTileset, ground: TECHOS_GROUND },
   vicoer: { tileset: vicoerTileset, ground: VICOER_GROUND },
+  casa: { tileset: casaTileset, ground: CASA_GROUND },
 };
 
 export function zoneArt(zone: string): ZoneArt {

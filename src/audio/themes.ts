@@ -233,6 +233,69 @@ const VICOER: SongDef = {
 };
 
 // ---------------------------------------------------------------------------
+// Casa: Fa mayor, cálido pero con ganas (la última zona).
+
+const CASA_CHORDS = ['F', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb', 'C', 'Dm', 'Bb', 'F', 'C', 'Bb', 'C', 'F', 'F'];
+const CASA: SongDef = {
+  bpm: 138,
+  loop: true,
+  tracks: [
+    {
+      instrument: 'lead',
+      text: `F5 - A5 - C6 - A5 F5 | E5 - G5 - C6 - - - | D5 - F5 - A5 - F5 D5 | D5 - F5 - Bb5 - - - |
+             C6 - A5 - F5 - A5 - | G5 - - - E5 - C5 - | F5 - Bb5 - D6 - Bb5 - | C6 - - - G5 - E5 - |
+             F5 - A5 - D6 - A5 F5 | Bb5 - - - F5 - D5 - | A5 - C6 - F6 - C6 A5 | G5 - - - C6 - E6 - |
+             D6 - - - Bb5 - F5 - | E5 - G5 - C6 - E6 - | F6 - - - C6 - A5 - | F5 - - - - - . .`,
+    },
+    { instrument: 'arp', text: arpeggio(CASA_CHORDS, 8) },
+    { instrument: 'bass', text: rockBass(CASA_CHORDS) },
+    { instrument: 'kick', text: repeat('k . . . k . k .', 16) },
+    { instrument: 'snare', text: repeat('. . s . . . s .', 16) },
+    { instrument: 'hat', text: repeat('h . h . h . h o', 16) },
+  ],
+};
+
+// ---------------------------------------------------------------------------
+// Jefe final: Re menor, más rápido que el de los otros jefes.
+
+const FINAL_BOSS_CHORDS = ['Dm', 'Dm', 'Bb', 'C', 'Dm', 'Dm', 'A', 'A'];
+const FINAL_BOSS: SongDef = {
+  bpm: 176,
+  loop: true,
+  tracks: [
+    {
+      instrument: 'lead',
+      text: `D5 - F5 - A5 - F5 D5 | A5 - D6 - A5 - - - | Bb4 - D5 - F5 - D5 Bb4 | C5 - E5 - G5 - - - |
+             F5 - F5 - A5 F5 D5 F5 | D6 - A5 - F5 - D5 - | C#5 - E5 - A5 - E5 - | A4 - C#5 - E5 - - -`,
+    },
+    { instrument: 'arp', text: arpeggio(FINAL_BOSS_CHORDS, 8) },
+    { instrument: 'bass', text: drivingBass(FINAL_BOSS_CHORDS) },
+    { instrument: 'kick', text: repeat('k . k k k . k .', 8) },
+    { instrument: 'snare', text: repeat('. . s . . s s s', 8) },
+    { instrument: 'hat', text: repeat('h h h h h h h h', 8) },
+  ],
+};
+
+// ---------------------------------------------------------------------------
+// Final y créditos: Do mayor, tranquilo (en casa).
+
+const ENDING_CHORDS = ['C', 'G', 'Am', 'F', 'C', 'G', 'F', 'C'];
+const ENDING: SongDef = {
+  bpm: 96,
+  loop: true,
+  tracks: [
+    {
+      instrument: 'lead',
+      text: `E5 - - - G5 - - - | D5 - - - B4 - - - | C5 - - - E5 - A5 - | A5 - - - F5 - - - |
+             G5 - - - E5 - C5 - | D5 - - - G5 - B5 - | C6 - - - A5 - F5 - | E5 - - - C5 - - -`,
+    },
+    { instrument: 'arp', text: arpeggio(ENDING_CHORDS, 8) },
+    { instrument: 'bass', text: rockBass(ENDING_CHORDS) },
+    { instrument: 'hat', text: repeat('h . . . h . . .', 8) },
+  ],
+};
+
+// ---------------------------------------------------------------------------
 // Título: alegre y luminoso, en Do mayor.
 
 const TITLE_CHORDS = ['C', 'Am', 'F', 'G', 'C', 'Am', 'F/G', 'C'];
@@ -334,7 +397,10 @@ const DEFS = {
   centro: CENTRO,
   techos: TECHOS,
   vicoer: VICOER,
+  casa: CASA,
   boss: BOSS,
+  finalBoss: FINAL_BOSS,
+  ending: ENDING,
   invincible: INVINCIBLE,
   gameOver: GAME_OVER,
   actClear: ACT_CLEAR,
@@ -356,5 +422,5 @@ export function song(id: SongId): Song {
 
 /** Tema de cada zona (las que todavía no tienen el suyo usan el de la Costanera). */
 export function zoneSong(zone: string): SongId {
-  return zone === 'barrancas' || zone === 'tunel' || zone === 'centro' || zone === 'techos' || zone === 'vicoer' ? zone : 'costanera';
+  return zone === 'barrancas' || zone === 'tunel' || zone === 'centro' || zone === 'techos' || zone === 'vicoer' || zone === 'casa' ? zone : 'costanera';
 }

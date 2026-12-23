@@ -233,6 +233,18 @@ export const OBJ = {
     /** Pasando más rápido que esto no la alcanza a empujar. */
     outrun: 4.5,
   },
+  slipper: {
+    /** Pantufla gigante: largo, alto de lo que se pisa sobre el piso y grosor de la parte sólida. */
+    length: 72,
+    height: 22,
+    thickness: 8,
+    /** Caminando: descanso, paso (frames), largo del paso, cuánto se levanta y pausa al dar la vuelta. */
+    restFrames: 50,
+    stepFrames: 44,
+    stepLength: 80,
+    lift: 30,
+    turnFrames: 30,
+  },
   awning: {
     /** Toldo: alto de la tela (px) y velocidad con la que tira hacia arriba. */
     thickness: 6,

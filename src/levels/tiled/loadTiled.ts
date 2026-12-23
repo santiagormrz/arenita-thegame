@@ -337,6 +337,11 @@ function readObjects(list: Json[], warnings: string[]): ParsedObjects {
       case 'manguera':
         out.objects.push({ type: 'hose', x: cx, y: floor, height: h || 96, offset: Number(p.get('desfase') ?? 0) });
         break;
+      case 'pantufla':
+        // Punto: quieta (centrada). Rectángulo: camina a lo ancho.
+        if (w > 0) out.objects.push({ type: 'slipper', x, y: floor, width: w, dir: sideOf(p.get('dir'), 1), offset: Number(p.get('desfase') ?? 0) });
+        else out.objects.push({ type: 'slipper', x: x - OBJ.slipper.length / 2, y: floor, width: OBJ.slipper.length, dir: 1, offset: 0 });
+        break;
       case 'perro':
         out.objects.push({ type: 'dog', x, y: floor, width: w });
         break;
@@ -387,6 +392,7 @@ function readObjects(list: Json[], warnings: string[]): ParsedObjects {
         if (name === 'camion') out.boss = { kind: 'camion', x0: x, x1: x + w, floor: y };
         else if (name === 'tanque') out.boss = { kind: 'tanque', x0: x, x1: x + w, floor: y };
         else if (name === 'plaza') out.boss = { kind: 'plaza', x0: x, x1: x + w, floor: y };
+        else if (name === 'final') out.boss = { kind: 'final', x0: x, x1: x + w, floor: y };
         else if (name === 'colectivo') out.boss = { kind: 'colectivo', x0: x, x1: x + w, floor: y };
         else if (name === 'cortadora') out.boss = { kind: 'cortadora', x0: x, x1: x + w, floor: y + h, rise: h };
         else out.boss = { kind: 'lancha', x0: x, x1: x + w, floor: y, surface: Number(p.get('superficie') ?? y + 16) };

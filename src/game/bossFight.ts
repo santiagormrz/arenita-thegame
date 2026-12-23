@@ -8,6 +8,7 @@ import { Truck } from '../entities/bosses/Truck';
 import { GangBoss } from '../entities/bosses/GangBoss';
 import { Bus } from '../entities/bosses/Bus';
 import { PlazaVacuum } from '../entities/bosses/PlazaVacuum';
+import { GiantVacuum } from '../entities/bosses/GiantVacuum';
 import type { CutsceneId } from './cutscenes';
 import { overlaps, touchBox, type Box } from '../objects/geometry';
 import type { PlayerBody } from '../physics/player/PlayerBody';
@@ -25,7 +26,9 @@ export type BossSpec =
   /** El Jefe de la banda: techo plano con el tanque de agua en el medio. */
   | { kind: 'tanque'; x0: number; x1: number; floor: number }
   /** La súper aspiradora: la plaza del barrio, plana. */
-  | { kind: 'plaza'; x0: number; x1: number; floor: number };
+  | { kind: 'plaza'; x0: number; x1: number; floor: number }
+  /** La Aspiradora gigante: el living de la casa, plano. */
+  | { kind: 'final'; x0: number; x1: number; floor: number };
 
 /** Con la cortadora y el tanque, cuánto se ve debajo del llano de abajo (px): deja lugar al cuadro de diálogo. */
 const ARENA_FLOOR_MARGIN = 64;
@@ -41,6 +44,7 @@ export const BOSS_CUTSCENES: Readonly<Record<BossSpec['kind'], { intro: Cutscene
   colectivo: { intro: 'centroBossIntro', outro: 'centroBossOutro' },
   tanque: { intro: 'techosBossIntro', outro: 'techosBossOutro' },
   plaza: { intro: 'vicoerBossIntro', outro: 'vicoerBossOutro' },
+  final: { intro: 'casaBossIntro', outro: 'casaBossOutro' },
 };
 
 export function createBoss(spec: BossSpec): BossBase {
@@ -57,6 +61,8 @@ export function createBoss(spec: BossSpec): BossBase {
       return new GangBoss({ x0: spec.x0, x1: spec.x1, floor: spec.floor });
     case 'plaza':
       return new PlazaVacuum({ x0: spec.x0, x1: spec.x1, floor: spec.floor });
+    case 'final':
+      return new GiantVacuum({ x0: spec.x0, x1: spec.x1, floor: spec.floor });
   }
 }
 

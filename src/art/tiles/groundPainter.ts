@@ -154,6 +154,7 @@ function solidColor(wx: number, wy: number, d: number, solidAt: Sampler, s: Grou
     if (wx % B.jointEvery === 0) return d === 1 ? s.curb[2] : s.joint;
     if (wx % B.jointEvery === 1 && d > 1) return s.curb[0];
     const speck = hash2(wx, wy * 7) > 0.92;
+    if (s.speckle !== undefined && d > 1 && hash2(wx & 63, (wy & 63) + 64) > 0.9) return s.speckle;
     if (d === 1) return s.curb[0];
     if (d <= 3) return speck ? s.curb[2] : s.curb[1];
     if (d === 4) return speck ? s.curb[3] : s.curb[2];
@@ -194,6 +195,8 @@ function brickColor(wx: number, wy: number, shift: number, s: GroundStyle): numb
   const by = wy % BRICK_H;
   const pick = (ramp: readonly number[], i: number) => ramp[Math.max(0, Math.min(ramp.length - 1, i))] ?? 0;
   if (by === BRICK_H - 1 || bx === BRICK_W - 1) return pick(s.mortar, shift);
+  // Granito: puntitos sueltos (el patrón se repite cada 64 px).
+  if (s.speckle !== undefined && by !== BRICK_H - 1 && bx !== BRICK_W - 1 && hash2(wx & 63, wy & 63) > 0.95) return s.speckle;
   // Cada ladrillo tiene su tono (el patrón se repite cada pocos ladrillos).
   const id = hash2(Math.floor((wx + offset) / BRICK_W) % BRICK_PERIOD_X, row % BRICK_PERIOD_Y);
   let tone = id < 0.25 ? 2 : id > 0.78 ? 0 : 1;

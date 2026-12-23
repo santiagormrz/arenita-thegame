@@ -120,6 +120,7 @@ const EVENT_SFX: Readonly<Partial<Record<GameEvent['type'], SfxName>>> = {
   sand: 'sand',
   spray: 'gush',
   dog: 'woof',
+  slipper: 'thud',
 };
 
 /** Sonidos de la pelota de Alaska. */
@@ -296,6 +297,10 @@ export class GameScene extends Phaser.Scene {
 
   /** Terminó la tabla: al acto siguiente con la partida (o al título si era el último). */
   private leaveLevel(): void {
+    if (levelEntry(this.levelId).ending) {
+      this.fadeTo(() => this.scene.start(SceneKey.Ending));
+      return;
+    }
     const next = nextLevel(this.levelId);
     if (!next) {
       this.toTitle();
@@ -328,6 +333,7 @@ export class GameScene extends Phaser.Scene {
         arrived: s.arrival !== null || this.zoneOutro !== null,
         bossActive: boss?.active ?? false,
         bossPhase: boss?.boss.phase ?? null,
+        finalBoss: boss?.boss.kind === 'giantVacuum',
         invincible: s.stats.invincible,
       }),
     );

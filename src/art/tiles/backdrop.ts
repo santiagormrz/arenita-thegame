@@ -968,3 +968,72 @@ export function santiHouseImage(width: number, height: number): BackdropImage {
   for (let x = cx - 8; x <= cx + 2; x++) for (let y = ground + 2; y < ground + 6; y++) put(img, x, y, y === ground + 2 ? H.outline : H.bowl);
   return img;
 }
+
+/** Colores del interior de la casa (paredes blancas, madera oscura, luz de la tarde). */
+const HOME = {
+  wall: [0xfbf8f2, 0xf2ece2, 0xe6ddd0, 0xd6cabb],
+  stripe: 0xefe7da,
+  outline: 0x4a3a40,
+  wood: [0x7a4e34, 0x5e3a26, 0x44281a],
+  sky: [0xffd8a0, 0xffb88a, 0xf09a8a, 0xc88aa8],
+  frame: 0xfff8ec,
+  doorway: [0xc8b8a4, 0xb0a08e],
+  art: [0x5aa0e0, 0xe8503f, 0xffd23f, 0x3aa86a],
+} as const;
+
+/** La pared del fondo (fija): blanca, con un empapelado de rayas suaves y más luz arriba. */
+export function homeWallImage(width: number, height: number): BackdropImage {
+  const img = image(width, height);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++) {
+      const t = (y / height) * 2.4 + bayer(x, y) * 0.8;
+      const i = Math.min(3, Math.floor(t));
+      put(img, x, y, x % 12 < 2 && i < 2 ? HOME.stripe : (HOME.wall[i] ?? 0));
+    }
+  return img;
+}
+
+/**
+ * Las paredes del living y el pasillo: moldura arriba, ventanas con la tarde afuera, puertas a
+ * otros cuartos, cuadritos y un zócalo alto de madera oscura abajo.
+ */
+export function homeRoomBand(width: number, height: number): BackdropImage {
+  const img = image(width, height);
+  const H = HOME;
+  const fill = (x0: number, y0: number, x1: number, y1: number, c: (x: number, y: number) => number) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put(img, x, y, c(x, y));
+  };
+  // Moldura de arriba y zócalo.
+  fill(0, 0, width - 1, 3, (_x, y) => (y === 3 ? H.outline : H.frame));
+  const wb = height - 28;
+  fill(0, wb, width - 1, height - 1, (x, y) => (y === wb ? H.outline : y === wb + 1 ? (H.wood[0] ?? 0) : x % 64 === 0 ? (H.wood[2] ?? 0) : (H.wood[y > height - 6 ? 2 : 1] ?? 0)));
+  const slot = width / 4;
+  for (let k = 0; k < 4; k++) {
+    const cx = Math.round(slot * k + slot / 2);
+    if (k % 2 === 0) {
+      // Ventana: marco, la tarde afuera y el antepecho.
+      const x0 = cx - 26;
+      const x1 = cx + 26;
+      const y0 = 40;
+      const y1 = wb - 40;
+      fill(x0 - 2, y0 - 2, x1 + 2, y1 + 2, (x, y) => (x === x0 - 2 || x === x1 + 2 || y === y0 - 2 || y === y1 + 2 ? H.outline : H.frame));
+      fill(x0 + 1, y0 + 1, x1 - 1, y1 - 1, (x, y) => {
+        const t = ((y - y0) / (y1 - y0)) * 3 + bayer(x, y) * 0.9;
+        return H.sky[Math.min(3, Math.floor(t))] ?? 0;
+      });
+      fill(cx, y0, cx, y1, () => H.frame);
+      fill(x0, Math.round((y0 + y1) / 2), x1, Math.round((y0 + y1) / 2), () => H.frame);
+      fill(x0 - 6, y1 + 3, x1 + 6, y1 + 6, (_x, y) => (y === y1 + 6 ? H.outline : H.frame));
+    } else {
+      // Puerta a otro cuarto (más oscuro adentro) y un cuadrito al lado.
+      const x0 = cx - 18;
+      const x1 = cx + 18;
+      const y0 = 30;
+      fill(x0 - 3, y0 - 3, x1 + 3, wb, (x, y) => (x === x0 - 3 || x === x1 + 3 || y === y0 - 3 ? H.outline : x < x0 || x > x1 || y < y0 ? H.frame : (H.doorway[y > wb - 30 ? 1 : 0] ?? 0)));
+      const px = cx + 34;
+      const py = 70;
+      fill(px, py, px + 18, py + 14, (x, y) => (x === px || y === py || x === px + 18 || y === py + 14 ? H.outline : x <= px + 1 || y <= py + 1 || x >= px + 17 || y >= py + 13 ? (H.wood[0] ?? 0) : (H.art[(k + (y > py + 7 ? 1 : 0)) % H.art.length] ?? 0)));
+    }
+  }
+  return img;
+}

@@ -273,3 +273,60 @@ export const PLAZA = {
   bandGap: 34,
   bandFleeSpeed: 3.2,
 } as const;
+
+/** La Aspiradora gigante (jefe final, en el living de la casa). */
+export const FINAL = {
+  /** El robot es un disco bajo: medio ancho y alto (se salta por arriba). */
+  bodyHalfWidth: 46,
+  bodyHeight: 28,
+  introSpeed: 2,
+  /** Vida a la que empieza cada fase: 1 = succión y pelusa, 2 = embestidas, 3 = todo (y la banda ayuda). */
+  stage2At: 5,
+  stage3At: 2,
+  /** Cambio de fase: ruge sin poder recibir golpes. */
+  roarFrames: 70,
+  /** Andando a una punta y dando la vuelta. */
+  driveSpeed: 1.6,
+  driveSpeedMax: 2.6,
+  turnFrames: 24,
+  /** Succión: aviso, duración, arrastre y alcance. */
+  warnFrames: 45,
+  warnFramesMin: 30,
+  suckFrames: 140,
+  suckFramesMax: 180,
+  pullSpeed: 1.1,
+  pullSpeedMax: 1.8,
+  pullReach: 180,
+  /** El cepillo de adelante (lastima mientras gira: aspirando o embistiendo). */
+  brushOut: 6,
+  brushHalfWidth: 8,
+  brushHalfHeight: 6,
+  /** Escupe pelusa con la cúpula abierta (ahí se le pega). */
+  spitFrames: 190,
+  spitFramesMin: 150,
+  balls: 2,
+  ballsMax: 3,
+  ballEvery: 34,
+  ballDelay: 24,
+  ballSpeed: 2.8,
+  ballSpeedMax: 3.6,
+  ballHalfSize: 7,
+  /** Embestida: aviso (patina en el lugar), velocidad, y mareada contra la pared (cúpula abierta). */
+  revFrames: 50,
+  revFramesMin: 32,
+  chargeSpeed: 4.6,
+  chargeSpeedMax: 6,
+  stunFrames: 150,
+  stunFramesMin: 110,
+  /** La Aspiradora en la cúpula, arriba del disco. */
+  pilotBack: 4,
+  pilotPop: 10,
+  pilotHalfWidth: 10,
+  pilotHalfHeight: 10,
+  /** Con la cúpula abierta se le pega en toda la parte de arriba del medio (medio ancho). */
+  weakHalfWidth: 24,
+  lidFrames: 12,
+  /** El Jefe de la banda: entra corriendo y traba una rueda; queda trabada (cúpula abierta). */
+  helperSpeed: 4,
+  jamFrames: 260,
+} as const;
