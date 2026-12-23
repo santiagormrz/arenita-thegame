@@ -532,6 +532,143 @@ export function laneBand(width: number, height: number): BackdropImage {
   return img;
 }
 
+// ---------------------------------------------------------------------------
+// Centro: cielo de tarde, la línea de edificios altos a lo lejos y una cuadra de fachadas
+// (edificios bajos de colores con balcones, persianas y negocios con toldos).
+
+export const CENTRO_BACKDROP: BackdropPalette = {
+  sky: [0x3a6cc0, 0x4a7cc8, 0x5c8ed0, 0x70a0d8, 0x86b2de, 0x9cc2e2, 0xb4d0e4, 0xcadbe2, 0xdee2dc, 0xf0e8d4],
+  sun: [0xffffff, 0xfff8e0, 0xffecc0, 0xf4e4cc],
+  cloud: { outline: 0x8aa0c8, shade: 0xffffff, body: 0xf6f4f2, light: 0xe2e4ee, rim: 0xc4cce0 },
+  islands: { far: 0x8a9ab8, mid: 0x9aa8c2, light: 0xb0bcd0, rim: 0xc8d0dc },
+  river: [0xa8b8c8],
+  ripple: { light: 0xffffff, dark: 0x8090a0 },
+  glare: [0xffffff],
+  trees: { outline: 0x1e3424, dark: 0x2a4a30, mid: 0x386240, light: 0x4c7c4c, rim: 0x6e9c5a, ground: 0x6a6a74, grass: 0x7a7a84 },
+};
+
+/** Colores de las fachadas. */
+const FACADE = {
+  walls: [
+    [0xf4d6b0, 0xdcb890, 0xb8946c],
+    [0xe8a888, 0xcc8a6c, 0xa66a52],
+    [0xc8d8c0, 0xa8bca0, 0x84987c],
+    [0xf0e6c8, 0xd6caa8, 0xb0a482],
+    [0xb8c8e0, 0x98aac4, 0x7688a4],
+    [0xe6c0d0, 0xcaa0b2, 0xa47c8e],
+  ],
+  window: [0x3a4a66, 0x56709a, 0x9ab8d8],
+  shutter: [0x6a8a5a, 0x4e6c44],
+  rail: 0x2e2a36,
+  outline: 0x2b1d2e,
+  awnings: [
+    [0xe8503f, 0xfff4e2],
+    [0x3e8ad0, 0xfff4e2],
+    [0x3aa86a, 0xfff4e2],
+    [0xffb83a, 0x8a4a2a],
+  ],
+  door: 0x5a3e34,
+  shop: [0x2c3448, 0x8ab0d0],
+  /** Vereda, asfalto, granitos y la línea de la calle. */
+  road: [0xd6ccb6, 0x5a5664, 0x6a6674, 0xf0e8d4],
+  sky: 0x9aa8c8,
+  /** Cuánto se aclaran hacia el cielo (así los objetos del frente se leen mejor). */
+  haze: 0.28,
+} as const;
+
+/** Mezcla dos colores RGB. */
+function mix(a: number, b: number, t: number): number {
+  const ch = (s: number) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) << s;
+  return ch(16) | ch(8) | ch(0);
+}
+
+/** Edificios altos a lo lejos: siluetas con filas de ventanitas, más claras por la bruma. */
+export function skylineBand(width: number, height: number, pal: BackdropPalette = CENTRO_BACKDROP): BackdropImage {
+  const img = image(width, height);
+  const I = pal.islands;
+  let x = 0;
+  let k = 0;
+  while (x < width) {
+    const w = 18 + Math.floor(hash2(k, 41) * 26);
+    const h = Math.floor(height * (0.35 + hash2(k, 42) * 0.6));
+    const tone = hash2(k, 43) > 0.5 ? I.far : I.mid;
+    const antenna = hash2(k, 44) > 0.7;
+    for (let bx = x; bx < Math.min(width, x + w); bx++) {
+      for (let y = height - h; y < height; y++) {
+        const win = (bx - x) % 4 === 2 && (y - (height - h)) % 5 === 2 && hash2(bx, y) > 0.35;
+        put(img, bx, y, win ? I.light : bx === x ? I.rim : tone);
+      }
+      if (antenna && bx === x + (w >> 1)) for (let y = height - h - 8; y < height - h; y++) put(img, bx, y, tone);
+    }
+    x += w + Math.floor(hash2(k, 45) * 6);
+    k++;
+  }
+  return img;
+}
+
+/**
+ * Una cuadra de fachadas: edificios de 1 a 3 pisos de colores, con cornisa, ventanas con
+ * persianas, balcones con baranda y, abajo, negocios con vidriera y toldo a rayas. Toca el
+ * borde de abajo. Cada edificio tiene contorno.
+ */
+export function facadesBand(width: number, height: number, road = 0): BackdropImage {
+  const img = image(width, height + road);
+  const F = FACADE;
+  const floorH = 26;
+  let x = 0;
+  let k = 0;
+  while (x < width) {
+    const w = Math.min(width - x, 48 + Math.floor(hash2(k, 51) * 4) * 12);
+    if (w < 24) break;
+    const floors = 1 + Math.floor(hash2(k, 52) * 3);
+    const top = height - floors * floorH - 30;
+    const [light, mid, dark] = F.walls[k % F.walls.length] ?? F.walls[0];
+    const [awn, awn2] = F.awnings[(k * 3) % F.awnings.length] ?? F.awnings[0];
+    for (let bx = x; bx < x + w; bx++)
+      for (let y = top; y < height; y++) {
+        const lx = bx - x;
+        const ly = y - top;
+        let c: number = mid;
+        if (lx === 0 || lx === w - 1 || y === top) c = F.outline;
+        else if (ly < 5) c = ly === 1 ? light : ly === 4 ? dark : mid; // cornisa
+        else if (y >= height - 30) {
+          // Planta baja: vidriera, puerta y toldo.
+          const sy = y - (height - 30);
+          if (sy < 8) c = Math.floor(lx / 6) % 2 === 0 ? awn : awn2;
+          else if (sy === 8) c = F.outline;
+          else if (lx > 4 && lx < w - 16 && sy > 10) c = sy < 13 ? F.shop[1] : F.shop[0];
+          else if (lx >= w - 13 && lx < w - 4 && sy > 10) c = F.door;
+          else c = dark;
+        } else {
+          // Pisos: ventanas con persianas y balcón.
+          const fy = (y - top - 5) % floorH;
+          const col = (lx - 6) % 16;
+          const inWin = col >= 0 && col < 9 && lx < w - 6 && fy >= 6 && fy < 20;
+          if (inWin) {
+            const shut = hash2(k * 7 + Math.floor((lx - 6) / 16), Math.floor((y - top - 5) / floorH)) > 0.6;
+            c = shut ? (fy % 2 === 0 ? F.shutter[0] : F.shutter[1]) : fy < 9 ? F.window[2] : col < 2 ? F.window[1] : F.window[0];
+          } else if (fy === 20 || fy === 21) c = dark; // losa del balcón
+          else if (fy >= 15 && fy < 20 && (col === -1 || col === 10 || fy === 15) && lx < w - 4 && lx > 3) c = F.rail;
+          else if ((bx + y) % 7 === 0) c = light;
+        }
+        put(img, bx, y, mix(c, F.sky, F.haze));
+      }
+    x += w;
+    k++;
+  }
+  // Abajo de los negocios: la vereda de enfrente y la calle (se ve al caer en las zanjas).
+  for (let y = height; y < height + road; y++)
+    for (let bx = 0; bx < width; bx++) {
+      const ly = y - height;
+      let c: number = F.road[ly < 8 ? 0 : 1];
+      if (ly === 8) c = F.outline;
+      else if (ly > 8) c = hash2(bx >> 1, y >> 1) > 0.93 ? F.road[2] : F.road[1];
+      if (ly > 30 && ly < 33 && bx % 32 < 16) c = F.road[3];
+      put(img, bx, y, mix(c, F.sky, F.haze));
+    }
+  return img;
+}
+
 /** ¿La imagen empalma en x? (la columna 0 sigue a la última sin salto de cobertura). */
 export function seamGap(img: BackdropImage): number {
   let diff = 0;

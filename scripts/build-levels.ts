@@ -17,6 +17,8 @@ import { barrancasAct1 } from './levels/barrancas1';
 import { barrancasAct2 } from './levels/barrancas2';
 import { tunelAct1 } from './levels/tunel1';
 import { tunelAct2 } from './levels/tunel2';
+import { centroAct1 } from './levels/centro1';
+import { centroAct2 } from './levels/centro2';
 import { writeTmj } from './levels/tmjWriter';
 import { encodePng } from './png';
 
@@ -27,7 +29,7 @@ mkdirSync(tilesetDir, { recursive: true });
 const only = process.argv[2];
 const decoWritten = new Set<string>();
 
-for (const draft of [costaneraAct1(), costaneraAct2(), barrancasAct1(), barrancasAct2(), tunelAct1(), tunelAct2()]) {
+for (const draft of [costaneraAct1(), costaneraAct2(), barrancasAct1(), barrancasAct2(), tunelAct1(), tunelAct2(), centroAct1(), centroAct2()]) {
   if (only && draft.file !== only) continue;
   const { json, collisionMasks } = writeTmj(draft);
   writeFileSync(join(outDir, `${draft.file}.tmj`), JSON.stringify(json));

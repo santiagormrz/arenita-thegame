@@ -10,6 +10,9 @@ import { PHYS } from '../../physics/constants';
 import type { WaterZone } from '../../physics/player/water';
 import type { Level, LevelArt, DecoLayer, DecoSprite } from '../Level';
 import type { OBJECT_TYPES } from './format';
+import { OBJ } from '../../objects/objectConstants';
+
+const TILE_WIDTH = OBJ.tile.width;
 import {
   BOSS_NAMES,
   COLLISION_LAYERS,
@@ -312,6 +315,18 @@ function readObjects(list: Json[], warnings: string[]): ParsedObjects {
       case 'filtracion':
         out.objects.push({ type: 'leak', x: cx, y, floor, offset: Number(p.get('desfase') ?? 0) });
         break;
+      case 'baldosa':
+        for (let k = 0; k < Math.max(1, Math.round(w / TILE_WIDTH)); k++) out.objects.push({ type: 'tile', x: x + k * TILE_WIDTH, y: floor });
+        break;
+      case 'semaforo':
+        out.objects.push({ type: 'crosswalk', x, y: floor, width: w, dir: sideOf(p.get('dir'), 1), offset: Number(p.get('desfase') ?? 0) });
+        break;
+      case 'toldo':
+        out.objects.push({ type: 'awning', x, y, width: w || 48 });
+        break;
+      case 'carrito':
+        out.objects.push({ type: 'cart', x, y: floor, width: w });
+        break;
       case 'burbujas':
         out.objects.push({ type: 'bubbles', x: cx, y: floor });
         break;
@@ -339,9 +354,10 @@ function readObjects(list: Json[], warnings: string[]): ParsedObjects {
           break;
         }
         // Lancha: `superficie` = y del agua. Cortadora: el borde de abajo es el piso del llano de
-        // abajo y el de arriba el del llano de arriba (la pendiente va entre los dos). Camión: el
-        // borde de arriba es el piso de la ruta.
+        // abajo y el de arriba el del llano de arriba (la pendiente va entre los dos). Camión y colectivo: el
+        // borde de arriba es el piso de la ruta o de la calle.
         if (name === 'camion') out.boss = { kind: 'camion', x0: x, x1: x + w, floor: y };
+        else if (name === 'colectivo') out.boss = { kind: 'colectivo', x0: x, x1: x + w, floor: y };
         else if (name === 'cortadora') out.boss = { kind: 'cortadora', x0: x, x1: x + w, floor: y + h, rise: h };
         else out.boss = { kind: 'lancha', x0: x, x1: x + w, floor: y, surface: Number(p.get('superficie') ?? y + 16) };
         break;

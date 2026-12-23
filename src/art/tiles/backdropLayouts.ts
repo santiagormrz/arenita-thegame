@@ -1,6 +1,9 @@
 import { GAME_HEIGHT, GAME_WIDTH } from '../../config';
 import {
   BARRANCAS_BACKDROP,
+  CENTRO_BACKDROP,
+  facadesBand,
+  skylineBand,
   cloudsBand,
   glareImage,
   hillsBand,
@@ -84,7 +87,20 @@ const TUNEL: BackdropLayout = {
   ],
 };
 
-const LAYOUTS: Readonly<Record<string, BackdropLayout>> = { costanera: COSTANERA, barrancas: BARRANCAS, tunel: TUNEL };
+/** Centro: cielo de tarde, edificios altos a lo lejos y la cuadra de enfrente. */
+const C = CENTRO_BACKDROP;
+const CENTRO: BackdropLayout = {
+  skyKey: 'bg-centro-sky',
+  sky: () => skyImage(GAME_WIDTH, GAME_HEIGHT, Math.round(GAME_WIDTH * 0.78), 40, C),
+  bands: [
+    { key: 'bg-centro-clouds', factor: 0.04, screenY: 10, make: () => cloudsBand(480, 70, C) },
+    { key: 'bg-centro-skyline', factor: 0.1, screenY: 20, make: () => skylineBand(512, 100, C) },
+    // La cuadra de enfrente: los negocios quedan justo arriba de la vereda.
+    { key: 'bg-centro-facades', factor: 0.25, screenY: 24, make: () => facadesBand(576, 110, 240) },
+  ],
+};
+
+const LAYOUTS: Readonly<Record<string, BackdropLayout>> = { costanera: COSTANERA, barrancas: BARRANCAS, tunel: TUNEL, centro: CENTRO };
 
 export function backdropLayout(zone: string): BackdropLayout {
   return LAYOUTS[zone] ?? COSTANERA;

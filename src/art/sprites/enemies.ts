@@ -54,6 +54,8 @@ const CICADA = ramp(0xd8f4a0, 0xa8d86a, 0x78b048, 0x50843a, 0x36602e);
 const DUST = ramp(0xf4ead8, 0xd8c8ac);
 const ROACH = ramp(0xe8a868, 0xc07840, 0x965428, 0x6c3a1c, 0x4a2614);
 const ROACH_LEG = ramp(0x8a5030, 0x5c3420);
+const BAG = ramp(0x8a90b4, 0x5c6288, 0x3e4266, 0x2a2d4a, 0x1c1e34);
+const TIE = ramp(0xffe070, 0xe0a830);
 
 const ENEMIES_PALETTE: readonly number[] = PALETTE;
 
@@ -245,6 +247,47 @@ function roachFrame(pose: 'crawl0' | 'crawl1' | 'fall'): Raster {
   shine.segment([16, ROACH_BELLY - 7], [22, ROACH_BELLY - 7.5], 0.3, c(ROACH, 0));
   cuteEye(shine, 10.5, ROACH_BELLY - 4, 1.4);
   return overlay(build(antennae, legs, body, head), shine);
+}
+
+// ---------------------------------------------------------------------------
+// Bolsa de basura robot: bolsa de consorcio negra y brillosa con el nudo arriba (atado con un
+// precinto amarillo) y dos ojos LED enojados. Se achata antes de saltar y se estira en el aire.
+
+const BAG_BOTTOM = 29;
+
+function bagFrame(pose: 'idle0' | 'idle1' | 'crouch' | 'hop'): Raster {
+  const squash = pose === 'crouch' ? 0.75 : pose === 'hop' ? 1.18 : 1;
+  const lean = pose === 'idle1' ? 0.6 : 0;
+  const ry = 7.5 * squash;
+  const rx = 9.5 / Math.sqrt(squash);
+  const cy = BAG_BOTTOM - ry;
+  const body = layer();
+  body.ellipse(C + lean, cy, rx, ry, lit(C - 3 + lean, cy - ry * 0.5, rx, ry, BAG, 0.1));
+  const knot = layer();
+  const top = cy - ry + 1;
+  knot.polygon(
+    [
+      [C - 3 + lean * 2, top + 1],
+      [C - 1 + lean * 2, top - 4],
+      [C + 1 + lean * 2, top - 6],
+      [C + 3 + lean * 2, top - 3],
+      [C + 3 + lean * 2, top + 1],
+    ],
+    (x) => c(BAG, x < C + lean * 2 ? 1 : 2),
+  );
+  const face = layer();
+  // Precinto, pliegues, brillo y ojos.
+  face.fill(Math.round(C - 2 + lean * 2), Math.round(top - 1), Math.round(C + 2 + lean * 2), Math.round(top), () => true, c(TIE, 0));
+  face.segment([C + 4 + lean, cy - ry * 0.4], [C + 6 + lean, cy + ry * 0.5], 0.4, c(BAG, 4));
+  face.segment([C - 6 + lean, cy - ry * 0.3], [C - 4 + lean, cy - ry * 0.6], 0.4, c(BAG, 0));
+  for (const ex of [C - 5, C]) {
+    const ey = Math.round(cy - 1);
+    face.fill(ex + lean, ey, ex + 2 + lean, ey + 1, () => true, c(RED, 1));
+    face.set(Math.round(ex + lean), ey, c(RED, 0));
+  }
+  face.segment([C - 6 + lean, cy - 3], [C - 3 + lean, cy - 2], 0.4, c(BAG, 4));
+  face.segment([C + 3 + lean, cy - 3], [C + 0 + lean, cy - 2], 0.4, c(BAG, 4));
+  return overlay(build(knot, body), face);
 }
 
 // ---------------------------------------------------------------------------
@@ -566,6 +609,7 @@ function buildFrames(): SpriteFrame[] {
   for (const p of ['sniff0', 'sniff1', 'run0', 'run1', 'run2', 'skid'] as const) f.push({ name: `rat_${p}`, raster: ratFrame(p) });
   for (const p of ['idle', 'warn0', 'warn1', 'chirp'] as const) f.push({ name: `cicada_${p}`, raster: cicadaFrame(p) });
   for (const p of ['crawl0', 'crawl1', 'fall'] as const) f.push({ name: `roach_${p}`, raster: roachFrame(p) });
+  for (const p of ['idle0', 'idle1', 'crouch', 'hop'] as const) f.push({ name: `bag_${p}`, raster: bagFrame(p) });
   for (let i = 0; i < 2; i++) f.push({ name: `butterfly${i}`, raster: butterflyFrame(i) });
   for (let i = 0; i < 2; i++) f.push({ name: `bird${i}`, raster: birdFrame(i) });
   for (let i = 0; i < 3; i++) f.push({ name: `poof${i}`, raster: poofFrame(i) });
@@ -604,6 +648,9 @@ export function enemiesSheet(): SheetSpec {
       cicadaChirp: loop(['cicada_chirp', 'cicada_idle'], 3),
       roachCrawl: loop(['roach_crawl0', 'roach_crawl1'], 4),
       roachFall: loop(['roach_fall'], 60),
+      bagIdle: loop(['bag_idle0', 'bag_idle1'], 14),
+      bagCrouch: loop(['bag_crouch'], 60),
+      bagHop: loop(['bag_hop'], 60),
       butterfly: loop(['butterfly0', 'butterfly1'], 6),
       bird: loop(['bird0', 'bird1'], 5),
       poof: { frames: ['poof0', 'poof1', 'poof2'], timing: { kind: 'fixed', frames: 6 }, loop: false },

@@ -44,7 +44,20 @@ export const CUTSCENES = {
     { kind: 'card', title: '¡Zona Túnel superada!', frames: 150 },
     { kind: 'say', speaker: 'narrador', text: 'Del otro lado del túnel, La Aspiradora se escapó hacia las calles del centro.' },
     { kind: 'say', speaker: 'santi', text: '¡Salieron enteras del túnel! ¡Qué valientes!' },
-    { kind: 'card', title: 'Próxima zona: Centro', subtitle: 'Muy pronto', frames: 180 },
+    { kind: 'card', title: 'Próxima zona: Centro', frames: 180 },
+  ],
+  centroBossIntro: [
+    { kind: 'say', speaker: 'aspiradora', text: '¡Bip! ¡Próxima parada: ninguna! ¡Este colectivo blindado no frena por nadie!' },
+    { kind: 'say', speaker: 'aspiradora', text: '¡Y les tengo conos de sobra para cortarles la calle!' },
+    { kind: 'say', speaker: 'arenita', text: '¡Miau!' },
+  ],
+  centroBossOutro: [{ kind: 'say', speaker: 'aspiradora', text: '¡Me dejaron sin boleto! ¡Me voy por los techos!' }],
+  /** Entre el Centro y la zona siguiente. */
+  centroEnd: [
+    { kind: 'card', title: '¡Zona Centro superada!', frames: 150 },
+    { kind: 'say', speaker: 'narrador', text: 'Cae la noche. La Aspiradora huyó por los techos, donde la espera la banda de gatos.' },
+    { kind: 'say', speaker: 'santi', text: '¡Ya falta menos, chicas! ¡Ya casi llegan a Vicoer!' },
+    { kind: 'card', title: 'Próxima zona: Techos', subtitle: 'Muy pronto', frames: 180 },
   ],
 } as const satisfies Record<string, readonly CutsceneStep[]>;
 

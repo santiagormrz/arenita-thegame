@@ -280,3 +280,18 @@ Para igualar los personajes, el escenario y los enemigos se redibujaron por cód
   - 8 golpes; al final la ruta frena, el camión sigue y La Aspiradora sale volando.
 - Música: tema propio en Re menor, 156 bpm, con bajo galopante.
 - Atajos 5/6 para los actos del Túnel. El cierre de Barrancas anuncia el Túnel; el del Túnel anuncia el Centro ("Muy pronto").
+
+## 2026-12-23 · Fase 11c: Centro
+- Arte: calles del centro a la tarde, sin negocios ni carteles reales. Paleta propia: cielo celeste que se entibia abajo, fachadas de colores pastel con balcones, persianas verdes y toldos a rayas. El suelo es la vereda de baldosas claras con cordón sobre adoquines grises (20×10). Parallax: cielo, nubes, edificios altos con bruma y la cuadra de enfrente (aclarada hacia el cielo para que los objetos del frente se lean); debajo, la vereda de enfrente y la calle, que se ven al caer en una zanja.
+- Decoración: lapachos rosados y fresnos con cantero, faroles de dos brazos, kiosco de diarios, parada de colectivo, bancos, carteles de negocio colgados de los balcones, bicicleta, vallas de obra, maceteros, buzón y tachos.
+- Baldosas flojas (`LooseTile`, objeto `baldosa`): al pisarlas salpican agua y frenan (la velocidad baja al 55 %). Se rearman solas. Avisan con un color más oscuro, una rajadura y agua en las juntas.
+- Semáforos (`Crosswalk`, objeto `semaforo`): senda peatonal con asfalto y rayas. Verde (se cruza), titila (aviso) y rojo: pasa una fila de autos (lastiman). Bocina al ponerse en rojo. Se desfasan con `desfase`.
+- Toldos (`Awning`, objeto `toldo`): sólidos solo desde arriba. Al pisarlos rebotan fuerte hacia arriba (9 px/frame) y se hunden un momento. Llevan a los balcones, la ruta alta con premios.
+- Carritos de súper (`Cart`, objeto `carrito`): plataformas que van y vienen sobre un tablón de obra que cruza una zanja; frenan en cada punta y llevan a quien esté arriba.
+- Bolsas de basura (`TrashBag`, enemigo `bolsa`): esperan, se agachan y saltan hacia Arenita cuando la ven. No saltan a un pozo ni se alejan más de 200 px de su lugar (en ese caso saltan en el lugar). Palomas y ratas completan los enemigos.
+- Jefe "La Aspiradora en colectivo blindado", en una terminal plana de una pantalla:
+  - Estaciona en una punta mirando al centro. La Aspiradora sale por la escotilla del techo (atrás) y tira conos en arco hacia Arenita: ahí se le pega, saltando alto por encima del frente. Un golpe por parada.
+  - Se mete, bocinazo con faros (aviso) y embiste hasta la otra punta: hay que saltarlo. Frena, da la vuelta y repite.
+  - 8 golpes; con menos vida estaciona menos, tira más seguido y embiste más rápido. Al final La Aspiradora sale volando por la escotilla.
+- Música: tema propio en Fa mayor, 138 bpm, con bajo que camina y batería sincopada.
+- Atajos 7/8 para los actos del Centro. El cierre del Túnel ahora anuncia el Centro (sin "Muy pronto"); el del Centro anuncia los Techos ("Muy pronto").

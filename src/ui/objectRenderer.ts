@@ -38,6 +38,10 @@ export class ObjectRenderer {
   private cars: [Phaser.GameObjects.Image, Phaser.GameObjects.Image][] = [];
   /** Lo que se redibuja cada cuadro: luces de los autos que vienen y filtraciones. */
   private fx: Phaser.GameObjects.Graphics | null = null;
+  /** Toldos, semáforos y baldosas (detrás de los personajes). */
+  private street: Phaser.GameObjects.Graphics | null = null;
+  private carts: Phaser.GameObjects.Image[] = [];
+  private crossCars: [Phaser.GameObjects.Image, Phaser.GameObjects.Image][][] = [];
   private falling: Phaser.GameObjects.Image[][] = [];
   private loose: Phaser.GameObjects.Image[] = [];
   private sparkles: Sparkle[] = [];
@@ -110,6 +114,24 @@ export class ObjectRenderer {
       back.setVisible(driving).setFrame(`carBack${spin}`).setFlipX(flip).setPosition(Math.round(c.carX - c.dir * 16), c.floor);
       front.setVisible(driving).setFrame(`carFront${spin}`).setFlipX(flip).setPosition(Math.round(c.carX + c.dir * 16), c.floor);
     });
+    world.carts.forEach((c, i) => this.carts[i]?.setPosition(Math.round(c.x), c.floor).setFrame(`cart${Math.floor(c.spin / 4) % 2}`));
+    world.crosswalks.forEach((c, i) => {
+      const pool = this.crossCars[i];
+      if (!pool) return;
+      while (pool.length < c.cars.length) pool.push([this.add(0, c.floor, 'carBack0', DEPTH.front), this.add(0, c.floor, 'carFront0', DEPTH.front)]);
+      const spin = Math.floor(c.t / 3) % 2;
+      pool.forEach(([back, front], k) => {
+        const x = c.cars[k];
+        const on = x !== undefined;
+        back.setVisible(on);
+        front.setVisible(on);
+        if (x === undefined) return;
+        const flip = c.dir < 0;
+        back.setFrame(`carBack${spin}`).setFlipX(flip).setPosition(Math.round(x - c.dir * 16), c.floor);
+        front.setFrame(`carFront${spin}`).setFlipX(flip).setPosition(Math.round(x + c.dir * 16), c.floor);
+      });
+    });
+    this.renderStreet(world, ticks);
     this.renderFx(world, ticks);
     this.renderLoose(world, ticks);
     this.renderSparkles();
@@ -155,6 +177,53 @@ export class ObjectRenderer {
       // Salpicadura en el piso.
       g.fillStyle(0xbfe6fa, 0.9);
       for (let k = -2; k <= 2; k++) g.fillRect(l.x + k * 4 + ((l.t >> 2) % 2), l.floor - 3 - (2 - Math.abs(k)) * 2, 2, 2);
+    }
+  }
+
+  /** Toldos a rayas (se hunden al rebotar), semáforos y las salpicaduras de las baldosas. */
+  private renderStreet(world: ObjectWorld, ticks: number): void {
+    const g = this.street;
+    if (!g) return;
+    g.clear();
+    for (const a of world.awnings) {
+      const sag = Math.round((a.anim / OBJ.awning.animFrames) * 4);
+      const { x0, x1, y0 } = a.bounds;
+      // Soportes hasta la pared y la tela a rayas con el borde festoneado.
+      g.fillStyle(0x4a3a44, 1).fillRect(x0, y0 - 2, 2, 4).fillRect(x1 - 2, y0 - 2, 2, 4);
+      for (let x = x0; x < x1; x += 8) {
+        const stripe = ((x - x0) / 8) % 2 === 0;
+        g.fillStyle(stripe ? 0xe8503f : 0xfff4e2, 1).fillRect(x, y0 + sag, Math.min(8, x1 - x), 6);
+        g.fillStyle(stripe ? 0xb8302f : 0xd6c2a6, 1).fillRect(x + 1, y0 + sag + 6, Math.min(6, x1 - x - 1), 2);
+      }
+      g.fillStyle(0x2a1c24, 1).fillRect(x0, y0 + sag - 1, x1 - x0, 1);
+    }
+    for (const c of world.crosswalks) {
+      // Poste con el semáforo peatonal: verde (caminando), titilando y rojo.
+      const x = c.lightX + (c.dir > 0 ? -14 : 10);
+      const y = c.floor - 46;
+      g.fillStyle(0x3c4050, 1).fillRect(x + 1, y + 18, 2, 28);
+      g.fillStyle(0x2a1c24, 1).fillRect(x - 3, y - 1, 10, 20);
+      g.fillStyle(0x1c1f2a, 1).fillRect(x - 2, y, 8, 18);
+      const blinkOn = reduceFlashes() || Math.floor(ticks / 8) % 2 === 0;
+      const red = c.state === 'traffic';
+      const green = c.state === 'walk' || (c.state === 'blink' && blinkOn);
+      g.fillStyle(red ? 0xff4a3a : 0x5a2a2a, 1).fillRect(x - 1, y + 2, 6, 6);
+      g.fillStyle(green ? 0x6af0a0 : 0x1e4a34, 1).fillRect(x - 1, y + 10, 6, 6);
+    }
+    for (const t of world.tiles) {
+      // La baldosa floja: más oscura, rajada y con agua en las juntas.
+      g.fillStyle(0x9a8a74, 1).fillRect(t.x, t.floor, OBJ.tile.width, 5);
+      g.fillStyle(0xc8b89e, 1).fillRect(t.x + 1, t.floor, OBJ.tile.width - 2, 4);
+      g.fillStyle(0x7a6a5e, 1).fillRect(t.x + 4, t.floor + 1, 4, 1).fillRect(t.x + 8, t.floor + 2, 4, 1);
+      g.fillStyle(0x8ab4d0, 1).fillRect(t.x, t.floor + 4, 3, 1).fillRect(t.x + OBJ.tile.width - 3, t.floor + 4, 3, 1);
+      if (t.splash <= 0) continue;
+      const k = OBJ.tile.splash - t.splash;
+      g.fillStyle(0x8a9aa8, 0.9);
+      for (let d = -2; d <= 2; d++) {
+        const px = t.x + OBJ.tile.width / 2 + d * 4 + d * k * 0.6;
+        const py = t.floor - 2 - (3 - Math.abs(d)) * k * 0.9 + k * k * 0.08;
+        if (py < t.floor) g.fillRect(Math.round(px), Math.round(py), 2, 2);
+      }
     }
   }
 
@@ -219,6 +288,28 @@ export class ObjectRenderer {
     this.bridges = world.bridges.map((b) => b.planks.map((p) => this.add(p.x + CHUNK / 2, p.bounds.y1, 'bridgePlank', DEPTH.back)));
     this.bowls = world.bowls.map((b) => this.add(b.x, b.y, 'bowl0', DEPTH.back));
     this.cars = world.cars.map((c) => [this.add(0, c.floor, 'carBack0', DEPTH.front), this.add(0, c.floor, 'carFront0', DEPTH.front)]);
+    // Sendas peatonales: asfalto con rayas blancas (fijas), sobre el cordón de la vereda.
+    for (const c of world.crosswalks) {
+      g.fillStyle(0x2b1d2e, 1).fillRect(c.x0, c.floor, c.x1 - c.x0, 8);
+      g.fillStyle(0x5a5664, 1).fillRect(c.x0 + 1, c.floor, c.x1 - c.x0 - 2, 7);
+      for (let x = c.x0 + 6; x < c.x1 - 10; x += 14) {
+        g.fillStyle(0xf4f0e6, 1).fillRect(x, c.floor, 8, 6);
+        g.fillStyle(0xc8c4bc, 1).fillRect(x, c.floor + 5, 8, 1);
+      }
+    }
+    // Los carritos andan sobre un tablón de obra (de punta a punta de su recorrido).
+    for (const c of world.carts) {
+      const x0 = c.x0 - OBJ.cart.halfWidth - 8;
+      const x1 = c.x1 + OBJ.cart.halfWidth + 8;
+      g.fillStyle(0x2b1d2e, 1).fillRect(x0, c.floor, x1 - x0, 6);
+      g.fillStyle(0xb47c4e, 1).fillRect(x0 + 1, c.floor + 1, x1 - x0 - 2, 4);
+      g.fillStyle(0xe0a874, 1).fillRect(x0 + 1, c.floor + 1, x1 - x0 - 2, 1);
+      for (let x = x0 + 12; x < x1 - 4; x += 24) g.fillStyle(0x845634, 1).fillRect(x, c.floor + 2, 1, 3);
+    }
+    this.carts = world.carts.map((c) => this.add(c.x, c.floor, 'cart0', DEPTH.back));
+    this.crossCars = world.crosswalks.map(() => []);
+    this.street = this.scene.add.graphics().setDepth(DEPTH.back);
+    this.images.push(this.street);
     this.fx = this.scene.add.graphics().setDepth(DEPTH.front);
     this.images.push(this.fx);
     this.falling = world.bowls.map(() => Array.from({ length: FALLING_KIBBLES }, () => this.add(0, 0, 'fallingKibble', DEPTH.back)));

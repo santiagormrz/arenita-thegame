@@ -6,7 +6,9 @@ import { HarpoonBoat } from '../entities/bosses/HarpoonBoat';
 import { Mower } from '../entities/bosses/Mower';
 import { MOWER_BASE, TRUCK_BASE, TRUCK_LEFT, BOSS_FRAME_W } from '../art/sprites/boss';
 import { Truck } from '../entities/bosses/Truck';
-import { TRUCK } from '../entities/bosses/bossConstants';
+import { BUS, TRUCK } from '../entities/bosses/bossConstants';
+import { Bus } from '../entities/bosses/Bus';
+import { BUS_BASE } from '../art/sprites/boss';
 
 /** El jefe va con los personajes; el agua (más adelante) tapa la parte hundida del casco. */
 const DEPTH = { boat: 1.4, pilot: 1.6, harpoon: 2.5 } as const;
@@ -28,6 +30,8 @@ export class BossRenderer {
   private readonly mower: Phaser.GameObjects.Image;
   private readonly clumps: Phaser.GameObjects.Image[] = [];
   private readonly truck: Phaser.GameObjects.Image;
+  private readonly bus: Phaser.GameObjects.Image;
+  private readonly cones: Phaser.GameObjects.Image[] = [];
   private readonly tires: Phaser.GameObjects.Image[] = [];
   /** Rayas de la ruta (abajo de los personajes). */
   private readonly road: Phaser.GameObjects.Graphics;
@@ -39,12 +43,17 @@ export class BossRenderer {
     this.rope = scene.add.graphics().setDepth(DEPTH.harpoon - 0.1);
     this.mower = scene.add.image(0, 0, this.key, 'mower0').setDepth(DEPTH.boat).setVisible(false);
     this.truck = scene.add.image(0, 0, this.key, 'truck0').setDepth(DEPTH.boat).setVisible(false);
+    this.bus = scene.add.image(0, 0, this.key, 'bus0').setDepth(DEPTH.boat).setVisible(false);
     this.road = scene.add.graphics().setDepth(0.4);
   }
 
   render(b: BossBase | null, ticks: number): void {
     this.rope.clear();
     this.road.clear();
+    if (!(b instanceof Bus)) {
+      this.bus.setVisible(false);
+      for (const c of this.cones) c.setVisible(false);
+    }
     if (!(b instanceof Truck)) {
       this.truck.setVisible(false);
       for (const t of this.tires) t.setVisible(false);
@@ -52,6 +61,10 @@ export class BossRenderer {
     if (b instanceof HarpoonBoat) {
       this.mower.setVisible(false);
       this.renderBoat(b, ticks);
+    } else if (b instanceof Bus) {
+      for (const o of [this.boat, this.harpoon, this.mower]) o.setVisible(false);
+      for (const c of this.clumps) c.setVisible(false);
+      this.renderBus(b, ticks);
     } else if (b instanceof Truck) {
       for (const o of [this.boat, this.harpoon, this.mower]) o.setVisible(false);
       for (const c of this.clumps) c.setVisible(false);
@@ -60,6 +73,32 @@ export class BossRenderer {
       for (const o of [this.boat, this.harpoon]) o.setVisible(false);
       this.renderMower(b instanceof Mower ? b : null, ticks);
     }
+  }
+
+  /** El colectivo, los faros del bocinazo, La Aspiradora en la escotilla y los conos. */
+  private renderBus(b: Bus, ticks: number): void {
+    const visible = b.visible;
+    this.bus.setVisible(visible);
+    for (const c of this.cones) c.setVisible(false);
+    if (!visible) {
+      this.pilot.setVisible(false);
+      return;
+    }
+    const floor = b.arena.floor;
+    const moving = b.phase === 'intro' || b.phase === 'escape' || (b.engaged && b.mode === 'charge');
+    const spin = moving ? Math.floor(ticks / 3) % 2 : 0;
+    const shake = b.honking ? (ticks % 4 < 2 ? 1 : -1) : b.phase === 'defeated' ? (ticks % 6 < 3 ? 1 : 0) : 0;
+    this.bus.setFrame(`bus${spin}`).setPosition(Math.round(b.x) + shake, floor - BUS_BASE).setFlipX(b.facing < 0);
+    // Faros del bocinazo (aviso): titilan, fijos con "reducir destellos".
+    if (b.honking && (reduceFlashes() || Math.floor(ticks / 5) % 2 === 0)) {
+      const fx = b.x + b.facing * (BUS.bodyHalfWidth + 2);
+      this.rope.fillStyle(0xfff2a0, 0.35).fillTriangle(fx, floor - 17, fx + b.facing * 70, floor - 32, fx + b.facing * 70, floor - 2);
+      this.rope.fillStyle(0xffffe0, 1).fillRect(fx - 2, floor - 19, 4, 4);
+    }
+    if (b.hatch > 0.2 || b.phase === 'escape') this.pilotPose(b, false, ticks, b.pilotX, b.pilotY, b.facing > 0);
+    else this.pilot.setVisible(false);
+    while (this.cones.length < b.cones.length) this.cones.push(this.scene.add.image(0, 0, this.key, 'cone').setDepth(DEPTH.harpoon));
+    b.cones.forEach((c, i) => this.cones[i]?.setVisible(true).setPosition(Math.round(c.x), Math.round(c.y)).setAngle((ticks * 14 * Math.sign(c.vx || 1)) % 360));
   }
 
   /** El camión, las cubiertas, las luces de freno y las rayas de la ruta que corre. */

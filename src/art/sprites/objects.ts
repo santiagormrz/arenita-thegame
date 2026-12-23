@@ -399,6 +399,40 @@ function half(r: Raster, side: 0 | 1): Raster {
 }
 
 // ---------------------------------------------------------------------------
+// Carrito de súper (32 de ancho): canasta de alambre, manija roja y cuatro rueditas.
+
+function cartFrame(spin: number): Raster {
+  const r = blank();
+  const top = FLOOR - 22;
+  const bottom = FLOOR - 7;
+  // Canasta: trapecio de alambre (más ancho arriba), con el borde de arriba más grueso.
+  for (let y = top; y <= bottom; y++) {
+    const k = (y - top) / (bottom - top);
+    const xa = Math.round(1 + k * 3);
+    const xb = Math.round(30 - k * 1);
+    for (let x = xa; x <= xb; x++) {
+      const edge = y <= top + 1 || y === bottom || x === xa || x === xb;
+      const grid = (x - xa) % 5 === 0 || (y - top) % 5 === 0;
+      if (edge) r.set(x, y, y === top ? t(METAL, 0) : y === top + 1 ? t(METAL, 1) : OUTLINE);
+      else if (grid) r.set(x, y, t(METAL, 2));
+    }
+  }
+  // Manija roja atrás (a la izquierda) y la base.
+  rect(r, 0, top - 2, 1, top + 1, () => t(RED, 1));
+  rect(r, 4, FLOOR - 6, 28, FLOOR - 5, (_x, y) => t(METAL, y === FLOOR - 6 ? 2 : 3));
+  // Rueditas.
+  for (const cx of [7, 25]) {
+    for (let y = FLOOR - 4; y <= FLOOR; y++)
+      for (let x = cx - 2; x <= cx + 2; x++) {
+        const d = (x - cx) ** 2 + (y - (FLOOR - 2)) ** 2;
+        if (d > 5) continue;
+        r.set(x, y, d < 1 ? t(METAL, 1) : (x + y + spin) % 2 === 0 ? t(TIRE, 0) : t(TIRE, 2));
+      }
+  }
+  return r;
+}
+
+// ---------------------------------------------------------------------------
 // Tazón de Arenita
 
 /** Tazón con `level` de 0 (vacío) a 4 (lleno, con montañita de croquetas). */
@@ -507,6 +541,7 @@ function buildFrames(): SpriteFrame[] {
     const car = carRaster(i);
     f.push({ name: `carBack${i}`, raster: half(car, 0) }, { name: `carFront${i}`, raster: half(car, 1) });
   }
+  for (let i = 0; i < 2; i++) f.push({ name: `cart${i}`, raster: cartFrame(i) });
   for (let i = 0; i <= 4; i++) f.push({ name: `bowl${i}`, raster: bowlFrame(i) });
   f.push({ name: 'fallingKibble', raster: fallingKibbleFrame() });
   for (let i = 0; i < 2; i++) f.push({ name: `shield${i}`, raster: shieldFrame(i) });

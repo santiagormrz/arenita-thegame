@@ -47,10 +47,14 @@ Los objetos "de piso" se ubican con un punto **en el piso** (o un rectángulo cu
 | `tubo` | rectángulo | `dir`: `izquierda` \| `derecha`; adentro se rueda sí o sí a toda velocidad |
 | `autos` | rectángulo | borde de abajo = piso del carril; `dir`: hacia dónde van; `desfase` (frames) |
 | `filtracion` | rectángulo | borde de arriba = grieta del techo, de abajo = piso; `desfase` (frames) |
+| `baldosa` | rectángulo | borde de abajo = piso; una baldosa floja cada 16 px de ancho (salpica y frena al pisarla) |
+| `semaforo` | rectángulo = la senda peatonal | borde de abajo = piso; `dir`: de dónde vienen los autos (`izquierda` \| `derecha`); `desfase` (frames) |
+| `toldo` | rectángulo | borde de arriba = la tela (se rebota al pisarlo); ancho por defecto 48 |
+| `carrito` | rectángulo = recorrido | borde de abajo = piso por el que anda; va y viene de punta a punta |
 | `pelota` | punto o rectángulo | — trigger del evento de Alaska (se usa la x del centro) |
-| `enemigo` | punto (centro) | `tipo`: `aspiradora` \| `mosquito` \| `pescado` \| `paloma` \| `rata` \| `chicharra` \| `cucaracha` |
+| `enemigo` | punto (centro) | `tipo`: `aspiradora` \| `mosquito` \| `pescado` \| `paloma` \| `rata` \| `chicharra` \| `cucaracha` \| `bolsa` |
 | `agua` | rectángulo | `y` = superficie |
 | `cambio-capa` | rectángulo | `izquierda`, `derecha`: `A` \| `B` (plano al cruzarlo hacia cada lado) |
-| `jefe` | rectángulo = la arena (un ancho de pantalla, 424 px); su borde de arriba es el piso | `tipo`: `lancha` (`superficie`: y del agua del canal, por defecto piso + 16) \| `cortadora` (el rectángulo va del llano de arriba al de abajo) \| `camion` |
+| `jefe` | rectángulo = la arena (un ancho de pantalla, 424 px); su borde de arriba es el piso | `tipo`: `lancha` (`superficie`: y del agua del canal, por defecto piso + 16) \| `cortadora` (el rectángulo va del llano de arriba al de abajo) \| `camion` \| `colectivo` |
 
 Los errores leves (un tipo desconocido, una propiedad inválida) se avisan por consola y el objeto se ignora; un mapa sin `inicio` o con tiles que no son de 16 px no carga.

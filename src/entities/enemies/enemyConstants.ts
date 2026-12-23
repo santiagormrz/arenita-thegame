@@ -89,6 +89,22 @@ export const ENEMY = {
     gravity: 0.25,
     maxFall: 6,
   },
+  bag: {
+    halfWidth: 9,
+    halfHeight: 9,
+    /** Se prepara a saltar si Arenita está a esta distancia (y más o menos a su altura). */
+    sight: 140,
+    sightHeight: 80,
+    /** Aviso (se achata) y descanso después de caer (frames). */
+    crouch: 20,
+    rest: 34,
+    /** Salto: velocidad hacia Arenita, impulso hacia arriba y gravedad. */
+    hopX: 1.8,
+    hopY: 4.6,
+    gravity: 0.25,
+    /** No se aleja de su lugar más que esto. */
+    leash: 200,
+  },
   cicada: {
     halfWidth: 8,
     halfHeight: 8,

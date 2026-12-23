@@ -142,4 +142,37 @@ export const OBJ = {
     push: 0.5,
     airDrag: 0.94,
   },
+  tile: {
+    /** Ancho de la baldosa floja (px). */
+    width: 16,
+    /** Al pisarla salpica y frena: la velocidad se multiplica por esto (una vez). */
+    drag: 0.55,
+    /** Frames que dura la salpicadura (dibujo) y que tarda en volver a salpicar sin nadie encima. */
+    splash: 24,
+    rearm: 20,
+  },
+  crosswalk: {
+    /** Frames de cada luz: verde (se cruza), titila (aviso) y rojo (pasan autos). */
+    walk: 150,
+    blink: 60,
+    traffic: 200,
+    /** Autos en rojo: velocidad, separación entre autos y caja (como los del Túnel). */
+    speed: 5,
+    gap: 120,
+  },
+  awning: {
+    /** Toldo: alto de la tela (px) y velocidad con la que tira hacia arriba. */
+    thickness: 6,
+    power: 9,
+    /** Frames que queda hundido (dibujo). */
+    animFrames: 14,
+  },
+  cart: {
+    /** Carrito de súper: medio ancho, alto de la canasta (lo que se pisa) y velocidad. */
+    halfWidth: 16,
+    height: 22,
+    speed: 1.4,
+    /** Frames que se queda quieto en cada punta. */
+    pause: 40,
+  },
 } as const;
