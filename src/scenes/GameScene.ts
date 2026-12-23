@@ -16,6 +16,9 @@ import { companionOverride } from '../entities/companion/companionAnim';
 import { PlaySession, type GameEvent } from '../game/PlaySession';
 import type { ArrivalEvent } from '../game/arrival';
 import { specialStageFor } from '../game/special/entry';
+import { DustFx } from '../game/fx/DustFx';
+import { SHAKE } from '../game/fx/fxConstants';
+import { ScreenShake } from '../game/fx/ScreenShake';
 import type { SpecialSceneData } from './SpecialScene';
 import { FIRST_LEVEL, levelEntry, SANDBOX_LEVEL } from '../levels/catalog';
 import type { Level } from '../levels/Level';
@@ -137,6 +140,17 @@ export interface GameSceneData {
   carry?: RunCarry;
 }
 
+/** Qué eventos sacuden la pantalla, y cuánto. */
+function shakeFor(e: GameEvent): { power: number; frames: number } | null {
+  if (e.type === 'hurt') return SHAKE.hurt;
+  if (e.type === 'death') return SHAKE.death;
+  if (e.type !== 'boss') return null;
+  if (e.what === 'hit') return SHAKE.bossHit;
+  if (e.what === 'blast') return SHAKE.bossBlast;
+  if (e.what === 'defeated') return SHAKE.bossDefeated;
+  return null;
+}
+
 /** Un nivel jugable: un acto de Tiled o el sandbox de pruebas. */
 export class GameScene extends Phaser.Scene {
   private levelId = FIRST_LEVEL;
@@ -180,6 +194,10 @@ export class GameScene extends Phaser.Scene {
   private dazeStars: Phaser.GameObjects.Graphics | null = null;
   private water: WaterRenderer | null = null;
   private flyText!: Phaser.GameObjects.BitmapText;
+  private readonly shake = new ScreenShake();
+  /** Polvo de Arenita y de Alaska. */
+  private dust: DustFx[] = [];
+  private dustGfx!: Phaser.GameObjects.Graphics;
   private helpText!: Phaser.GameObjects.BitmapText;
 
   constructor() {
@@ -199,6 +217,7 @@ export class GameScene extends Phaser.Scene {
     this.parallax = null;
     this.water = null;
     this.stars = [];
+    this.dust = [new DustFx(), new DustFx()];
   }
 
   create(): void {
@@ -257,6 +276,7 @@ export class GameScene extends Phaser.Scene {
     this.shieldSprite = effect('shield0');
     this.stars = [effect('star0'), effect('star1'), effect('star2')];
     this.debugGfx = this.add.graphics().setDepth(10);
+    this.dustGfx = this.add.graphics().setDepth(2.5);
 
     this.hud = new Hud(this);
     this.tally = new TallyPanel(this, level.name);
@@ -459,14 +479,34 @@ export class GameScene extends Phaser.Scene {
         const name = BOSS_SFX[e.what];
         if (name) this.audio.play(name);
       }
+      const kick = shakeFor(e);
+      if (kick) this.shake.kick(kick);
       if (e.type === 'race') this.audio.play(e.what === 'start' ? 'menuSelect' : 'escape');
       if (e.type === 'ball') this.audio.play(BALL_SFX[e.what], e.what === 'bounce' ? Math.min(1, e.speed / BALL_LOUD_SPEED) : 1);
     }
 
+    this.shake.enabled = services().profile.data.options.screenShake;
+    this.shake.step();
+    this.dust[0]?.observe(s.body);
+    this.dust[1]?.observe(s.companion.body);
     this.arenita.step(s.body, s.eating ? 'eat' : this.celebrating(s.body) ? 'celebrate' : null);
     // Alaska se sienta moviendo la cola mientras Arenita come, y después festeja.
     const alaskaSits = s.arrival?.phase === 'eat' && s.companion.body.grounded && Math.abs(s.companion.body.gsp) < 0.1;
     this.alaska.step(s.companion.body, companionOverride(s.companion) ?? (alaskaSits ? 'eat' : this.celebrating(s.companion.body) ? 'celebrate' : null));
+  }
+
+  /** Nubecitas de polvo: círculos claros que crecen y se desvanecen. */
+  private renderDust(): void {
+    const g = this.dustGfx.clear();
+    for (const d of this.dust)
+      for (const p of d.puffs) {
+        const { radius, alpha } = DustFx.look(p);
+        const x = Math.round(p.x);
+        const y = Math.round(p.y - radius / 2);
+        // Borde oscuro para que se vea también sobre pisos claros.
+        g.fillStyle(0x5a4a44, alpha * 0.7).fillCircle(x, y, radius + 1);
+        g.fillStyle(0xfff6e8, alpha).fillCircle(x, y, radius);
+      }
   }
 
   /** Mareada: tres estrellitas girando sobre la cabeza de Arenita. */
@@ -488,7 +528,9 @@ export class GameScene extends Phaser.Scene {
     const p = s.body;
     const camX = Math.round(s.cam.x);
     const camY = Math.round(s.cam.y);
-    this.cameras.main.setScroll(camX, camY);
+    const shake = this.shake.offset;
+    this.cameras.main.setScroll(camX + shake.x, camY + shake.y);
+    this.renderDust();
     this.backdrop?.setTilePosition(Math.floor(camX * 0.25), Math.floor(camY * 0.25));
     this.parallax?.update(camX + (s.bossFight?.boss.travelled ?? 0), camY);
     this.water?.render(s.objects, s.ticks, { x: camX, y: camY, width: GAME_WIDTH, height: GAME_HEIGHT });

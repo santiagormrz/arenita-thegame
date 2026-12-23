@@ -22,6 +22,8 @@ export interface Options {
   sfx: number;
   /** Evita los titileos rápidos (daño, jefe, avisos en rojo). */
   reduceFlashes: boolean;
+  /** Sacudir la pantalla con los golpes fuertes (se puede apagar). */
+  screenShake: boolean;
 }
 
 export interface ActRecord {
@@ -48,7 +50,7 @@ export interface KeyValueStore {
 }
 
 export function defaultOptions(): Options {
-  return { music: DEFAULT_MUSIC_VOLUME, sfx: DEFAULT_SFX_VOLUME, reduceFlashes: false };
+  return { music: DEFAULT_MUSIC_VOLUME, sfx: DEFAULT_SFX_VOLUME, reduceFlashes: false, screenShake: true };
 }
 
 export function emptySave(): SaveData {
@@ -80,6 +82,7 @@ export function parseSave(raw: unknown): SaveData {
       music: (typeof raw.version !== 'number' || raw.version < 2) && o.music === OLD_DEFAULT_MUSIC ? d.music : clampVolume(o.music, d.music),
       sfx: clampVolume(o.sfx, d.sfx),
       reduceFlashes: typeof o.reduceFlashes === 'boolean' ? o.reduceFlashes : d.reduceFlashes,
+      screenShake: typeof o.screenShake === 'boolean' ? o.screenShake : d.screenShake,
     };
   }
   if (typeof raw.ovillos === 'number' && Number.isFinite(raw.ovillos)) out.ovillos = Math.max(0, Math.min(OVILLOS, Math.floor(raw.ovillos)));

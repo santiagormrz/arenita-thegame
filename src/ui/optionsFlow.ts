@@ -19,7 +19,7 @@ const CAPTURE_COOLDOWN = 12;
 const CANCEL_KEY = 'Escape';
 
 /**
- * Opciones (volúmenes, pantalla completa, reducir destellos) y remapeo de teclas del jugador 1.
+ * Opciones (volúmenes, pantalla completa, reducir destellos, sacudir la pantalla) y remapeo de teclas del jugador 1.
  * Lo usan el título y la pausa. Escucha el teclado del navegador directamente para dos cosas que
  * necesitan el evento: leer la tecla nueva y pedir la pantalla completa (solo se puede desde un
  * evento del usuario).
@@ -86,6 +86,7 @@ export class OptionsFlow {
       if (e.id === 'music' && typeof e.value === 'number') opts.music = e.value;
       else if (e.id === 'sfx' && typeof e.value === 'number') opts.sfx = e.value;
       else if (e.id === 'flashes' && typeof e.value === 'boolean') opts.reduceFlashes = e.value;
+      else if (e.id === 'shake' && typeof e.value === 'boolean') opts.screenShake = e.value;
       else return false; // la pantalla completa se cambia en el evento del teclado
       profile.persist();
       this.onChange(e);
@@ -160,6 +161,7 @@ export class OptionsFlow {
       { kind: 'slider', id: 'sfx', label: 'Efectos', value: o.sfx, max: VOLUME_STEPS },
       { kind: 'toggle', id: 'fullscreen', label: 'Pantalla completa', value: services().fullscreen.active() },
       { kind: 'toggle', id: 'flashes', label: 'Reducir destellos', value: o.reduceFlashes },
+      { kind: 'toggle', id: 'shake', label: 'Sacudir la pantalla', value: o.screenShake },
       { kind: 'action', id: 'keys', label: 'Teclas' },
       { kind: 'action', id: 'back', label: 'Volver' },
     ]);
