@@ -13,6 +13,7 @@ import { GameScene, type GameSceneData } from './scenes/GameScene';
 import { SpriteViewerScene } from './scenes/SpriteViewerScene';
 import { TitleScene } from './scenes/TitleScene';
 import { EndingScene } from './scenes/EndingScene';
+import { SpecialScene, type SpecialSceneData } from './scenes/SpecialScene';
 import { CreditsScene } from './scenes/CreditsScene';
 import { newRun } from './game/run';
 
@@ -57,7 +58,7 @@ const game = new Phaser.Game({
   audio: { disableWebAudio: false },
   scale: { mode: Phaser.Scale.NONE, autoCenter: Phaser.Scale.NO_CENTER },
   fps: { target: 60, smoothStep: false },
-  scene: [BootScene, TitleScene, GameScene, EndingScene, CreditsScene, SpriteViewerScene, DebugScene],
+  scene: [BootScene, TitleScene, GameScene, SpecialScene, EndingScene, CreditsScene, SpriteViewerScene, DebugScene],
   banner: false,
 });
 
@@ -104,7 +105,17 @@ installSystemKeys({
   act12: () => playLevel('vicoer-2'),
   act13: () => playLevel('casa-1'),
   sandbox: () => playLevel('sandbox'),
+  special: () => playSpecial(),
 });
+
+/** Atajo de prueba: la etapa especial del próximo ovillo (al terminar, vuelve al título). */
+function playSpecial(): void {
+  const scenes = game.scene;
+  if (!scenes.isActive(SceneKey.Title) && !scenes.isActive(SceneKey.Game) && !scenes.isActive(SceneKey.Special)) return;
+  for (const k of [SceneKey.Title, SceneKey.Game, SceneKey.SpriteViewer, SceneKey.Special]) scenes.stop(k);
+  const data: SpecialSceneData = { index: Math.min(6, services().profile.data.ovillos), carry: newRun(), next: null, ending: false };
+  scenes.start(SceneKey.Special, data);
+}
 
 /** Atajo de prueba: salta a un nivel desde el juego o desde el título. */
 function playLevel(level: string): void {

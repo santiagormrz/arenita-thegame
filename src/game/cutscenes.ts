@@ -128,6 +128,19 @@ export const CUTSCENES = {
     { kind: 'wait', frames: 90 },
     { kind: 'card', title: 'Fin', frames: 180 },
   ],
+  /** Final verdadero: con los siete ovillos de lana de las etapas especiales. */
+  finaleTrue: [
+    { kind: 'wait', frames: 60 },
+    { kind: 'say', speaker: 'santi', text: '¡Ahí están mis chicas! Qué viaje, ¿eh? Cruzaron la ciudad entera.' },
+    { kind: 'say', speaker: 'santi', text: '¿Y esto? ¿Siete ovillos de lana, de todos los colores? ¿De dónde los sacaron?' },
+    { kind: 'say', speaker: 'alaska', text: '¡Guau! ¡Guau!' },
+    { kind: 'say', speaker: 'santi', text: 'Ya sé qué hacer con ellos: les voy a tejer una manta para la alfombra.' },
+    { kind: 'say', speaker: 'narrador', text: 'Y así fue: con los siete ovillos, Santi tejió una manta de colores.' },
+    { kind: 'say', speaker: 'arenita', text: 'Prrrr... prrrr...' },
+    { kind: 'say', speaker: 'narrador', text: 'Desde esa noche, Arenita y Alaska duermen juntas en su manta, soñando con la próxima vuelta por Paraná.' },
+    { kind: 'wait', frames: 90 },
+    { kind: 'card', title: 'Fin verdadero', subtitle: '¡Gracias por juntar los siete ovillos!', frames: 220 },
+  ],
   centroEnd: [
     { kind: 'card', title: '¡Zona Centro superada!', frames: 150 },
     { kind: 'say', speaker: 'narrador', text: 'Cae la noche. La Aspiradora huyó por los techos, donde la espera la banda de gatos.' },

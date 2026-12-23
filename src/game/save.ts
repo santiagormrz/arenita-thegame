@@ -8,6 +8,8 @@ export const SAVE_KEY = 'arenita-vuelta-a-casa';
 /** 2: la música de fábrica bajó de 7 a 3 (los guardados v1 con 7 pasan a 3). */
 export const SAVE_VERSION = 2;
 const OLD_DEFAULT_MUSIC = 7;
+/** Cuántos ovillos hay (como `BALLOON.ovillos`). */
+export const OVILLOS = 7;
 
 /** Volúmenes en pasos de 0 a VOLUME_STEPS. */
 export const VOLUME_STEPS = 10;
@@ -36,6 +38,8 @@ export interface SaveData {
   options: Options;
   /** Teclas del jugador 1 cambiadas en Opciones (las que no están, quedan por defecto). */
   keys: Partial<Record<Action, string[]>>;
+  /** Ovillos de lana ganados en las etapas especiales (0 a 7); con los 7, el final verdadero. */
+  ovillos: number;
 }
 
 export interface KeyValueStore {
@@ -48,7 +52,7 @@ export function defaultOptions(): Options {
 }
 
 export function emptySave(): SaveData {
-  return { version: SAVE_VERSION, cleared: [], records: {}, options: defaultOptions(), keys: {} };
+  return { version: SAVE_VERSION, cleared: [], records: {}, options: defaultOptions(), keys: {}, ovillos: 0 };
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -78,6 +82,7 @@ export function parseSave(raw: unknown): SaveData {
       reduceFlashes: typeof o.reduceFlashes === 'boolean' ? o.reduceFlashes : d.reduceFlashes,
     };
   }
+  if (typeof raw.ovillos === 'number' && Number.isFinite(raw.ovillos)) out.ovillos = Math.max(0, Math.min(OVILLOS, Math.floor(raw.ovillos)));
   if (isRecord(raw.keys)) {
     for (const a of ACTIONS) {
       const codes = strings(raw.keys[a]);

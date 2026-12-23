@@ -12,6 +12,7 @@ import { Menu, MenuRepeat, type MenuEvent, type MenuItem } from '../game/menu';
 import { newRun } from '../game/run';
 import { isUnlocked } from '../game/save';
 import { ACT_ORDER, FINAL_ACT, FIRST_LEVEL, levelEntry, SANDBOX_LEVEL, ZONES } from '../levels/catalog';
+import { ensureBalloonArt, YARN_COLORS } from '../ui/balloonArt';
 import { MenuView } from '../ui/menuView';
 import { OptionsFlow } from '../ui/optionsFlow';
 import { ParallaxBackground } from '../ui/parallax';
@@ -70,6 +71,15 @@ export class TitleScene extends Phaser.Scene {
     };
     logo(44, 'ARENITA', 5, 0xffd39a);
     logo(78, 'Vuelta a casa', 2, 0x9cd8ff);
+    // Los ovillos de lana ganados (los que faltan, en sombra).
+    const ovillos = services().profile.data.ovillos;
+    if (ovillos > 0) {
+      ensureBalloonArt(this);
+      YARN_COLORS.forEach((_, i) => {
+        const img = this.add.image(GAME_WIDTH / 2 + (i - 3) * 16, 100, `yarn${i}`).setScrollFactor(0);
+        if (i >= ovillos) img.setTint(0x3a2a4a).setAlpha(0.6);
+      });
+    }
     this.press = pixelText(this, GAME_WIDTH / 2, 124, 'Apretá Enter o Saltar', 0xffffff).setOrigin(0.5).setScrollFactor(0);
     pixelText(this, GAME_WIDTH - 4, GAME_HEIGHT - 10, 'Paraná, Entre Ríos', 0xd8c8e8).setOrigin(1, 0).setScrollFactor(0).setDepth(2);
 

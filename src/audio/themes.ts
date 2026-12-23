@@ -296,6 +296,25 @@ const ENDING: SongDef = {
 };
 
 // ---------------------------------------------------------------------------
+// Etapa especial (el globo): Sol mayor, flotando, con arpegio brillante.
+
+const SPECIAL_CHORDS = ['G', 'Em', 'C', 'D', 'G', 'Em', 'Am', 'D'];
+const SPECIAL: SongDef = {
+  bpm: 120,
+  loop: true,
+  tracks: [
+    {
+      instrument: 'lead',
+      text: `B5 - - - D6 - B5 - | G5 - - - E5 - - - | E5 - G5 - C6 - - - | A5 - - - F#5 - D5 - |
+             G5 - B5 - D6 - - - | E6 - - - B5 - G5 - | A5 - C6 - E6 - C6 - | D6 - - - - - - -`,
+    },
+    { instrument: 'arp', text: arpeggio(SPECIAL_CHORDS, 8) },
+    { instrument: 'bass', text: rockBass(SPECIAL_CHORDS) },
+    { instrument: 'hat', text: repeat('h . h . h . h .', 8) },
+  ],
+};
+
+// ---------------------------------------------------------------------------
 // Título: alegre y luminoso, en Do mayor.
 
 const TITLE_CHORDS = ['C', 'Am', 'F', 'G', 'C', 'Am', 'F/G', 'C'];
@@ -401,6 +420,7 @@ const DEFS = {
   boss: BOSS,
   finalBoss: FINAL_BOSS,
   ending: ENDING,
+  special: SPECIAL,
   invincible: INVINCIBLE,
   gameOver: GAME_OVER,
   actClear: ACT_CLEAR,
