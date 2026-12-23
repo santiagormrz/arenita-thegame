@@ -390,3 +390,8 @@ Revisión pedida después de la Fase 14: que nada quede flotando ni mal superpue
 ## 2026-12-23 · Arenita más chica
 - A pedido, Arenita se dibuja al **75 %** de la referencia (`ARENITA_SCALE`): es una gata al lado de una perra grande y de Santi. De pie mide unos 30 px de alto (antes 40), contra 49 de Alaska y 72 de Santi. Así coincide con su cuerpo físico, que mide 29 px de alto: la física, los sensores y la bolita no cambian.
 - Se achica en código (`downscaleGrid`, `src/art/sprites/downscale.ts`): cada píxel nuevo toma el color que más ocupa en el área original, con prioridad para el contorno. Si se edita la referencia, se achica sola.
+
+## 2026-12-23 · Carteles del tutorial que esperan, minúsculas y globo de Santi
+- **Tutorial**: los carteles pasaban de largo corriendo. Ahora (`TipPrompt`, `src/game/tips.ts`) cada consejo sale una vez al llegar a su x (el borde izquierdo del objeto `consejo`), **detiene el juego** y espera a que se lo cierre con Saltar (pasado medio segundo, para no saltearlo con el mismo salto). El salto que lo cierra no hace saltar. Diez paradas: correr y pausa, saltar, croquetas, robots, bolita, tazón, carga, monitores y resortes, Alaska y Santi. El cartel está arriba, a la derecha del HUD, y avisa "Saltar para seguir".
+- **Minúsculas**: la fuente pixel ahora tiene minúsculas (con tildes, ñ y ü) y `normalizeText` ya no pasa todo a mayúsculas. Los textos se ven como están escritos: diálogos, menús, consejos y créditos se leen más cómodos. El HUD, el logo y los carteles que estaban escritos en mayúscula siguen así. Las minúsculas con cola (g, j, p, q, y) usan la octava fila de la celda.
+- **Globo de Santi**: "¡Ahí están mis chicas!" va arriba de la cabeza de Santi (`SPEECH_BOTTOM`), sin taparle la cara.

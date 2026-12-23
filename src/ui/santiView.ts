@@ -10,6 +10,8 @@ import { pixelText } from './text';
 const WAVE_DISTANCE = 320;
 const SPEECH = '¡Ahí están mis chicas!';
 const DEPTH = { santi: 0.5, bowl: 0.6, speech: 8 } as const;
+/** Base del globo de diálogo sobre el piso: arriba de la cabeza de Santi (mide 72 px), sin taparle la cara. */
+const SPEECH_BOTTOM = 78;
 
 /**
  * Santi en la meta: espera, saluda al verlas llegar, se agacha a servir el tazón y las acaricia.
@@ -39,9 +41,9 @@ export class SantiView {
       .setOrigin(objects.originX / objects.frameWidth, objects.originY / objects.frameHeight)
       .setDepth(DEPTH.bowl)
       .setVisible(false);
-    this.speech = pixelText(scene, x, floorY - 52, SPEECH, 0x2a1c24).setOrigin(0.5, 1).setDepth(DEPTH.speech + 1);
+    this.speech = pixelText(scene, x, floorY - SPEECH_BOTTOM - 2, SPEECH, 0x2a1c24).setOrigin(0.5, 1).setDepth(DEPTH.speech + 1);
     this.bubble = scene.add
-      .rectangle(x, floorY - 50, this.speech.width + 8, this.speech.height + 5, 0xfff6e8)
+      .rectangle(x, floorY - SPEECH_BOTTOM, this.speech.width + 8, this.speech.height + 5, 0xfff6e8)
       .setStrokeStyle(1, 0x2a1c24)
       .setOrigin(0.5, 1)
       .setDepth(DEPTH.speech);

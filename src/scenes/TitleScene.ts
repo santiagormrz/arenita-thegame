@@ -83,7 +83,7 @@ export class TitleScene extends Phaser.Scene {
       w.back.setX(cx + w.scale);
       left += w.width + LOGO_GAP;
     }
-    logo(78, 'Vuelta a casa', 2, 0x9cd8ff);
+    logo(78, 'VUELTA A CASA', 2, 0x9cd8ff);
     // Los ovillos de lana ganados (los que faltan, en sombra).
     const ovillos = services().profile.data.ovillos;
     if (ovillos > 0) {

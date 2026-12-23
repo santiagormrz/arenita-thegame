@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultBindings } from '../../src/core/input/bindings';
 import { PlaySession } from '../../src/game/PlaySession';
 import { specialStageFor } from '../../src/game/special/entry';
-import { activeTip, TIP_TEXTS, tipText } from '../../src/game/tips';
+import { TIP_MIN_FRAMES, TIP_TEXTS, TipPrompt, tipText } from '../../src/game/tips';
 import { FIRST_LEVEL, firstPlay, nextLevel, TUTORIAL_LEVEL } from '../../src/levels/catalog';
 import { loadTiledLevel } from '../../src/levels/tiled/loadTiled';
 import { NO_INPUT } from '../../src/physics/player/PlayerBody';
@@ -21,10 +21,12 @@ describe('tutorial (Primeros pasos)', () => {
     expect(level.tips?.length).toBeGreaterThanOrEqual(8);
   });
 
-  it('hay un consejo en todo el recorrido, y todos son textos conocidos', () => {
+  it('los consejos son textos conocidos, en orden y antes de Santi', () => {
     const tips = level.tips ?? [];
-    for (let x = 0; x < (level.goal?.x ?? 0); x += 8) expect(activeTip(tips, x), `sin consejo en x ${x}`).not.toBeNull();
     for (const t of tips) expect(TIP_TEXTS[t.id], t.id).toBeDefined();
+    const xs = tips.map((t) => t.x0);
+    expect(xs).toEqual([...xs].sort((a, b) => a - b));
+    expect(Math.max(...xs)).toBeLessThan(level.goal?.x ?? 0);
   });
 
   it('los consejos entran en el cartel (renglones de hasta 50 letras, a lo sumo 2)', () => {
@@ -75,4 +77,32 @@ describe('textos de los consejos', () => {
     expect(tipText('saltar', { ...keys, jump: ['KeyK'] })).toContain('K para saltar');
   });
   it('un texto que no es clave se muestra tal cual', () => expect(tipText('Hola', keys)).toBe('Hola'));
+});
+
+describe('TipPrompt', () => {
+  const tips = [
+    { x0: 100, x1: 132, id: 'a' },
+    { x0: 200, x1: 232, id: 'b' },
+  ];
+  it('sale al llegar a su x y espera a que se lo cierre', () => {
+    const p = new TipPrompt(tips);
+    expect(p.step(50, false)).toBeNull();
+    expect(p.step(100, false)).toBe('opened');
+    expect(p.current?.id).toBe('a');
+    // No se cierra enseguida (el mismo salto no lo saltea).
+    expect(p.step(100, true)).toBeNull();
+    for (let i = 0; i < TIP_MIN_FRAMES; i++) p.step(100, false);
+    expect(p.canClose).toBe(true);
+    expect(p.step(100, true)).toBe('closed');
+    expect(p.current).toBeNull();
+  });
+  it('cada consejo sale una vez y en orden, aunque se crucen varios de golpe', () => {
+    const p = new TipPrompt(tips);
+    const seen: string[] = [];
+    for (let f = 0; f < 400; f++) {
+      if (p.step(500, f % 40 === 39) === 'opened') seen.push(p.current?.id ?? '');
+    }
+    expect(seen).toEqual(['a', 'b']);
+    expect(p.current).toBeNull();
+  });
 });
