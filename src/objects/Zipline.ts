@@ -93,6 +93,7 @@ export class Zipline {
   private place(p: PlayerBody): void {
     p.x = this.handleX;
     p.y = this.handleY + OBJ.zipline.hangDrop + p.heightRadius;
+    p.hangGrip = { x: this.handleX, y: this.handleY + OBJ.zipline.gripDrop };
     p.xsp = this.ux * this.speed;
     p.ysp = this.uy * this.speed;
     p.gsp = 0;

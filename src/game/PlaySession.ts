@@ -5,6 +5,7 @@ import { Companion, type CompanionContext, type CompanionEvents } from '../entit
 import { COMPANION } from '../entities/companion/companionConstants';
 import { BALL } from '../entities/companion/ballConstants';
 import { ENEMY } from '../entities/enemies/enemyConstants';
+import { settleEnemies } from '../entities/enemies/settle';
 import { EnemyWorld } from '../entities/enemies/EnemyWorld';
 import { chainPoints } from '../entities/enemies/scoring';
 import type { Enemy } from '../entities/enemies/types';
@@ -135,7 +136,7 @@ export class PlaySession {
 
   constructor(readonly level: Level) {
     this.objects = new ObjectWorld(level.map, level.objects, level.water);
-    this.enemies = new EnemyWorld(level.enemies);
+    this.enemies = new EnemyWorld(settleEnemies(level.enemies, level.map));
     this.world = { map: this.objects.map, switchers: level.switchers };
     this.body = new PlayerBody(level.start.x, level.start.y);
     this.companion = new Companion(level.start.x - COMPANION_START_OFFSET, level.start.y);
@@ -422,7 +423,7 @@ export class PlaySession {
     this.timeOver = false;
     this.stats = new PlayerStats();
     this.objects = new ObjectWorld(this.level.map, this.level.objects, this.level.water);
-    this.enemies = new EnemyWorld(this.level.enemies);
+    this.enemies = new EnemyWorld(settleEnemies(this.level.enemies, this.level.map));
     this.chain = 0;
     this.dazed = 0;
     this.cutscene = null;

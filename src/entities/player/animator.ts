@@ -26,6 +26,8 @@ export interface AnimSource {
   sprung: boolean;
   /** Colgada de un cable (opcional: los tests viejos no lo dan). */
   hanging?: boolean;
+  /** Dónde se agarra si va colgada de las patas; null = sentada (hamaca). */
+  hangGrip?: { x: number; y: number } | null;
 }
 
 /** Cómo dibujar a Arenita este paso. */
@@ -82,7 +84,7 @@ export function frameDuration(def: AnimationDef, index: number, speed: number): 
 }
 
 /** Animaciones que no rotan con la superficie (la bolita gira por su cuenta). */
-const UPRIGHT = new Set(['ball', 'hurt', 'death']);
+const UPRIGHT = new Set(['ball', 'hurt', 'death', 'hang', 'ride']);
 
 function jumpPhase(ysp: number): string {
   if (ysp < -ANIM.jumpApexSpeed) return 'jumpUp';
@@ -101,8 +103,8 @@ export function selectAnimation(p: AnimSource, idleFrames: number): string {
   if (p.dead) return 'death';
   if (p.hurt) return 'hurt';
   if (p.spindashing) return 'spindash';
-  // Colgada de un cable: estirada, con las patas arriba.
-  if (p.hanging) return 'jumpApex';
+  // Colgada de un cable: estirada, agarrada con las patas de adelante; en la hamaca, sentada.
+  if (p.hanging) return p.hangGrip ? 'hang' : 'ride';
   if (!p.grounded) {
     // Salta como una gata, no hecha bolita; solo rueda en el aire si venía rodando.
     if (p.jumping || p.sprung) return jumpPhase(p.ysp);

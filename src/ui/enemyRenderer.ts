@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { enemiesSheet } from '../art/sprites/enemies';
+import { enemyFeetLift } from '../art/sprites/feet';
 import { frameAt } from '../art/spritesheet';
 import { ENEMY } from '../entities/enemies/enemyConstants';
 import type { EnemyWorld } from '../entities/enemies/EnemyWorld';
@@ -30,6 +31,8 @@ export class EnemyRenderer {
   private waves: Phaser.GameObjects.Graphics | null = null;
   private readonly sheet = enemiesSheet();
   private readonly key = this.sheet.key;
+  /** Corrimiento de cada cuadro apoyado para que la base toque el piso. */
+  private readonly lift = enemyFeetLift(this.sheet);
 
   constructor(private readonly scene: Phaser.Scene) {}
 
@@ -45,9 +48,14 @@ export class EnemyRenderer {
       mark.setVisible(visible && e.stun > 0);
       if (!visible) return;
       const shake = e.stun > 0 ? (Math.floor(ticks / 3) % 2 === 0 ? STUN_SHAKE : -STUN_SHAKE) : 0;
-      s.setPosition(Math.round(e.x) + shake, Math.round(e.y)).setFlipX(e.facing > 0).setAngle(e.angle ?? 0);
       // Aturdido: queda quieto en el cuadro actual.
       if (e.stun === 0) s.setFrame(this.frame(e.pose, ticks));
+      const angle = e.angle ?? 0;
+      const lift = this.lift.get(s.frame.name) ?? 0;
+      const r = (angle * Math.PI) / 180;
+      const lx = Math.round(-Math.sin(r) * lift);
+      const ly = Math.round(Math.cos(r) * lift);
+      s.setPosition(Math.round(e.x) + shake + lx, Math.round(e.y) + ly).setFlipX(e.facing > 0).setAngle(angle);
       mark.setPosition(Math.round(e.x), Math.round(e.y) - 10);
     });
 

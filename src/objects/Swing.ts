@@ -79,6 +79,7 @@ export class Swing {
     const s = OBJ.swing;
     p.x = this.seatX;
     p.y = this.seatY - p.heightRadius;
+    p.hangGrip = null;
     // Al saltar sale con esta velocidad (la física le suma el salto).
     p.xsp = this.seatVx * s.launch;
     p.ysp = this.seatVy * s.launch;

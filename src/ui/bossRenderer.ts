@@ -8,7 +8,8 @@ import { MOWER_BASE, TRUCK_BASE, TRUCK_LEFT, BOSS_FRAME_W, BOSS_FRAME_H } from '
 import { Truck } from '../entities/bosses/Truck';
 import { BUS, TRUCK } from '../entities/bosses/bossConstants';
 import { Bus } from '../entities/bosses/Bus';
-import { BUS_BASE, JEFE_BASE, TANK_LID } from '../art/sprites/boss';
+import { BUS_BASE, TANK_LID } from '../art/sprites/boss';
+import { frameFeet } from '../art/sprites/feet';
 import { GangBoss } from '../entities/bosses/GangBoss';
 import { GANG, PLAZA } from '../entities/bosses/bossConstants';
 import { PlazaVacuum, type BandCat } from '../entities/bosses/PlazaVacuum';
@@ -16,7 +17,6 @@ import { VACUUM_BASE } from '../art/sprites/boss';
 import { GiantVacuum } from '../entities/bosses/GiantVacuum';
 import { FINAL } from '../entities/bosses/bossConstants';
 import { enemiesSheet } from '../art/sprites/enemies';
-import { ENEMY } from '../entities/enemies/enemyConstants';
 
 /** Patas y escalera del tanque. */
 const TANK_POST = 0x5c6478;
@@ -59,6 +59,9 @@ export class BossRenderer {
   private readonly hose: Phaser.GameObjects.Graphics;
   private readonly dust: Phaser.GameObjects.Image[] = [];
   private readonly band: Phaser.GameObjects.Image[] = [];
+  /** Del origen a la base del dibujo, por cuadro (para pararlos justo sobre el piso). */
+  private readonly bossFeet = frameFeet(bossSheet());
+  private readonly enemyFeet = frameFeet(enemiesSheet());
 
   constructor(private readonly scene: Phaser.Scene) {
     this.boat = scene.add.image(0, 0, this.key, 'boat').setDepth(DEPTH.boat).setVisible(false);
@@ -74,6 +77,10 @@ export class BossRenderer {
     this.jefe = scene.add.image(0, 0, this.key, 'jefe_idle').setDepth(DEPTH.pilot).setVisible(false);
     this.vacuum = scene.add.image(0, 0, this.key, 'vacuum0').setDepth(DEPTH.boat).setVisible(false);
     this.hose = scene.add.graphics().setDepth(DEPTH.boat + 0.05);
+  }
+
+  private feet(table: ReadonlyMap<string, number>, frame: string): number {
+    return table.get(frame) ?? 0;
   }
 
   /** Esconde todo (cada jefe muestra lo suyo). */
@@ -256,7 +263,7 @@ export class BossRenderer {
     const h = b.helper;
     if (h.state === 'off' || b.phase === 'gone') return;
     const frame = h.state === 'jam' ? 'jefe_idle' : `jefe_run${Math.floor(ticks / 4) % 4}`;
-    this.jefe.setVisible(true).setFrame(frame).setScale(1).setAngle(0).setPosition(Math.round(h.x), b.arena.floor - JEFE_BASE).setFlipX(h.dir > 0).setDepth(DEPTH.pilot + 0.1);
+    this.jefe.setVisible(true).setFrame(frame).setScale(1).setAngle(0).setPosition(Math.round(h.x), b.arena.floor - this.feet(this.bossFeet, frame)).setFlipX(h.dir > 0).setDepth(DEPTH.pilot + 0.1);
   }
 
   /** La banda: parados en la plaza, volando al cabezal y escapando de la bolsa rota. */
@@ -269,7 +276,7 @@ export class BossRenderer {
       if (!img || c.state === 'inside' || b.phase === 'gone' || (c.state === 'free' && (c.x < b.arena.x0 - 40 || c.x > b.arena.x1 + 40))) return;
       const frame = this.bandFrame(c, ticks);
       const isJefe = c.look === 'jefe';
-      const base = isJefe ? floor - JEFE_BASE : floor - ENEMY.stray.halfHeight;
+      const base = floor - this.feet(isJefe ? this.bossFeet : this.enemyFeet, frame);
       let x = c.x;
       let y = base;
       let scale = 1;
@@ -333,9 +340,10 @@ export class BossRenderer {
     this.jefe.setVisible(show);
     if (show) {
       const blink = b.invulnerable > 0 && !reduceFlashes() && Math.floor(ticks / BLINK) % 2 === 0;
+      const pose = this.jefePose(b, ticks);
       this.jefe
-        .setFrame(this.jefePose(b, ticks))
-        .setPosition(Math.round(b.x), Math.round(b.y + GANG.halfHeight - JEFE_BASE))
+        .setFrame(pose)
+        .setPosition(Math.round(b.x), Math.round(b.y + GANG.halfHeight + 1 - this.feet(this.bossFeet, pose)))
         .setFlipX(b.facing > 0)
         .setAlpha(blink ? STEADY_ALPHA : 1);
     }

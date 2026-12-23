@@ -10,7 +10,8 @@ import { ReferenceSprites, type PlaceOptions } from './reference';
 export const ALASKA_LAYOUT = { frameWidth: 80, frameHeight: 64, originX: 40, originY: 37, ground: 52 } as const;
 
 const BALL_FRAMES = 8;
-const BALL_RADIUS = 14;
+/** La bolita llega hasta el piso (`ground`), igual que las patas. */
+const BALL_RADIUS = ALASKA_LAYOUT.ground - ALASKA_LAYOUT.originY;
 
 const FRAMES: readonly (readonly [string, string, PlaceOptions?])[] = [
   ['stand', 'idle0'],
@@ -60,6 +61,8 @@ export const ALASKA_ANIMATIONS: Readonly<Record<string, AnimationDef>> = {
   jumpUp: still('jumpUp'),
   jumpApex: still('jumpFall'),
   jumpFall: still('jumpFall'),
+  hang: still('hang'),
+  ride: still('sit'),
   ball: { frames: BALL, timing: { kind: 'speed', base: 4, min: 1 }, loop: true },
   spindash: { frames: ['playBow', 'takeoff'], timing: { kind: 'fixed', frames: 3 }, loop: true },
   skid: still('land'),

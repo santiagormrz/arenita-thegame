@@ -149,6 +149,8 @@ export const OBJ = {
     grabDrop: 10,
     /** Las patas quedan colgando esto abajo del cable (hasta la parte de arriba del cuerpo). */
     hangDrop: 4,
+    /** La barra del manillar, abajo del cable: de ahí se agarra con las patas. */
+    gripDrop: 11,
     /** Velocidad mínima al agarrarlo, aceleración propia, la de la pendiente y la máxima (px/frame). */
     startSpeed: 2,
     accel: 0.04,

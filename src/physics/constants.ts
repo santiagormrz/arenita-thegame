@@ -72,6 +72,8 @@ export const PHYS = {
   /** Distancia máxima para seguir pegada al suelo. */
   groundStickMax: 14,
   groundStickSpeedMargin: 4,
+  /** Solo hace equilibrio en un borde casi plano: en una pendiente el sensor de abajo queda lejos sin que haya precipicio. */
+  balanceMaxAngle: 10,
   /** Distancias más negativas que esto en el suelo se ignoran (es una pared, no piso). */
   groundSnapMinDistance: -14,
   /** Margen de aterrizaje: distancia >= -(ysp + esto). */

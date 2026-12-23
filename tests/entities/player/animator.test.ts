@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ALASKA_ANIMATIONS } from '../../../src/art/sprites/alaska';
 import { ARENITA_ANIMATIONS } from '../../../src/art/sprites/arenita';
 import { ANIM } from '../../../src/entities/player/animConstants';
 import {
@@ -50,9 +51,16 @@ describe('selectAnimation', () => {
   });
   it('todas las animaciones elegibles existen en la hoja', () => {
     for (const n of ['idle', 'walk', 'run', 'sprint', 'ball', 'spindash', 'skid', 'push', 'balance',
-      'crouch', 'lookUp', 'lie', 'yawn', 'sleep', 'hurt', 'death', 'celebrate']) {
+      'crouch', 'lookUp', 'lie', 'yawn', 'sleep', 'hurt', 'death', 'celebrate', 'hang', 'ride']) {
       expect(ARENITA_ANIMATIONS[n], n).toBeDefined();
+      expect(ALASKA_ANIMATIONS[n], n).toBeDefined();
     }
+  });
+
+  it('colgada del cable se agarra con las patas; en la hamaca va sentada', () => {
+    const air = { grounded: false, hanging: true };
+    expect(selectAnimation(src({ ...air, hangGrip: { x: 0, y: 0 } }), 0)).toBe('hang');
+    expect(selectAnimation(src({ ...air, hangGrip: null }), 0)).toBe('ride');
   });
 });
 

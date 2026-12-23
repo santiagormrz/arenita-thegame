@@ -113,8 +113,8 @@ export class ReferenceSprites {
       const b = bounds(f);
       return [x, Math.round(originY - (b.y0 + b.y1 + 1) / 2)];
     }
-    // Apoyado: el piso de la fila de la referencia coincide con el piso físico.
-    return [x, ground - (f.ref.h + f.ref.below)];
+    // Apoyado: la fila más baja del dibujo (la pata que pisa) queda justo sobre el piso físico.
+    return [x, ground - 1 - bounds(f).y1];
   }
 
   /** El recorte dentro de un cuadro del juego. */
