@@ -374,3 +374,7 @@ Revisión pedida después de la Fase 14: que nada quede flotando ni mal superpue
 ## 2026-12-23 · Nombre y pies 1 px adentro del piso
 - **Nombre**: el juego pasa a llamarse **"Arenita y Alaska, vuelta a casa"** (las dos son protagonistas). En el título, "ARENITA y ALASKA" en una línea, cada nombre con su color, y abajo "Vuelta a casa".
 - **Pies plantados** (`FOOT_SINK` = 1, `src/art/sprites/feet.ts`): a pedido, personajes, enemigos, la banda, El Jefe, el rival y Santi se dibujan 1 px más abajo, con la fila de las patas pisando el borde del suelo en vez de apoyada justo encima: quedan más pegados al piso. Solo cuando están en el piso (en el aire, colgadas o en la hamaca, no). La física no cambia. Los objetos y la decoración quedan como estaban.
+
+## 2026-12-23 · Llenar la pantalla
+- Antes el juego escalaba solo en múltiplos enteros: en ventanas que no son múltiplo exacto quedaban bordes negros grandes (por ejemplo, ×3 en una ventana de 955 px de alto). Ahora, por defecto, **llena la pantalla sin deformar** (`computeFitZoom`): solo quedan franjas finas a los costados o arriba si la proporción no es 16:9 (424×240). Algunos píxeles se ven 1 px más gruesos que otros, poco notable.
+- Opción **"Píxeles exactos (con bordes)"** (`options.pixelPerfect`, apagada por defecto): vuelve al zoom entero para quien prefiera píxeles parejos.

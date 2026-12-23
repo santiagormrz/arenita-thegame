@@ -12,10 +12,34 @@ export function computeIntegerZoom(
   return Math.max(1, zoom);
 }
 
-/** Mantiene el canvas escalado en múltiplos enteros al redimensionar o cambiar a pantalla completa. */
-export function installIntegerScaling(game: Phaser.Game): () => void {
+/**
+ * Zoom (en píxeles del mundo) que llena el viewport sin deformar: la pantalla queda entera con
+ * bordes solo de un lado si la proporción no coincide. Los píxeles pueden medir 4 o 5 en pantalla.
+ */
+export function computeFitZoom(
+  viewportWidth: number,
+  viewportHeight: number,
+  gameWidth = GAME_WIDTH,
+  gameHeight = GAME_HEIGHT,
+): number {
+  return Math.max(MIN_FIT_ZOOM, Math.min(viewportWidth / gameWidth, viewportHeight / gameHeight));
+}
+
+/** Zoom mínimo al llenar (ventanas muy chicas). */
+const MIN_FIT_ZOOM = 0.5;
+
+/** Zoom según la opción: píxeles exactos (múltiplos enteros, con bordes) o llenar la pantalla. */
+export function computeZoom(viewportWidth: number, viewportHeight: number, pixelPerfect: boolean): number {
+  return pixelPerfect ? computeIntegerZoom(viewportWidth, viewportHeight) : computeFitZoom(viewportWidth, viewportHeight);
+}
+
+/**
+ * Mantiene el canvas escalado al redimensionar o cambiar a pantalla completa. Devuelve la
+ * función que lo recalcula (para cuando cambia la opción).
+ */
+export function installScaling(game: Phaser.Game, pixelPerfect: () => boolean): () => void {
   const apply = (): void => {
-    const zoom = computeIntegerZoom(window.innerWidth, window.innerHeight);
+    const zoom = computeZoom(window.innerWidth, window.innerHeight, pixelPerfect());
     // El canvas ya tiene RENDER_SCALE píxeles por píxel del mundo.
     const canvasZoom = zoom / RENDER_SCALE;
     if (game.scale.zoom !== canvasZoom) game.scale.setZoom(canvasZoom);
@@ -25,11 +49,7 @@ export function installIntegerScaling(game: Phaser.Game): () => void {
   window.addEventListener('resize', apply);
   document.addEventListener('fullscreenchange', apply);
   apply();
-
-  return () => {
-    window.removeEventListener('resize', apply);
-    document.removeEventListener('fullscreenchange', apply);
-  };
+  return apply;
 }
 
 /** Cámara de una escena en coordenadas del mundo: zoom RENDER_SCALE desde la esquina. */
