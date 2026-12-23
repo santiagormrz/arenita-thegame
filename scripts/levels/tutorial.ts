@@ -22,9 +22,9 @@ export const TUTORIAL = {
   goalX: 3360,
 } as const;
 
-/** Un consejo: mientras Arenita está entre x0 y x1 se ve su cartel. */
-function tip(texto: string, x0: number, x1: number): TmjObject {
-  return { type: 'consejo', x: x0, y: 0, width: x1 - x0, height: 32, props: { texto } };
+/** Un consejo: al llegar Arenita a `x`, el juego se detiene y se ve su cartel. */
+function tip(texto: string, x: number): TmjObject {
+  return { type: 'consejo', x, y: 0, width: 32, height: 32, props: { texto } };
 }
 
 export function tutorialAct(): MapDraft {
@@ -48,19 +48,17 @@ export function tutorialAct(): MapDraft {
   const objects: TmjObject[] = [
     { type: 'inicio', x: 96, y: T.floor },
     { type: 'meta', x: T.goalX, y: T.floor },
-    // Consejos, en el orden en que se juega.
-    tip('correr', 0, 300),
-    tip('pausa', 300, 440),
-    tip('saltar', 440, 760),
-    tip('croquetas', 760, 1060),
-    tip('enemigo', 1060, 1300),
-    tip('bolita', 1300, 1720),
-    tip('tazon', 1720, 1880),
-    tip('carga', 1880, 2200),
-    tip('monitor', 2200, 2380),
-    tip('resorte', 2380, 2720),
-    tip('alaska', 2720, 3000),
-    tip('santi', 3000, T.goalX + 64),
+    // Consejos, en el orden en que se juega: cada uno detiene el juego al llegar a su x.
+    tip('correr', 96),
+    tip('saltar', 470),
+    tip('croquetas', 740),
+    tip('enemigo', 1030),
+    tip('bolita', 1290),
+    tip('tazon', 1730),
+    tip('carga', 1900),
+    tip('objetos', 2200),
+    tip('alaska', 2720),
+    tip('santi', 3040),
     // Croquetas: arriba del cajón, una fila para juntar, la bajada y la cornisa.
     ...croquetaArc(560, 688, T.crate.top - 16, 28, 4),
     ...croquetaRow(800, T.floor - 20, 8, 28),

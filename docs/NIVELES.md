@@ -60,7 +60,7 @@ Los objetos "de piso" se ubican con un punto **en el piso** (o un rectángulo cu
 | `pantufla` | punto en el piso (quieta, centrada) o rectángulo con el borde de abajo en el piso (camina a lo ancho) | `dir` (`derecha` por defecto), `desfase` (frames). Pantufla gigante: se pisa arriba |
 | `perro` | rectángulo; su borde de abajo es el piso | perro tras la reja (la reja se dibuja sola): la sigue y la empuja si pasa despacio; no se le pega |
 | `pelota` | punto o rectángulo | — trigger del evento de Alaska (se usa la x del centro) |
-| `consejo` | rectángulo | `texto` (clave de `TIP_TEXTS` en `src/game/tips.ts`, o el texto mismo) — cartel del tutorial mientras Arenita está entre los bordes del rectángulo |
+| `consejo` | rectángulo | `texto` (clave de `TIP_TEXTS` en `src/game/tips.ts`, o el texto mismo) — cartel del tutorial: al llegar Arenita al borde izquierdo, el juego se detiene hasta que se lo cierra |
 | `enemigo` | punto (centro) | `tipo`: `aspiradora` \| `mosquito` \| `pescado` \| `paloma` \| `rata` \| `chicharra` \| `cucaracha` \| `bolsa` \| `flaco` \| `gordo` \| `tirador` \| `aspersor` |
 | `agua` | rectángulo | `y` = superficie |
 | `cambio-capa` | rectángulo | `izquierda`, `derecha`: `A` \| `B` (plano al cruzarlo hacia cada lado) |

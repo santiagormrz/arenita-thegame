@@ -41,7 +41,7 @@ import { EnemyRenderer } from '../ui/enemyRenderer';
 import { BossRenderer } from '../ui/bossRenderer';
 import { RivalView } from '../ui/rivalView';
 import { TipBanner } from '../ui/tipBanner';
-import { activeTip, tipText } from '../game/tips';
+import { TipPrompt, tipText } from '../game/tips';
 import { DialogBox } from '../ui/dialogBox';
 import { Cutscene } from '../game/cutscene';
 import { CUTSCENES } from '../game/cutscenes';
@@ -59,6 +59,8 @@ import { reduceFlashes, STEADY_ALPHA } from '../ui/flashes';
 import { SceneKey } from './keys';
 
 const MODE_NAMES = ['PISO', 'PARED DER', 'TECHO', 'PARED IZQ'] as const;
+/** Los carteles del tutorial esperan a que se vaya el cartel del acto (frames). */
+const TIP_START_DELAY = 160;
 const COMPANION_MODE_NAMES = { follow: 'SIGUE', player: 'JUGADOR 2', respawn: 'BOLSA', ball: 'PELOTA' } as const;
 
 /** Posiciones de los adornos relativas al cuerpo (px) y ritmos de los efectos (frames). */
@@ -173,6 +175,7 @@ export class GameScene extends Phaser.Scene {
   private rivalView!: RivalView;
   private dialog!: DialogBox;
   private tips!: TipBanner;
+  private tipPrompt: TipPrompt | null = null;
   /** Escena del final de una zona (después de la tabla de puntaje). */
   private zoneOutro: Cutscene | null = null;
   private leaving = false;
@@ -226,6 +229,7 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     const level = this.loadLevel();
     this.session = new PlaySession(level);
+    this.tipPrompt = level.tips && level.tips.length > 0 ? new TipPrompt(level.tips) : null;
     this.session.stats.score = this.run.score;
     this.session.stats.lives = this.run.lives;
     this.audio = gameAudio(this.sound instanceof Phaser.Sound.WebAudioSoundManager ? this.sound.context : null);
@@ -316,10 +320,9 @@ export class GameScene extends Phaser.Scene {
   /** El consejo del tutorial del tramo donde está Arenita (sin consejos en pausa, escenas ni al llegar). */
   private currentTip(): string | null {
     const s = this.session;
-    const tips = s.level.tips;
-    if (!tips || tips.length === 0 || this.pauseMenu || this.gameOver || s.cutscene || s.arrival) return null;
-    const tip = activeTip(tips, s.body.x);
-    return tip ? tipText(tip.id, services().input.players[0].bindings.keys) : null;
+    const tip = this.tipPrompt?.current;
+    if (!tip || this.pauseMenu || this.gameOver || s.cutscene || s.arrival) return null;
+    return tipText(tip.id, services().input.players[0].bindings.keys);
   }
 
   /** Anota el acto como terminado (desbloquea el siguiente) con su tiempo y puntaje. */
@@ -479,6 +482,12 @@ export class GameScene extends Phaser.Scene {
     }
 
     const s = this.session;
+    // Tutorial: un cartel detiene el juego hasta que se lo cierra (el salto que lo cierra no salta).
+    if (this.tipPrompt && !s.cutscene && !s.arrival && s.ticks >= TIP_START_DELAY) {
+      const change = this.tipPrompt.step(s.body.x, p1.pressed('jump'));
+      if (change) this.audio.play(change === 'opened' ? 'menuMove' : 'menuSelect');
+      if (this.tipPrompt.current || change === 'closed') return;
+    }
     const events = s.step({ p1: toPhysicsInput(p1), p2: toPhysicsInput(input.player(1)), fly: debug.fly });
     for (const e of events) {
       const name = EVENT_SFX[e.type];
@@ -568,7 +577,7 @@ export class GameScene extends Phaser.Scene {
     this.bossView.render(s.bossFight?.boss ?? null, s.ticks);
     this.rivalView.render(s.rival, s.ticks);
     this.dialog.render(this.zoneOutro ?? s.cutscene, s.ticks);
-    this.tips.render(this.currentTip());
+    this.tips.render(this.currentTip(), this.tipPrompt?.canClose === true, this.uiTicks);
 
     this.hud.setVisible(!this.gameOver);
     const pauseFooter = this.options.open ? this.options.footer : '';
