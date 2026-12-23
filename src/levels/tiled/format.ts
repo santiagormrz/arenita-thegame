@@ -64,6 +64,7 @@ export const OBJECT_TYPES = [
   'agua',
   'cambio-capa',
   'jefe',
+  'consejo',
 ] as const;
 
 /** Jefes (propiedad `tipo` del objeto `jefe`). */

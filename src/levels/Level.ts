@@ -4,6 +4,7 @@ import type { LayerSwitcher } from '../objects/LayerSwitcher';
 import type { ObjectSpec } from '../objects/specs';
 import type { TileCollisionMap } from '../physics/collision/TileCollisionMap';
 import type { WaterZone } from '../physics/player/water';
+import type { TipSpec } from '../game/tips';
 
 /** Datos de un nivel ya cargado, independientes de Phaser. */
 export interface Level {
@@ -29,6 +30,8 @@ export interface Level {
   race?: { x: number; y: number } | null;
   /** Jefe del acto (arena de un ancho de pantalla), si hay. */
   boss?: BossSpec | null;
+  /** Consejos del tutorial (tramos con un cartel arriba de la pantalla). */
+  tips?: TipSpec[];
   /** Arte del nivel (solo los niveles de Tiled; el sandbox se dibuja con la colisión). */
   art?: LevelArt | null;
 }
