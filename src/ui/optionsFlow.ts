@@ -87,6 +87,10 @@ export class OptionsFlow {
       else if (e.id === 'sfx' && typeof e.value === 'number') opts.sfx = e.value;
       else if (e.id === 'flashes' && typeof e.value === 'boolean') opts.reduceFlashes = e.value;
       else if (e.id === 'shake' && typeof e.value === 'boolean') opts.screenShake = e.value;
+      else if (e.id === 'pixels' && typeof e.value === 'boolean') {
+        opts.pixelPerfect = e.value;
+        services().display.refresh();
+      }
       else return false; // la pantalla completa se cambia en el evento del teclado
       profile.persist();
       this.onChange(e);
@@ -162,6 +166,7 @@ export class OptionsFlow {
       { kind: 'toggle', id: 'fullscreen', label: 'Pantalla completa', value: services().fullscreen.active() },
       { kind: 'toggle', id: 'flashes', label: 'Reducir destellos', value: o.reduceFlashes },
       { kind: 'toggle', id: 'shake', label: 'Sacudir la pantalla', value: o.screenShake },
+      { kind: 'toggle', id: 'pixels', label: 'Píxeles exactos (con bordes)', value: o.pixelPerfect },
       { kind: 'action', id: 'keys', label: 'Teclas' },
       { kind: 'action', id: 'back', label: 'Volver' },
     ]);

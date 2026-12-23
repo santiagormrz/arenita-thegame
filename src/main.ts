@@ -3,7 +3,7 @@ import { BACKGROUND_COLOR, CANVAS_HEIGHT, CANVAS_WIDTH } from './config';
 import { defaultBindings, withKeyOverrides } from './core/input/bindings';
 import { InputManager } from './core/input/InputManager';
 import { loadSave, writeSave, type KeyValueStore } from './game/save';
-import { installIntegerScaling } from './core/scaling';
+import { installScaling } from './core/scaling';
 import { services, setServices } from './core/services';
 import { installSystemKeys } from './core/systemKeys';
 import { BootScene } from './scenes/BootScene';
@@ -41,7 +41,9 @@ setServices({
     toggle: () => gameRef?.scale.toggleFullscreen(),
     active: () => document.fullscreenElement !== null,
   },
+  display: { refresh: () => refreshScaling() },
 });
+let refreshScaling: () => void = () => undefined;
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -63,7 +65,7 @@ const game = new Phaser.Game({
 });
 
 gameRef = game;
-installIntegerScaling(game);
+refreshScaling = installScaling(game, () => services().profile.data.options.pixelPerfect);
 installSystemKeys({
   fullscreen: () => game.scale.toggleFullscreen(),
   debug: () => {
