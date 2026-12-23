@@ -13,6 +13,8 @@ import { newRun, type RunCarry } from '../game/run';
 import { BALLOON } from '../game/special/balloonConstants';
 import { BalloonStage, type BalloonEvent } from '../game/special/BalloonStage';
 import { rewardOvillo } from '../game/special/entry';
+import { SHAKE } from '../game/fx/fxConstants';
+import { ScreenShake } from '../game/fx/ScreenShake';
 import { BALLOON_ART, ensureBalloonArt, YARN_COLORS } from '../ui/balloonArt';
 import { reduceFlashes } from '../ui/flashes';
 import { pixelText, setPixelText } from '../ui/text';
@@ -54,6 +56,7 @@ export class SpecialScene extends Phaser.Scene {
   private loop!: FixedStepLoop;
   private audio!: GameAudio;
   private leaving = false;
+  private readonly shake = new ScreenShake();
   private paused = false;
   private clouds: { img: Phaser.GameObjects.Image; x: number; f: number }[] = [];
   private river!: Phaser.GameObjects.TileSprite;
@@ -115,11 +118,11 @@ export class SpecialScene extends Phaser.Scene {
     this.flame = this.add.graphics().setDepth(DEPTH.balloon);
     this.yarn = this.add.image(0, 0, `yarn${this.stage.course.index}`).setDepth(DEPTH.basket).setVisible(false);
 
-    this.count = pixelText(this, 22, 6, '', 0xffffff).setDepth(DEPTH.hud).setDropShadow(1, 1, 0x1a0e24, 1);
-    centered(this.add.image(12, 10, objects.key, 'croqueta0')).setDepth(DEPTH.hud);
-    this.bar = this.add.graphics().setDepth(DEPTH.hud);
-    this.banner = pixelText(this, GAME_WIDTH / 2, 70, '', 0xffd23f).setOrigin(0.5).setCenterAlign().setDepth(DEPTH.hud).setDropShadow(1, 1, 0x1a0e24, 1);
-    this.sub = pixelText(this, GAME_WIDTH / 2, 88, '', 0xfff6e8).setOrigin(0.5).setCenterAlign().setDepth(DEPTH.hud).setDropShadow(1, 1, 0x1a0e24, 1);
+    this.count = pixelText(this, 22, 6, '', 0xffffff).setDepth(DEPTH.hud).setScrollFactor(0).setDropShadow(1, 1, 0x1a0e24, 1);
+    centered(this.add.image(12, 10, objects.key, 'croqueta0')).setDepth(DEPTH.hud).setScrollFactor(0);
+    this.bar = this.add.graphics().setDepth(DEPTH.hud).setScrollFactor(0);
+    this.banner = pixelText(this, GAME_WIDTH / 2, 70, '', 0xffd23f).setOrigin(0.5).setCenterAlign().setDepth(DEPTH.hud).setScrollFactor(0).setDropShadow(1, 1, 0x1a0e24, 1);
+    this.sub = pixelText(this, GAME_WIDTH / 2, 88, '', 0xfff6e8).setOrigin(0.5).setCenterAlign().setDepth(DEPTH.hud).setScrollFactor(0).setDropShadow(1, 1, 0x1a0e24, 1);
 
     this.audio = gameAudio(this.sound instanceof Phaser.Sound.WebAudioSoundManager ? this.sound.context : null);
     this.cameras.main.fadeIn(FADE_MS, 0, 0, 0);
@@ -185,6 +188,8 @@ export class SpecialScene extends Phaser.Scene {
     if (p1.pressed('pause')) this.paused = !this.paused;
     this.audio.setDucked(this.paused);
     if (this.paused) return;
+    this.shake.enabled = services().profile.data.options.screenShake;
+    this.shake.step();
     const events = this.stage.step({ x: p1.axisX, lift: p1.held('jump') || p1.held('up'), sink: p1.held('down') });
     for (const e of events) this.onEvent(e);
     this.stepFalling();
@@ -197,6 +202,7 @@ export class SpecialScene extends Phaser.Scene {
         break;
       case 'hurt':
         this.audio.play('hurt');
+        this.shake.kick(SHAKE.hurt);
         for (let i = 0; i < e.lost; i++) this.drop(e.x, e.y + 30, i);
         break;
       case 'quota':
@@ -254,6 +260,8 @@ export class SpecialScene extends Phaser.Scene {
   private renderState(): void {
     const s = this.stage;
     const sc = s.scroll;
+    const o = this.shake.offset;
+    this.cameras.main.setScroll(o.x, o.y);
     for (const c of this.clouds) {
       const x = (((c.x - sc * c.f) % CLOUD_WRAP) + CLOUD_WRAP) % CLOUD_WRAP - 50;
       c.img.setX(Math.round(x));

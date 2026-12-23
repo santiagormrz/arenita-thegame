@@ -29,7 +29,7 @@ describe('guardado', () => {
     expect(loadSave(store)).toEqual(emptySave());
     const s = parseSave({ cleared: ['a', 3, 'a'], options: { music: 99, sfx: -4, reduceFlashes: 'si' }, keys: { jump: [], left: ['KeyQ'], volar: ['X'] }, records: { a: { bestTime: -1 } } });
     expect(s.cleared).toEqual(['a']);
-    expect(s.options).toEqual({ music: 10, sfx: 0, reduceFlashes: false });
+    expect(s.options).toEqual({ music: 10, sfx: 0, reduceFlashes: false, screenShake: true });
     expect(s.keys).toEqual({ left: ['KeyQ'] });
     expect(s.records).toEqual({});
   });

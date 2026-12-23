@@ -141,6 +141,6 @@ Leyenda: `[x]` hecho · `[ ]` pendiente · `[~]` parcial.
 - [x] Globo aerostático, 7 ovillos, final verdadero (etapa especial al llegar a Santi con 50+ croquetas: el globo sobre el río al atardecer, siete recorridos cada vez más difíciles, un continue por ovillo, la manta tejida del final verdadero)
 
 ## Fase 14 — Pulido y lanzamiento
-- [ ] Balance, partículas, screen shake, pruebas multi-navegador
-- [ ] Accesibilidad (reducir destellos), optimización
-- [ ] README con capturas y cómo jugar
+- [x] Balance, partículas, screen shake, pruebas multi-navegador (polvo al aterrizar, derrapar y cargar el spin dash; sacudidas con golpes y jefes; revisión de croquetas por acto; Chromium automatizado + lista para Firefox/Safari)
+- [x] Accesibilidad (reducir destellos), optimización (opción "Sacudir la pantalla"; perfil de CPU y memoria estable entre actos)
+- [x] README con capturas y cómo jugar
