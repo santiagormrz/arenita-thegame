@@ -12,9 +12,13 @@ export interface LevelEntry {
   ending?: boolean;
 }
 
+/** Tutorial cortito antes del primer acto: consejos de controles y objetivos. */
+const TUTORIAL: LevelEntry = { id: 'tutorial', title: 'Primeros pasos', file: 'levels/tutorial.tmj' };
+
 const FIRST: LevelEntry = { id: 'costanera-1', title: 'Costanera · Acto 1', file: 'levels/costanera-1.tmj' };
 
 export const LEVELS: readonly LevelEntry[] = [
+  TUTORIAL,
   FIRST,
   { id: 'costanera-2', title: 'Costanera · Acto 2', file: 'levels/costanera-2.tmj', outro: 'costaneraEnd' },
   { id: 'barrancas-1', title: 'Barrancas · Acto 1', file: 'levels/barrancas-1.tmj' },
@@ -33,6 +37,7 @@ export const LEVELS: readonly LevelEntry[] = [
 
 export const FIRST_LEVEL = FIRST.id;
 export const SANDBOX_LEVEL = 'sandbox';
+export const TUTORIAL_LEVEL = TUTORIAL.id;
 /** El último acto: terminarlo es terminar el juego. */
 export const FINAL_ACT = 'casa-1';
 
@@ -66,4 +71,9 @@ export function nextLevel(id: string): string | null {
   const playable = LEVELS.filter((l) => l.file !== null);
   const i = playable.findIndex((l) => l.id === id);
   return playable[i + 1]?.id ?? null;
+}
+
+/** "Jugar": la primera vez arranca por el tutorial; después, directo al primer acto. */
+export function firstPlay(cleared: readonly string[]): string {
+  return cleared.includes(TUTORIAL_LEVEL) ? FIRST_LEVEL : TUTORIAL_LEVEL;
 }

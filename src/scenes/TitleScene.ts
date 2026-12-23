@@ -12,7 +12,7 @@ import { formatClock } from '../game/clock';
 import { Menu, MenuRepeat, type MenuEvent, type MenuItem } from '../game/menu';
 import { newRun } from '../game/run';
 import { isUnlocked } from '../game/save';
-import { ACT_ORDER, FINAL_ACT, FIRST_LEVEL, levelEntry, SANDBOX_LEVEL, ZONES } from '../levels/catalog';
+import { ACT_ORDER, FINAL_ACT, firstPlay, FIRST_LEVEL, levelEntry, SANDBOX_LEVEL, TUTORIAL_LEVEL, ZONES } from '../levels/catalog';
 import { ensureBalloonArt, YARN_COLORS } from '../ui/balloonArt';
 import { MenuView } from '../ui/menuView';
 import { OptionsFlow } from '../ui/optionsFlow';
@@ -150,7 +150,7 @@ export class TitleScene extends Phaser.Scene {
 
   private select(id: string): void {
     this.audio.play('menuSelect');
-    if (id === 'play') this.startLevel(FIRST_LEVEL);
+    if (id === 'play') this.startLevel(firstPlay(services().profile.data.cleared));
     else if (id === 'zones') {
       this.zones.items = this.zoneItems();
       this.zones.cursor = 0;
@@ -164,13 +164,15 @@ export class TitleScene extends Phaser.Scene {
       this.cameras.main.fadeOut(FADE_MS, 0, 0, 0);
       this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => this.scene.start(SceneKey.Credits));
     } else if (id === 'back') this.screen = 'main';
-    else if (id === SANDBOX_LEVEL || ACT_ORDER.includes(id)) this.startLevel(id);
+    else if (id === SANDBOX_LEVEL || id === TUTORIAL_LEVEL || ACT_ORDER.includes(id)) this.startLevel(id);
   }
 
   /** Cada acto de cada zona: bloqueado hasta terminar el anterior; con su mejor tiempo si ya se jugó. */
   private zoneItems(): MenuItem[] {
     const save = services().profile.data;
     const items: MenuItem[] = [];
+    const tutorial = save.records[TUTORIAL_LEVEL];
+    items.push({ kind: 'action', id: TUTORIAL_LEVEL, label: levelEntry(TUTORIAL_LEVEL).title, detail: tutorial ? formatClock(tutorial.bestTime) : 'Tutorial' });
     for (const zone of ZONES) {
       if (zone.acts.length === 0) {
         items.push({ kind: 'action', id: `zone-${zone.id}`, label: zone.name, disabled: true, detail: 'Muy pronto' });

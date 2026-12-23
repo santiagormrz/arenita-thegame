@@ -20,7 +20,7 @@ import { DustFx } from '../game/fx/DustFx';
 import { SHAKE } from '../game/fx/fxConstants';
 import { ScreenShake } from '../game/fx/ScreenShake';
 import type { SpecialSceneData } from './SpecialScene';
-import { FIRST_LEVEL, levelEntry, SANDBOX_LEVEL } from '../levels/catalog';
+import { FIRST_LEVEL, levelEntry, SANDBOX_LEVEL, TUTORIAL_LEVEL } from '../levels/catalog';
 import type { Level } from '../levels/Level';
 import { buildSandboxLevel } from '../levels/sandbox';
 import { loadTiledLevel } from '../levels/tiled/loadTiled';
@@ -40,6 +40,8 @@ import { renderCollisionMap } from '../ui/levelRenderer';
 import { EnemyRenderer } from '../ui/enemyRenderer';
 import { BossRenderer } from '../ui/bossRenderer';
 import { RivalView } from '../ui/rivalView';
+import { TipBanner } from '../ui/tipBanner';
+import { activeTip, tipText } from '../game/tips';
 import { DialogBox } from '../ui/dialogBox';
 import { Cutscene } from '../game/cutscene';
 import { CUTSCENES } from '../game/cutscenes';
@@ -170,6 +172,7 @@ export class GameScene extends Phaser.Scene {
   private bossView!: BossRenderer;
   private rivalView!: RivalView;
   private dialog!: DialogBox;
+  private tips!: TipBanner;
   /** Escena del final de una zona (después de la tabla de puntaje). */
   private zoneOutro: Cutscene | null = null;
   private leaving = false;
@@ -281,6 +284,7 @@ export class GameScene extends Phaser.Scene {
     this.hud = new Hud(this);
     this.tally = new TallyPanel(this, level.name);
     this.dialog = new DialogBox(this);
+    this.tips = new TipBanner(this);
     this.titleCard = new TitleCard(this, level.name);
     this.helpText = pixelText(this, 4, GAME_HEIGHT - 26, '1 2 actos  0 sandbox  F2 vuelo  F4 jefe  R reiniciar', 0x8899bb)
       .setScrollFactor(0)
@@ -309,6 +313,15 @@ export class GameScene extends Phaser.Scene {
     else this.leaveLevel();
   }
 
+  /** El consejo del tutorial del tramo donde está Arenita (sin consejos en pausa, escenas ni al llegar). */
+  private currentTip(): string | null {
+    const s = this.session;
+    const tips = s.level.tips;
+    if (!tips || tips.length === 0 || this.pauseMenu || this.gameOver || s.cutscene || s.arrival) return null;
+    const tip = activeTip(tips, s.body.x);
+    return tip ? tipText(tip.id, services().input.players[0].bindings.keys) : null;
+  }
+
   /** Anota el acto como terminado (desbloquea el siguiente) con su tiempo y puntaje. */
   private saveClear(): void {
     if (this.levelId === SANDBOX_LEVEL) return;
@@ -320,7 +333,7 @@ export class GameScene extends Phaser.Scene {
   /** Terminó la tabla: al acto siguiente con la partida (o al título si era el último). */
   private leaveLevel(): void {
     const ending = levelEntry(this.levelId).ending === true;
-    const special = this.levelId === SANDBOX_LEVEL ? null : specialStageFor(this.session.stats.croquetas, services().profile.data.ovillos);
+    const special = this.levelId === SANDBOX_LEVEL || this.levelId === TUTORIAL_LEVEL ? null : specialStageFor(this.session.stats.croquetas, services().profile.data.ovillos);
     if (special !== null) {
       const { score, lives } = this.session.stats;
       const data: SpecialSceneData = { index: special, carry: { score, lives, continues: this.run.continues }, next: nextLevel(this.levelId), ending };
@@ -336,8 +349,10 @@ export class GameScene extends Phaser.Scene {
       this.toTitle();
       return;
     }
+    // Lo del tutorial no cuenta: el primer acto arranca con la partida nueva.
     const { score, lives } = this.session.stats;
-    this.fadeTo(() => this.scene.restart({ level: next, carry: { score, lives, continues: this.run.continues } } satisfies GameSceneData));
+    const carry: RunCarry = this.levelId === TUTORIAL_LEVEL ? newRun() : { score, lives, continues: this.run.continues };
+    this.fadeTo(() => this.scene.restart({ level: next, carry } satisfies GameSceneData));
   }
 
   private toTitle(): void {
@@ -553,6 +568,7 @@ export class GameScene extends Phaser.Scene {
     this.bossView.render(s.bossFight?.boss ?? null, s.ticks);
     this.rivalView.render(s.rival, s.ticks);
     this.dialog.render(this.zoneOutro ?? s.cutscene, s.ticks);
+    this.tips.render(this.currentTip());
 
     this.hud.setVisible(!this.gameOver);
     const pauseFooter = this.options.open ? this.options.footer : '';

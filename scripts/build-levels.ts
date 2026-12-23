@@ -11,6 +11,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { TILE_SIZE } from '../src/config';
 import type { DecoTileset } from '../src/art/tiles/tileset';
+import { tutorialAct } from './levels/tutorial';
 import { costaneraAct1 } from './levels/costanera1';
 import { costaneraAct2 } from './levels/costanera2';
 import { barrancasAct1 } from './levels/barrancas1';
@@ -34,7 +35,7 @@ mkdirSync(tilesetDir, { recursive: true });
 const only = process.argv[2];
 const decoWritten = new Set<string>();
 
-for (const draft of [costaneraAct1(), costaneraAct2(), barrancasAct1(), barrancasAct2(), tunelAct1(), tunelAct2(), centroAct1(), centroAct2(), techosAct1(), techosAct2(), vicoerAct1(), vicoerAct2(), casaAct1()]) {
+for (const draft of [tutorialAct(), costaneraAct1(), costaneraAct2(), barrancasAct1(), barrancasAct2(), tunelAct1(), tunelAct2(), centroAct1(), centroAct2(), techosAct1(), techosAct2(), vicoerAct1(), vicoerAct2(), casaAct1()]) {
   if (only && draft.file !== only) continue;
   const { json, collisionMasks } = writeTmj(draft);
   writeFileSync(join(outDir, `${draft.file}.tmj`), JSON.stringify(json));

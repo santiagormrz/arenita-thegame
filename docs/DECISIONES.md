@@ -381,3 +381,8 @@ Revisión pedida después de la Fase 14: que nada quede flotando ni mal superpue
 
 ## 2026-12-23 · Aterrizar en tablones finos cayendo rápido
 - Los tablones atravesables miden 8 px y se cae hasta 16 px por paso: después del resorte rojo de la Costanera 1, los pies cruzaban el tablón entero en un paso y lo traspasaban. Ahora `sweepLanding` (`playerPhysics.ts`): si cayendo a 8 px/paso o más el paso normal no aterrizó, se mira desde donde estaban los pies antes de moverse y se aterriza en la superficie que se cruzó. Subiendo se sigue atravesando. Vale para Arenita, Alaska y el rival (misma física).
+
+## 2026-12-23 · Tutorial "Primeros pasos"
+- Nivel cortito antes de la Costanera (`tutorial`, `scripts/levels/tutorial.ts`), con el arte de la Costanera: un tramo llano sin pozos ni pinches que se termina en un par de minutos. Cada idea tiene su tramo y su cartel, en orden: correr, pausa, saltar (un cajón), croquetas, robots (una aspiradora en llano), bolita (una bajada larga), tazón, carga (una cuesta), monitor, resorte (cornisa con croquetas), Alaska y Santi.
+- Consejos: objeto `consejo` de Tiled (rectángulo + `texto`), `Level.tips`. Textos en `TIP_TEXTS` (`src/game/tips.ts`, puro) con las teclas reales del jugador 1 (`{jump}`, `{down}`…), así sirven si se cambiaron en Opciones. `TipBanner` los muestra arriba, a la derecha del HUD, con un fundido corto. No aparecen en pausa, escenas ni al llegar a Santi.
+- **"Jugar"** arranca por el tutorial hasta que se termine una vez; después va directo a la Costanera. Siempre se puede repetir desde **Elegir acto** (primera fila). No cuenta para desbloquear actos ni da etapa especial, y el puntaje y las vidas no pasan al primer acto.

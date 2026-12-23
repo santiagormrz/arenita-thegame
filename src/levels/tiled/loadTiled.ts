@@ -8,6 +8,7 @@ import { TileCollisionMap, type TileGrid } from '../../physics/collision/TileCol
 import { Layer } from '../../physics/collision/types';
 import { PHYS } from '../../physics/constants';
 import type { WaterZone } from '../../physics/player/water';
+import type { TipSpec } from '../../game/tips';
 import type { Level, LevelArt, DecoLayer, DecoSprite } from '../Level';
 import type { OBJECT_TYPES } from './format';
 import { OBJ } from '../../objects/objectConstants';
@@ -141,6 +142,7 @@ export function loadTiledLevel(data: unknown, fallbackName = 'Nivel'): LoadResul
     goal: parsed.goal,
     boss: parsed.boss,
     race: parsed.race,
+    tips: parsed.tips.sort((a, b) => a.x0 - b.x0),
     art,
   };
   return { level, warnings };
@@ -235,13 +237,14 @@ interface ParsedObjects {
   water: WaterZone[];
   switchers: LayerSwitcher[];
   ballTriggers: number[];
+  tips: TipSpec[];
 }
 
 const layerOf = (v: unknown): Layer => (String(v).toUpperCase() === 'B' ? Layer.B : Layer.A);
 const sideOf = (v: unknown, fallback: 1 | -1): 1 | -1 => (v === 'izquierda' ? -1 : v === 'derecha' ? 1 : fallback);
 
 function readObjects(list: Json[], warnings: string[]): ParsedObjects {
-  const out: ParsedObjects = { start: null, goal: null, boss: null, race: null, objects: [], enemies: [], water: [], switchers: [], ballTriggers: [] };
+  const out: ParsedObjects = { start: null, goal: null, boss: null, race: null, objects: [], enemies: [], water: [], switchers: [], ballTriggers: [], tips: [] };
   for (const o of list) {
     const type = (optStr(o.type) || optStr(o.class) || optStr(o.name) || '').toLowerCase();
     const p = props(o.properties);
@@ -378,6 +381,10 @@ function readObjects(list: Json[], warnings: string[]): ParsedObjects {
       case 'carrera':
         // El Jefe de la banda arranca acá (punto en el piso) y corre hasta Santi.
         out.race = { x: cx, y: floor };
+        break;
+      case 'consejo':
+        // Rectángulo: mientras Arenita está entre sus bordes se ve el cartel (`texto` = clave o texto).
+        out.tips.push({ x0: x, x1: x + w, id: String(p.get('texto') ?? '') });
         break;
       case 'jefe': {
         // Rectángulo = la arena; su borde de arriba es el piso. `superficie`: y del agua.
