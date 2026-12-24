@@ -41,12 +41,18 @@ setServices({
   fullscreen: {
     toggle: () => gameRef?.scale.toggleFullscreen(),
     active: () => document.fullscreenElement !== null,
+    want: (on: boolean) => {
+      wantFullscreen = on;
+      if (!on && document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    },
   },
   display: { refresh: () => refreshScaling() },
   touch: { active: () => touchOverlay?.visible ?? false },
 });
 let refreshScaling: () => void = () => undefined;
 let touchOverlay: TouchOverlay | null = null;
+/** Con controles táctiles, cada toque vuelve a poner pantalla completa salvo que se la apague en Opciones. */
+let wantFullscreen = true;
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -72,8 +78,8 @@ gameRef = game;
 const gameParent = document.getElementById('game');
 if (input.touch && gameParent) {
   touchOverlay = new TouchOverlay(gameParent, input.touch);
-  input.touch.onFirstTouch(() => {
-    if (!document.fullscreenElement) void gameParent.requestFullscreen?.().then(lockLandscape, () => undefined);
+  input.touch.onRelease(() => {
+    if (wantFullscreen && !document.fullscreenElement) void gameParent.requestFullscreen?.().then(lockLandscape, () => undefined);
   });
 }
 
