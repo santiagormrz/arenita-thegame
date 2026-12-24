@@ -26,6 +26,12 @@ export const TOUCH = {
   pauseRadius: 0.055,
   /** Margen desde los bordes. */
   margin: 0.05,
+  /**
+   * Tope en píxeles CSS de la cruz y el margen: el pulgar mide lo mismo en un celular que en una
+   * tablet, así que en pantallas grandes los botones no siguen creciendo (los demás, en proporción).
+   */
+  maxDpadRadius: 78,
+  maxMargin: 20,
   /** Centro de la cruz sin dirección (parte del radio). */
   deadzone: 0.28,
   /** Un dedo que empieza un poco afuera del botón igual lo toma (parte del radio). */
@@ -35,8 +41,9 @@ export const TOUCH = {
 } as const;
 
 export function touchLayout(width: number, height: number): TouchLayout {
-  const u = Math.min(width, height);
-  const m = TOUCH.margin * u;
+  // Unidad = el alto de un celular acostado; más grande que eso, no crece.
+  const u = Math.min(width, height, TOUCH.maxDpadRadius / TOUCH.dpadRadius);
+  const m = Math.min(TOUCH.margin * u, TOUCH.maxMargin);
   const dr = TOUCH.dpadRadius * u;
   const jr = TOUCH.jumpRadius * u;
   const pr = TOUCH.pauseRadius * u;
