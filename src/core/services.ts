@@ -7,7 +7,12 @@ export interface Services {
   /** Progreso, récords y opciones (se guardan con `persist`). */
   profile: { data: SaveData; persist(): void };
   /** Pantalla completa: el navegador solo la deja pedir desde un evento del usuario. */
-  fullscreen: { toggle(): void; active(): boolean };
+  fullscreen: {
+    toggle(): void;
+    active(): boolean;
+    /** Con controles táctiles: prende (en el próximo toque) o apaga la pantalla completa. */
+    want(on: boolean): void;
+  };
   /** Se juega con los controles táctiles (celular o tablet): los textos nombran botones en vez de teclas. */
   touch: { active(): boolean };
   /** Vuelve a calcular el tamaño en pantalla (al cambiar "Píxeles exactos"). */

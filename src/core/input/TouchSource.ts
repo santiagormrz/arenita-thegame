@@ -11,7 +11,7 @@ export class TouchSource {
   private tapped: ActionFlags = emptyFlags();
   private readonly listeners: [EventTarget, string, EventListener][] = [];
   private readonly changeHandlers: (() => void)[] = [];
-  private readonly firstTouchHandlers: (() => void)[] = [];
+  private readonly releaseHandlers: (() => void)[] = [];
   /** Ya se tocó la pantalla alguna vez (para mostrar textos de celular). */
   used = false;
 
@@ -50,9 +50,12 @@ export class TouchSource {
     this.changeHandlers.push(fn);
   }
 
-  /** Avisa en el primer toque (dentro del gesto: sirve para pedir pantalla completa). */
-  onFirstTouch(fn: () => void): void {
-    this.firstTouchHandlers.push(fn);
+  /**
+   * Avisa al levantar un dedo, dentro del gesto. En el celular, la pantalla completa solo se puede
+   * pedir acá: al apoyar el dedo el navegador todavía no lo cuenta como gesto del usuario.
+   */
+  onRelease(fn: () => void): void {
+    this.releaseHandlers.push(fn);
   }
 
   clear(): void {
@@ -71,10 +74,7 @@ export class TouchSource {
     const p = touchOf(e);
     if (!p) return;
     e.preventDefault();
-    if (!this.used) {
-      this.used = true;
-      for (const fn of this.firstTouchHandlers) fn();
-    }
+    this.used = true;
     const layout = this.layout;
     const point: TouchPoint = { x: p.x, y: p.y, control: controlAt(layout, p.x, p.y) };
     this.points.set(p.id, point);
@@ -99,6 +99,7 @@ export class TouchSource {
     e.preventDefault();
     this.points.delete(p.id);
     this.changed();
+    if (e.type === 'pointerup') for (const fn of this.releaseHandlers) fn();
   }
 
   private changed(): void {

@@ -91,7 +91,11 @@ export class OptionsFlow {
         opts.pixelPerfect = e.value;
         services().display.refresh();
       }
-      else return false; // la pantalla completa se cambia en el evento del teclado
+      else {
+        // Con teclado, la pantalla completa se cambia en el evento de la tecla; con el dedo, al levantarlo.
+        if (e.id === 'fullscreen' && typeof e.value === 'boolean' && services().touch.active()) services().fullscreen.want(e.value);
+        return false;
+      }
       profile.persist();
       this.onChange(e);
       return false;
