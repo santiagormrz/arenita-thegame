@@ -8,11 +8,13 @@ import type { Circle } from '../core/input/touchLayout';
  * girarlo: el juego es apaisado.
  */
 const STYLE = {
-  fill: 'rgba(26, 20, 48, 0.35)',
-  fillDown: 'rgba(255, 211, 154, 0.45)',
-  line: 'rgba(255, 246, 232, 0.55)',
-  arrow: 'rgba(255, 246, 232, 0.8)',
-  arrowDown: 'rgba(255, 211, 154, 1)',
+  // Tenues para no distraer; lo apretado se ilumina para que se note el toque.
+  fill: 'rgba(26, 20, 48, 0.18)',
+  fillDown: 'rgba(255, 211, 154, 0.35)',
+  line: 'rgba(255, 246, 232, 0.28)',
+  arrow: 'rgba(255, 246, 232, 0.42)',
+  arrowDown: 'rgba(255, 211, 154, 0.9)',
+  label: 'rgba(255, 246, 232, 0.5)',
   shade: 'rgba(14, 10, 28, 0.94)',
   text: '#fff6e8',
 } as const;
@@ -120,7 +122,7 @@ export class TouchOverlay {
   private label(c: Circle, text: string, size: number): void {
     const ctx = this.ctx;
     ctx.font = FONT.replace('{size}', String(Math.round(size)));
-    ctx.fillStyle = STYLE.text;
+    ctx.fillStyle = STYLE.label;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, c.x, c.y);
