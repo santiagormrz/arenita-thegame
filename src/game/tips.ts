@@ -41,14 +41,22 @@ function keysText(action: Action, codes: readonly string[] | undefined): string 
   return codes.slice(0, DIRECTIONS.includes(action) ? 1 : 2).map(keyLabel).join(' o ');
 }
 
-/** El texto de un consejo con las teclas del jugador. */
-export function tipText(id: string, keys: KeyMap): string {
-  const raw = TIP_TEXTS[id] ?? id;
-  return raw.replace(/\{(left|right|up|down|jump|pause)\}/g, (_, a: Action) => keysText(a, keys[a]));
+/** Con controles táctiles: los botones en pantalla en vez de teclas. */
+const TOUCH_LABELS: Readonly<Record<Action, string>> = { left: '←', right: '→', up: '↑', down: '↓', jump: 'Saltar', pause: 'II' };
+/** Consejos que se dicen distinto en el celular. */
+const TOUCH_TEXTS: Readonly<Record<string, string>> = {
+  saltar: 'Tocá Saltar para saltar.\nMantenelo apretado para llegar más alto.',
+};
+
+/** El texto de un consejo con las teclas del jugador (o los botones táctiles, con `touch`). */
+export function tipText(id: string, keys: KeyMap, touch = false): string {
+  const raw = (touch ? TOUCH_TEXTS[id] : undefined) ?? TIP_TEXTS[id] ?? id;
+  return raw.replace(/\{(left|right|up|down|jump|pause)\}/g, (_, a: Action) => (touch ? TOUCH_LABELS[a] : keysText(a, keys[a])));
 }
 
 /** Aviso para cerrar un cartel, con la tecla de saltar (Espacio si está entre las teclas). */
-export function tipHint(keys: KeyMap): string {
+export function tipHint(keys: KeyMap, touch = false): string {
+  if (touch) return 'Tocá Saltar para continuar';
   const jump = keys.jump;
   const key = jump.includes('Space') ? 'Space' : jump[0];
   return `Presioná ${key ? keyLabel(key) : 'Saltar'} para continuar`;

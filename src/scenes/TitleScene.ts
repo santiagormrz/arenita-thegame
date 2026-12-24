@@ -93,7 +93,7 @@ export class TitleScene extends Phaser.Scene {
         if (i >= ovillos) img.setTint(0x3a2a4a).setAlpha(0.6);
       });
     }
-    this.press = pixelText(this, GAME_WIDTH / 2, 124, 'Apretá Enter o Saltar', 0xffffff).setOrigin(0.5).setScrollFactor(0);
+    this.press = pixelText(this, GAME_WIDTH / 2, 124, services().touch.active() ? 'Tocá Saltar' : 'Apretá Enter o Saltar', 0xffffff).setOrigin(0.5).setScrollFactor(0);
     pixelText(this, GAME_WIDTH - 4, GAME_HEIGHT - 10, 'Paraná, Entre Ríos', 0xd8c8e8).setOrigin(1, 0).setScrollFactor(0).setDepth(2);
 
     this.menuView = new MenuView(this);

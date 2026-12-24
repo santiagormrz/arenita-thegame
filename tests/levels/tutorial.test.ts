@@ -113,3 +113,17 @@ describe('aviso para continuar', () => {
     expect(tipHint({ ...keys, jump: ['KeyK'] })).toBe('Presioná K para continuar');
   });
 });
+
+describe('textos para celular', () => {
+  it('nombran los botones en pantalla y entran en el cartel', () => {
+    for (const id of Object.keys(TIP_TEXTS)) {
+      const text = tipText(id, keys, true);
+      expect(text).not.toMatch(/[{}]/);
+      expect(text).not.toMatch(/ESPACIO|ENTER|Flecha/i);
+      const lines = text.split('\n');
+      expect(lines.length).toBeLessThanOrEqual(2);
+      for (const line of lines) expect(line.length).toBeLessThanOrEqual(50);
+    }
+    expect(tipHint(keys, true)).toBe('Tocá Saltar para continuar');
+  });
+});

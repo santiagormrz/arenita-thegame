@@ -2,6 +2,8 @@ import { ActionState } from './actions';
 import { defaultBindings, SYSTEM_KEYS, type PlayerBindings } from './bindings';
 import { GamepadSource } from './GamepadSource';
 import { KeyboardSource } from './KeyboardSource';
+import { ACTIONS } from './actions';
+import { TouchSource } from './TouchSource';
 import { resolveHeld } from './resolve';
 
 /** Entrada de un jugador: bindings + estado de acciones + contador de inactividad. */
@@ -24,6 +26,8 @@ export class InputManager {
     readonly keyboard: KeyboardSource,
     readonly gamepads: GamepadSource,
     bindings: [PlayerBindings, PlayerBindings] = [defaultBindings(0), defaultBindings(1)],
+    /** Controles en pantalla (celular): manejan al jugador 1. */
+    readonly touch: TouchSource | null = null,
   ) {
     this.players = [new PlayerInput(bindings[0]), new PlayerInput(bindings[1])];
   }
@@ -32,18 +36,22 @@ export class InputManager {
   static createForBrowser(): InputManager {
     let manager: InputManager | null = null;
     const keyboard = new KeyboardSource(window, (code) => manager?.isBoundKey(code) ?? false);
-    manager = new InputManager(keyboard, new GamepadSource());
+    const touch = new TouchSource(window, () => ({ width: window.innerWidth, height: window.innerHeight }));
+    manager = new InputManager(keyboard, new GamepadSource(), undefined, touch);
     return manager;
   }
 
   poll(): void {
     const keys = this.keyboard.poll();
     this.gamepads.poll();
-    for (const player of this.players) {
+    const touch = this.touch?.poll() ?? null;
+    this.players.forEach((player, i) => {
       const pad = this.gamepads.get(player.bindings.padIndex);
-      player.state.update(resolveHeld(player.bindings, keys, pad));
+      const held = resolveHeld(player.bindings, keys, pad);
+      if (i === 0 && touch) for (const a of ACTIONS) held[a] ||= touch[a];
+      player.state.update(held);
       player.idleSteps = player.state.anyHeld() ? 0 : player.idleSteps + 1;
-    }
+    });
   }
 
   player(index: 0 | 1): ActionState {
@@ -58,5 +66,6 @@ export class InputManager {
 
   destroy(): void {
     this.keyboard.destroy();
+    this.touch?.destroy();
   }
 }
