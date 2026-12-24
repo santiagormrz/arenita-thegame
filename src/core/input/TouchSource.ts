@@ -1,9 +1,9 @@
 import { ACTIONS, emptyFlags, type ActionFlags } from './actions';
-import { controlAt, touchActions, touchLayout, type TouchLayout, type TouchPoint } from './touchLayout';
+import { touchActions, touchLayout, touchMove, touchStart, type TouchLayout, type TouchPoint } from './touchLayout';
 
 /**
  * Dedos sobre la pantalla (Pointer Events de tipo touch). Cada dedo toma el control donde apoyó
- * (cruz, saltar o pausa) y lo sigue manejando aunque se deslice. Como con el teclado, un toque
+ * (analógico, saltar o pausa) y lo sigue manejando aunque se deslice. Como con el teclado, un toque
  * que empieza y termina entre dos pasos se reporta igual durante un paso.
  */
 export class TouchSource {
@@ -45,6 +45,12 @@ export class TouchSource {
     return touchActions(this.layout, this.points.values());
   }
 
+  /** El dedo que maneja el analógico, si hay (para dibujar la perilla). */
+  stickTouch(): TouchPoint | null {
+    for (const p of this.points.values()) if (p.control === 'stick') return p;
+    return null;
+  }
+
   /** Avisa cuando cambian los dedos (para redibujar). */
   onChange(fn: () => void): void {
     this.changeHandlers.push(fn);
@@ -76,7 +82,7 @@ export class TouchSource {
     e.preventDefault();
     this.used = true;
     const layout = this.layout;
-    const point: TouchPoint = { x: p.x, y: p.y, control: controlAt(layout, p.x, p.y) };
+    const point = touchStart(layout, p.x, p.y);
     this.points.set(p.id, point);
     const now = touchActions(layout, [point]);
     for (const a of ACTIONS) if (now[a]) this.tapped[a] = true;
@@ -88,8 +94,11 @@ export class TouchSource {
     const point = p ? this.points.get(p.id) : undefined;
     if (!p || !point) return;
     e.preventDefault();
-    point.x = p.x;
-    point.y = p.y;
+    const layout = this.layout;
+    touchMove(layout, point, p.x, p.y);
+    // Un movimiento rápido entre dos pasos también cuenta.
+    const now = touchActions(layout, [point]);
+    for (const a of ACTIONS) if (now[a]) this.tapped[a] = true;
     this.changed();
   }
 

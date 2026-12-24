@@ -8,7 +8,7 @@ Plataformas 2D de alta velocidad para el navegador, inspirado en los clásicos d
 
 **Online:** https://santiagormrz.github.io/arenita-thegame/ (se publica sola con cada cambio en `main`).
 
-Funciona en navegadores de PC (Chrome, Edge, Firefox y Safari actuales) y en celulares y tablets. En la PC se juega con teclado o con un gamepad de Xbox o PlayStation; en el celular, con los botones en pantalla (acostado: el primer toque pone pantalla completa). Para que abra siempre como juego, sin barras del navegador, agregalo a la pantalla de inicio desde el menú del navegador. La partida se guarda en el navegador.
+Funciona en navegadores de PC (Chrome, Edge, Firefox y Safari actuales) y en celulares y tablets. En la PC se juega con teclado o con un gamepad de Xbox o PlayStation; en el celular, con el pulgar izquierdo en cualquier lugar de la mitad izquierda como analógico y tocando la mitad derecha para saltar (acostado: el primer toque pone pantalla completa). Para que abra siempre como juego, sin barras del navegador, agregalo a la pantalla de inicio desde el menú del navegador. La partida se guarda en el navegador.
 
 ### Controles
 

@@ -1,6 +1,6 @@
 import type { ActionFlags } from '../core/input/actions';
 import type { TouchSource } from '../core/input/TouchSource';
-import type { Circle } from '../core/input/touchLayout';
+import { knobOffset, TOUCH, type Circle, type TouchPoint } from '../core/input/touchLayout';
 
 /**
  * Botones táctiles dibujados en un canvas transparente encima del juego (en píxeles de la
@@ -13,8 +13,8 @@ const STYLE = {
   fillDown: 'rgba(255, 211, 154, 0.35)',
   line: 'rgba(255, 246, 232, 0.28)',
   arrow: 'rgba(255, 246, 232, 0.42)',
-  arrowDown: 'rgba(255, 211, 154, 0.9)',
   label: 'rgba(255, 246, 232, 0.5)',
+  knobDown: 'rgba(255, 211, 154, 0.5)',
   shade: 'rgba(14, 10, 28, 0.94)',
   text: '#fff6e8',
 } as const;
@@ -76,7 +76,7 @@ export class TouchOverlay {
     }
     const layout = this.touch.layout;
     const down = this.touch.pressed();
-    this.drawDpad(layout.dpad, down);
+    this.drawStick(layout.stick, this.touch.stickTouch(), down);
     this.button(layout.jump, down.jump);
     this.label(layout.jump, 'Saltar', layout.jump.r * 0.42);
     this.button(layout.pause, down.pause);
@@ -94,29 +94,17 @@ export class TouchOverlay {
     ctx.stroke();
   }
 
-  private drawDpad(c: Circle, down: ActionFlags): void {
-    this.button(c, false);
+  /** Aro del analógico y perilla: en reposo abajo a la izquierda; con el dedo, debajo de él. */
+  private drawStick(rest: Circle, touch: TouchPoint | null, down: ActionFlags): void {
+    const ring: Circle = touch ? { x: touch.ox, y: touch.oy, r: rest.r } : rest;
+    this.button(ring, false);
     const ctx = this.ctx;
-    const dirs: [keyof ActionFlags, number][] = [
-      ['right', 0],
-      ['down', Math.PI / 2],
-      ['left', Math.PI],
-      ['up', -Math.PI / 2],
-    ];
-    for (const [action, angle] of dirs) {
-      const tip = c.r * 0.82;
-      const base = c.r * 0.5;
-      const half = c.r * 0.2;
-      const cos = Math.cos(angle);
-      const sin = Math.sin(angle);
-      ctx.beginPath();
-      ctx.moveTo(c.x + cos * tip, c.y + sin * tip);
-      ctx.lineTo(c.x + cos * base - sin * half, c.y + sin * base + cos * half);
-      ctx.lineTo(c.x + cos * base + sin * half, c.y + sin * base - cos * half);
-      ctx.closePath();
-      ctx.fillStyle = down[action] ? STYLE.arrowDown : STYLE.arrow;
-      ctx.fill();
-    }
+    const off = touch ? knobOffset(rest.r, touch) : { dx: 0, dy: 0 };
+    const moving = down.left || down.right || down.up || down.down;
+    ctx.beginPath();
+    ctx.arc(ring.x + off.dx, ring.y + off.dy, rest.r * TOUCH.knob, 0, Math.PI * 2);
+    ctx.fillStyle = moving ? STYLE.knobDown : STYLE.arrow;
+    ctx.fill();
   }
 
   private label(c: Circle, text: string, size: number): void {
