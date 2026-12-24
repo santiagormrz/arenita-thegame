@@ -60,3 +60,14 @@ describe('touchActions', () => {
     expect(f.left || f.pause || f.down || f.up).toBe(false);
   });
 });
+
+describe('tablet', () => {
+  it('los botones no crecen más que en un celular', () => {
+    const tablet = touchLayout(1194, 834); // 11" acostada
+    expect(tablet.dpad.r).toBeLessThanOrEqual(78);
+    expect(tablet.jump.r).toBeLessThan(tablet.dpad.r);
+    // Pegados a las esquinas igual.
+    expect(tablet.dpad.x).toBeLessThan(120);
+    expect(tablet.jump.x).toBeGreaterThan(1194 - 120);
+  });
+});
