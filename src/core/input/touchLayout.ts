@@ -4,7 +4,7 @@
  */
 import { emptyFlags, type ActionFlags } from './actions';
 
-export type TouchControl = 'dpad' | 'jump' | 'pause';
+export type TouchControl = 'stick' | 'jump' | 'pause';
 
 export interface Circle {
   x: number;
@@ -13,28 +13,35 @@ export interface Circle {
 }
 
 export interface TouchLayout {
-  dpad: Circle;
+  /** Lugar de reposo del analógico (donde se dibuja cuando nadie lo toca). */
+  stick: Circle;
   jump: Circle;
   pause: Circle;
+  width: number;
+  height: number;
 }
 
 /** Tamaños relativos al lado más corto de la ventana (en un celular acostado, el alto). */
 export const TOUCH = {
-  /** Radio de la cruz y del botón de saltar. */
-  dpadRadius: 0.2,
+  /** Radio del aro del analógico y del botón de saltar. */
+  stickRadius: 0.2,
   jumpRadius: 0.13,
   pauseRadius: 0.055,
   /** Margen desde los bordes. */
   margin: 0.05,
   /**
-   * Tope en píxeles CSS de la cruz y el margen: el pulgar mide lo mismo en un celular que en una
+   * Tope en píxeles CSS del analógico y el margen: el pulgar mide lo mismo en un celular que en una
    * tablet, así que en pantallas grandes los botones no siguen creciendo (los demás, en proporción).
    */
-  maxDpadRadius: 78,
+  maxStickRadius: 78,
   maxMargin: 20,
-  /** Centro de la cruz sin dirección (parte del radio). */
-  deadzone: 0.28,
-  /** Un dedo que empieza un poco afuera del botón igual lo toma (parte del radio). */
+  /** Parte de la pantalla (desde la izquierda) que maneja el analógico; el resto, saltar. */
+  stickZone: 0.5,
+  /** Perilla cerca del centro: sin dirección (parte del radio). */
+  deadzone: 0.3,
+  /** Radio de la perilla (parte del aro). */
+  knob: 0.45,
+  /** Un dedo que empieza un poco afuera del botón de pausa igual lo toma (parte del radio). */
   grab: 1.35,
   /** Mitad del ángulo de cada dirección: con 67,5° las diagonales dan dos direcciones. */
   sector: 67.5,
@@ -42,33 +49,72 @@ export const TOUCH = {
 
 export function touchLayout(width: number, height: number): TouchLayout {
   // Unidad = el alto de un celular acostado; más grande que eso, no crece.
-  const u = Math.min(width, height, TOUCH.maxDpadRadius / TOUCH.dpadRadius);
+  const u = Math.min(width, height, TOUCH.maxStickRadius / TOUCH.stickRadius);
   const m = Math.min(TOUCH.margin * u, TOUCH.maxMargin);
-  const dr = TOUCH.dpadRadius * u;
+  const dr = TOUCH.stickRadius * u;
   const jr = TOUCH.jumpRadius * u;
   const pr = TOUCH.pauseRadius * u;
   return {
-    dpad: { x: m + dr, y: height - m - dr, r: dr },
+    stick: { x: m + dr, y: height - m - dr, r: dr },
     jump: { x: width - m - jr * 1.2, y: height - m - jr * 1.4, r: jr },
     pause: { x: width - m - pr, y: m + pr, r: pr },
+    width,
+    height,
   };
 }
 
 const dist = (c: Circle, x: number, y: number) => Math.hypot(x - c.x, y - c.y);
 
-/** El control que toma un dedo que apoya en (x, y), o null si cayó fuera de todos. */
+/** El control que toma un dedo que apoya en (x, y): pausa en su botón; si no, según la mitad. */
 export function controlAt(layout: TouchLayout, x: number, y: number): TouchControl | null {
-  const hits = (['pause', 'jump', 'dpad'] as const).filter((k) => dist(layout[k], x, y) <= layout[k].r * TOUCH.grab);
-  // Si toca dos (bordes ampliados), el más cercano en proporción a su tamaño.
-  hits.sort((a, b) => dist(layout[a], x, y) / layout[a].r - dist(layout[b], x, y) / layout[b].r);
-  return hits[0] ?? null;
+  if (dist(layout.pause, x, y) <= layout.pause.r * TOUCH.grab) return 'pause';
+  // La pantalla se parte en dos: a la izquierda el analógico (flotante), a la derecha saltar.
+  return x < layout.width * TOUCH.stickZone ? 'stick' : 'jump';
 }
 
-/** Direcciones de la cruz para un dedo en (x, y): ángulo desde el centro, con zona muerta. */
-export function dpadDirections(dpad: Circle, x: number, y: number, out: ActionFlags): void {
-  const dx = x - dpad.x;
-  const dy = y - dpad.y;
-  if (Math.hypot(dx, dy) < dpad.r * TOUCH.deadzone) return;
+/** Un dedo apoyado: dónde está, qué control tomó al apoyar y (analógico) el centro del aro. */
+export interface TouchPoint {
+  x: number;
+  y: number;
+  control: TouchControl | null;
+  /** Centro del aro del analógico para este dedo. */
+  ox: number;
+  oy: number;
+}
+
+/**
+ * Dedo nuevo. Si apoya sobre el aro en reposo, el aro se queda ahí (empujar el borde ya da
+ * dirección); si apoya en otro lado de la zona izquierda, el aro aparece debajo del dedo.
+ */
+export function touchStart(layout: TouchLayout, x: number, y: number): TouchPoint {
+  const control = controlAt(layout, x, y);
+  const onRest = control === 'stick' && dist(layout.stick, x, y) <= layout.stick.r;
+  return { x, y, control, ox: onRest ? layout.stick.x : x, oy: onRest ? layout.stick.y : y };
+}
+
+/** Dedo que se mueve. Si se pasa del aro, el aro lo sigue (así cambiar de lado es inmediato). */
+export function touchMove(layout: TouchLayout, p: TouchPoint, x: number, y: number): void {
+  p.x = x;
+  p.y = y;
+  if (p.control !== 'stick') return;
+  const r = layout.stick.r;
+  const d = Math.hypot(x - p.ox, y - p.oy);
+  if (d <= r) return;
+  p.ox = x - ((x - p.ox) * r) / d;
+  p.oy = y - ((y - p.oy) * r) / d;
+}
+
+/** Desplazamiento de la perilla desde el centro del aro, sin pasarse del borde (para dibujar). */
+export function knobOffset(r: number, p: TouchPoint): { dx: number; dy: number } {
+  const dx = p.x - p.ox;
+  const dy = p.y - p.oy;
+  const d = Math.hypot(dx, dy);
+  return d <= r ? { dx, dy } : { dx: (dx * r) / d, dy: (dy * r) / d };
+}
+
+/** Direcciones del analógico: ángulo de la perilla desde el centro, con zona muerta. */
+export function stickDirections(r: number, dx: number, dy: number, out: ActionFlags): void {
+  if (Math.hypot(dx, dy) < r * TOUCH.deadzone) return;
   // Grados antihorarios, 0 = derecha (y de pantalla para abajo, por eso -dy).
   const a = (Math.atan2(-dy, dx) * 180) / Math.PI;
   const near = (target: number) => Math.abs(((a - target + 540) % 360) - 180) <= TOUCH.sector;
@@ -78,18 +124,11 @@ export function dpadDirections(dpad: Circle, x: number, y: number, out: ActionFl
   if (near(270)) out.down = true;
 }
 
-/** Un dedo apoyado: dónde está y qué control tomó al apoyar. */
-export interface TouchPoint {
-  x: number;
-  y: number;
-  control: TouchControl | null;
-}
-
 /** Acciones mantenidas por todos los dedos. Un dedo sigue con su control aunque se deslice afuera. */
 export function touchActions(layout: TouchLayout, points: Iterable<TouchPoint>): ActionFlags {
   const out = emptyFlags();
   for (const p of points) {
-    if (p.control === 'dpad') dpadDirections(layout.dpad, p.x, p.y, out);
+    if (p.control === 'stick') stickDirections(layout.stick.r, p.x - p.ox, p.y - p.oy, out);
     else if (p.control === 'jump') out.jump = true;
     else if (p.control === 'pause') out.pause = true;
   }
