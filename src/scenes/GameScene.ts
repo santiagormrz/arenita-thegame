@@ -322,7 +322,7 @@ export class GameScene extends Phaser.Scene {
     const s = this.session;
     const tip = this.tipPrompt?.current;
     if (!tip || this.pauseMenu || this.gameOver || s.cutscene || s.arrival) return null;
-    return tipText(tip.id, services().input.players[0].bindings.keys);
+    return tipText(tip.id, services().input.players[0].bindings.keys, services().touch.active());
   }
 
   /** Anota el acto como terminado (desbloquea el siguiente) con su tiempo y puntaje. */
@@ -577,7 +577,7 @@ export class GameScene extends Phaser.Scene {
     this.bossView.render(s.bossFight?.boss ?? null, s.ticks);
     this.rivalView.render(s.rival, s.ticks);
     this.dialog.render(this.zoneOutro ?? s.cutscene, s.ticks);
-    this.tips.render(this.currentTip(), tipHint(services().input.players[0].bindings.keys), this.tipPrompt?.canClose === true, this.uiTicks);
+    this.tips.render(this.currentTip(), tipHint(services().input.players[0].bindings.keys, services().touch.active()), this.tipPrompt?.canClose === true, this.uiTicks);
 
     this.hud.setVisible(!this.gameOver);
     const pauseFooter = this.options.open ? this.options.footer : '';

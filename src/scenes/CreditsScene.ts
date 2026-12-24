@@ -54,7 +54,7 @@ export class CreditsScene extends Phaser.Scene {
     this.street = this.add.graphics().setDepth(1);
     this.arenita = this.runner(arenitaSheet(), GAME_WIDTH / 2 + 30, ARENITA_LAYOUT.ground);
     this.alaska = this.runner(alaskaSheet(), GAME_WIDTH / 2 - 30, ALASKA_LAYOUT.ground);
-    this.press = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 28, 'Apretá Saltar', 0xffffff).setOrigin(0.5).setVisible(false);
+    this.press = pixelText(this, GAME_WIDTH / 2, GAME_HEIGHT / 2 + 28, services().touch.active() ? 'Tocá Saltar' : 'Apretá Saltar', 0xffffff).setOrigin(0.5).setVisible(false);
     this.audio = gameAudio(this.sound instanceof Phaser.Sound.WebAudioSoundManager ? this.sound.context : null);
     this.cameras.main.fadeIn(FADE_MS, 0, 0, 0);
     this.loop = new FixedStepLoop(SIM_HZ, MAX_STEPS_PER_FRAME, () => this.step());

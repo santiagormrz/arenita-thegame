@@ -16,6 +16,7 @@ import { EndingScene } from './scenes/EndingScene';
 import { SpecialScene, type SpecialSceneData } from './scenes/SpecialScene';
 import { CreditsScene } from './scenes/CreditsScene';
 import { newRun } from './game/run';
+import { TouchOverlay } from './ui/touchOverlay';
 
 /** localStorage, si el navegador lo deja usar (modo privado o bloqueado: juega sin guardar). */
 function browserStore(): KeyValueStore | null {
@@ -42,8 +43,10 @@ setServices({
     active: () => document.fullscreenElement !== null,
   },
   display: { refresh: () => refreshScaling() },
+  touch: { active: () => touchOverlay?.visible ?? false },
 });
 let refreshScaling: () => void = () => undefined;
+let touchOverlay: TouchOverlay | null = null;
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -65,6 +68,20 @@ const game = new Phaser.Game({
 });
 
 gameRef = game;
+// Celular: botones en pantalla; el primer toque pide pantalla completa y apaisado (si el navegador deja).
+const gameParent = document.getElementById('game');
+if (input.touch && gameParent) {
+  touchOverlay = new TouchOverlay(gameParent, input.touch);
+  input.touch.onFirstTouch(() => {
+    if (!document.fullscreenElement) void gameParent.requestFullscreen?.().then(lockLandscape, () => undefined);
+  });
+}
+
+/** Deja el celular acostado (solo anda en pantalla completa y en algunos navegadores). */
+function lockLandscape(): void {
+  const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> };
+  void orientation.lock?.('landscape').catch(() => undefined);
+}
 refreshScaling = installScaling(game, () => services().profile.data.options.pixelPerfect);
 installSystemKeys({
   fullscreen: () => game.scale.toggleFullscreen(),

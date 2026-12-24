@@ -8,6 +8,8 @@ export interface Services {
   profile: { data: SaveData; persist(): void };
   /** Pantalla completa: el navegador solo la deja pedir desde un evento del usuario. */
   fullscreen: { toggle(): void; active(): boolean };
+  /** Se juega con los controles táctiles (celular o tablet): los textos nombran botones en vez de teclas. */
+  touch: { active(): boolean };
   /** Vuelve a calcular el tamaño en pantalla (al cambiar "Píxeles exactos"). */
   display: { refresh(): void };
   /** Estado del overlay de debug (F1). */

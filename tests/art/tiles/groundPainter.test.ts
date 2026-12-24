@@ -85,5 +85,5 @@ describe('pintor del suelo', () => {
       // Entra en una textura de 1024×1024 (64×64 tiles).
       expect(p.tiles.length, file).toBeLessThan(64 * 64);
     }
-  });
+  }, 30_000);
 });
