@@ -479,7 +479,8 @@ export class PlaySession {
     }
     if (this.companion.mode !== 'respawn') {
       this.splash(a, out);
-      this.objects.interactCompanion(a, prev, { ...noStepEvents, hitWall: a.pushing });
+      // Alaska también junta croquetas (suman a las de Arenita); lo demás que toca no hace ruido.
+      for (const e of this.objects.interactCompanion(a, prev, { ...noStepEvents, hitWall: a.pushing })) if (e.type === 'croqueta') this.applyObjectEvent(e, out);
     }
     this.ballEvents(out);
     this.companionVsEnemies(out);

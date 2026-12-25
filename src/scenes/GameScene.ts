@@ -39,6 +39,8 @@ import { Hud } from '../ui/hud';
 import { renderCollisionMap } from '../ui/levelRenderer';
 import { EnemyRenderer } from '../ui/enemyRenderer';
 import { BossRenderer } from '../ui/bossRenderer';
+import { BossHealthBar } from '../ui/bossHealthBar';
+import { bossHealth } from '../game/bossHealth';
 import { RivalView } from '../ui/rivalView';
 import { TipBanner } from '../ui/tipBanner';
 import { TipPrompt, tipHint, tipText } from '../game/tips';
@@ -172,6 +174,7 @@ export class GameScene extends Phaser.Scene {
   private santi: SantiView | null = null;
   private tally!: TallyPanel;
   private bossView!: BossRenderer;
+  private bossBar!: BossHealthBar;
   private rivalView!: RivalView;
   private dialog!: DialogBox;
   private tips!: TipBanner;
@@ -286,6 +289,7 @@ export class GameScene extends Phaser.Scene {
     this.dustGfx = this.add.graphics().setDepth(2.5);
 
     this.hud = new Hud(this);
+    this.bossBar = new BossHealthBar(this);
     this.tally = new TallyPanel(this, level.name);
     this.dialog = new DialogBox(this);
     this.tips = new TipBanner(this);
@@ -575,6 +579,7 @@ export class GameScene extends Phaser.Scene {
     this.santi?.render(s.arrival, p.x, s.ticks);
     this.tally.render(this.zoneOutro ? null : s.arrival, s.stats.score, s.ticks);
     this.bossView.render(s.bossFight?.boss ?? null, s.ticks);
+    this.bossBar.render(this.gameOver ? null : bossHealth(s.bossFight?.boss ?? null), s.ticks);
     this.rivalView.render(s.rival, s.ticks);
     this.dialog.render(this.zoneOutro ?? s.cutscene, s.ticks);
     this.tips.render(this.currentTip(), tipHint(services().input.players[0].bindings.keys, services().touch.active()), this.tipPrompt?.canClose === true, this.uiTicks);

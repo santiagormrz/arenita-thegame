@@ -22,7 +22,7 @@ export interface Tire {
 /**
  * La Aspiradora en un camión robot (jefe del Túnel). La ruta corre hacia la izquierda: quien la
  * pisa es arrastrado y tiene que correr para no quedarse atrás. El camión tira cubiertas por la
- * puerta de atrás (hay que saltarlas) y después La Aspiradora se asoma a mirar: ahí se le pega.
+ * puerta de atrás (hay que saltarlas) y después afloja y La Aspiradora se asoma a mirar: ahí se le pega.
  * Cada tanto frena de golpe (luces de freno) y viene marcha atrás: hay que saltar por encima.
  */
 export class Truck extends BossBase {
@@ -100,7 +100,7 @@ export class Truck extends BossBase {
 
   weakBox(): Box | null {
     if (!this.engaged || this.mode !== 'lean') return null;
-    return box(this.pilotX, this.pilotY, T.pilotHalfWidth, T.pilotHalfHeight);
+    return box(this.pilotX, this.pilotY, T.weakHalfWidth, T.weakHalfHeight);
   }
 
   harmBoxes(): HarmBox[] {
@@ -150,7 +150,7 @@ export class Truck extends BossBase {
 
   protected act(_ctx: BossContext, out: BossEvent[]): void {
     this.modeTime++;
-    this.rampSpeed(this.scaled(T.scroll, T.scrollMax));
+    this.rampSpeed(this.mode === 'lean' ? T.leanScroll : this.scaled(T.scroll, T.scrollMax));
     this.stepTires();
     const home = this.homeX + this.sway;
     switch (this.mode) {

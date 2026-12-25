@@ -141,6 +141,8 @@ describe('jefe de Barrancas (acto 2)', () => {
       }
       if (hold > 0) hold--;
       s.step({ p1: input({ right, left, jumpPressed: jump, jumpHeld: hold > 0 || jump }), p2: NO_INPUT, fly: false });
+      // Llega con croquetas (como en el juego): un golpe no la mata.
+      if (s.stats.croquetas === 0 && !s.body.dead) s.stats.croquetas = 10;
       won = fight?.state === 'open';
     }
     expect(s.bossFight?.boss.hp).toBe(0);

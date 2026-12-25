@@ -37,6 +37,10 @@ export interface Helper {
 export class GiantVacuum extends BossBase {
   mode: GiantMode = 'drive';
   modeTime = 0;
+
+  override get maxHp(): number {
+    return F.hp;
+  }
   /** Cúpula: 0 cerrada, 1 abierta. */
   lid = 0;
   balls: GiantDust[] = [];
@@ -114,8 +118,10 @@ export class GiantVacuum extends BossBase {
 
   weakBox(): Box | null {
     if (!this.engaged || !this.open || this.lid < 0.5 || this.hitThisWindow) return null;
-    // La cúpula y la parte de arriba del medio del robot: cayéndole encima se le pega.
-    return { x0: this.pilotX - F.weakHalfWidth, y0: this.pilotY - F.pilotHalfHeight, x1: this.pilotX + F.weakHalfWidth, y1: this.roof + 6 };
+    // La cúpula y toda la tapa del robot: cayéndole encima se le pega (si fuera solo el medio,
+    // llegando de costado el borde del cuerpo rebota antes de alcanzarla).
+    const half = Math.max(F.weakHalfWidth, F.bodyHalfWidth);
+    return { x0: this.x - half, y0: this.pilotY - F.pilotHalfHeight, x1: this.x + half, y1: this.roof + 6 };
   }
 
   harmBoxes(): HarmBox[] {

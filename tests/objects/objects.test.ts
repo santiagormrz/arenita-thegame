@@ -253,13 +253,13 @@ describe('tazón (checkpoint)', () => {
 });
 
 describe('Alaska y los objetos', () => {
-  it('no junta croquetas', () => {
+  it('junta croquetas', () => {
     const w = new ObjTestWorld([{ type: 'croqueta', x: 300, y: FLOOR - 20 }]);
     const a = standingAt(200, FLOOR);
-    let events = 0;
-    for (let i = 0; i < 120; i++) events += w.stepCompanion(a, right).length;
+    const events: string[] = [];
+    for (let i = 0; i < 120; i++) events.push(...w.stepCompanion(a, right).map((e) => e.type));
     expect(a.x).toBeGreaterThan(320);
-    expect(events).toBe(0);
-    expect(w.objects.croquetas[0]?.collected).toBe(false);
+    expect(events).toEqual(['croqueta']);
+    expect(w.objects.croquetas[0]?.collected).toBe(true);
   });
 });

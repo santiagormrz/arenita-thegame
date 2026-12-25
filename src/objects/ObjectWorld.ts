@@ -21,7 +21,7 @@ import { LooseTile } from './LooseTile';
 import { Tube } from './Tube';
 import type { LooseCroqueta} from './croquetas';
 import { Croqueta, scatterCroquetas } from './croquetas';
-import { touchBox } from './geometry';
+import { touchBox, type Box } from './geometry';
 import { LaunchRamp } from './LaunchRamp';
 import { Monitor } from './Monitor';
 import { OBJ } from './objectConstants';
@@ -255,8 +255,7 @@ export class ObjectWorld {
     const out: ObjectEvent[] = [];
     if (p.dead) return out;
     const touch = touchBox(p);
-    for (const c of this.croquetas) if (c.tryCollect(touch)) out.push({ type: 'croqueta', x: c.x, y: c.y });
-    for (const c of this.loose) if (c.tryCollect(touch)) out.push({ type: 'croqueta', x: c.x, y: c.y });
+    this.collect(touch, out);
     for (const m of this.monitors) if (m.tryBreak(p, touch)) out.push({ type: 'monitor', kind: m.kind, x: m.x, y: m.floorY });
     this.interactMovers(p, prev, ev, out);
     for (const z of this.ziplines) if (z.interact(p)) out.push({ type: 'zipline', x: z.handleX, y: z.handleY });
@@ -277,11 +276,19 @@ export class ObjectWorld {
     return out;
   }
 
-  /** Después del paso físico de Alaska: solo resortes, aceleradores y rampas (no junta ni rompe nada). */
+  /** Después del paso físico de Alaska: junta croquetas y usa resortes, aceleradores y rampas (no rompe cajas). */
   interactCompanion(p: PlayerBody, prev: PrevState, ev: StepEvents): ObjectEvent[] {
     const out: ObjectEvent[] = [];
-    if (!p.dead) this.interactMovers(p, prev, ev, out);
+    if (p.dead) return out;
+    this.collect(touchBox(p), out);
+    this.interactMovers(p, prev, ev, out);
     return out;
+  }
+
+  /** Croquetas del nivel y sueltas que toca esta caja. */
+  private collect(touch: Box, out: ObjectEvent[]): void {
+    for (const c of this.croquetas) if (c.tryCollect(touch)) out.push({ type: 'croqueta', x: c.x, y: c.y });
+    for (const c of this.loose) if (c.tryCollect(touch)) out.push({ type: 'croqueta', x: c.x, y: c.y });
   }
 
   private interactMovers(p: PlayerBody, prev: PrevState, ev: StepEvents, out: ObjectEvent[]): void {

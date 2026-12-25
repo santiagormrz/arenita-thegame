@@ -109,7 +109,7 @@ describe('jefe del Centro (acto 2)', () => {
           // Se para frente al colectivo y salta alto por encima del frente hasta La Aspiradora.
           const spot = front + bus.facing * SPOT;
           goal = p.grounded ? spot : bus.pilotX;
-          if (p.grounded && hold === 0 && Math.abs(spot - p.x) < 10) jump = high = true;
+          if (p.grounded && hold === 0 && Math.abs(spot - p.x) < 14) jump = high = true;
         } else if (bus.mode === 'honk' || bus.mode === 'charge') {
           // Se para frente al colectivo, lejos, y lo salta cuando llega.
           goal = (b.x0 + b.x1) / 2;
