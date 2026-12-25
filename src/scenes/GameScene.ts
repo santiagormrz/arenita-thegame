@@ -30,6 +30,10 @@ import { ParallaxBackground } from '../ui/parallax';
 import { renderTerrain } from '../ui/terrainRenderer';
 import { renderOcclusion } from '../ui/occlusionRenderer';
 import { ShadowRenderer } from '../ui/shadowRenderer';
+import { LightingRenderer } from '../ui/lightingRenderer';
+import { ParticleRenderer } from '../ui/particleRenderer';
+import { findLights, zoneLighting } from '../art/fx/zoneLighting';
+import { AmbientParticles, ZONE_PARTICLES } from '../game/fx/ambientParticles';
 import { Layer } from '../physics/collision/types';
 import { WaterRenderer } from '../ui/waterRenderer';
 import { SantiView } from '../ui/santiView';
@@ -179,6 +183,9 @@ export class GameScene extends Phaser.Scene {
   private bossView!: BossRenderer;
   private bossBar!: BossHealthBar;
   private shadows: ShadowRenderer | null = null;
+  private lighting: LightingRenderer | null = null;
+  private particles: AmbientParticles | null = null;
+  private particleView: ParticleRenderer | null = null;
   private rivalView!: RivalView;
   private dialog!: DialogBox;
   private tips!: TipBanner;
@@ -247,13 +254,24 @@ export class GameScene extends Phaser.Scene {
 
     useWorldCamera(this).setBackgroundColor(BACKGROUND_COLOR);
     this.shadows = null;
+    this.lighting = null;
+    this.particles = null;
+    this.particleView = null;
     if (level.art) {
       const art = zoneArt(level.art.zone);
       this.parallax = new ParallaxBackground(this, level.start.y - GAME_HEIGHT * 0.6, level.art.zone, level.art.act, level.map.width);
       renderTerrain(this, level.map, `terrain-${this.levelId}`, art.ground, -2);
       renderOcclusion(this, level.map, `occlusion-${this.levelId}`);
       this.shadows = new ShadowRenderer(this, (x, y) => level.map.isSolid(x, y, Layer.A, 'down'));
-      renderDeco(this, level.art, art.tileset());
+      const tileset = art.tileset();
+      renderDeco(this, level.art, tileset);
+      const light = zoneLighting(level.art.zone);
+      if (light && level.art.tileset) this.lighting = new LightingRenderer(this, light, findLights(level.art.sprites, level.art.tileset, tileset.stamps, light.lamps));
+      const kind = ZONE_PARTICLES[level.art.zone];
+      if (kind) {
+        this.particles = new AmbientParticles(kind, level.art.act);
+        this.particleView = new ParticleRenderer(this, this.particles, (x, y) => level.map.isSolid(x, y, Layer.A, 'down'));
+      }
       if (level.water.length > 0) this.water = new WaterRenderer(this, level.water);
     } else {
       this.backdrop = this.createBackdrop();
@@ -522,6 +540,7 @@ export class GameScene extends Phaser.Scene {
 
     this.shake.enabled = services().profile.data.options.screenShake;
     this.shake.step();
+    this.particles?.step({ x: this.session.cam.x, y: this.session.cam.y, width: GAME_WIDTH, height: GAME_HEIGHT });
     this.dust[0]?.observe(s.body);
     this.dust[1]?.observe(s.companion.body);
     this.arenita.step(s.body, s.eating ? 'eat' : this.celebrating(s.body) ? 'celebrate' : null);
@@ -574,6 +593,8 @@ export class GameScene extends Phaser.Scene {
 
     const companion = s.companion.mode === 'respawn' ? null : s.companion.body;
     this.shadows?.render([s.gameOverTimer === null ? p : null, companion, s.rival?.body ?? null], s.enemies.enemies, { x: camX, y: camY, width: GAME_WIDTH, height: GAME_HEIGHT });
+    this.lighting?.render({ x: camX, y: camY, width: GAME_WIDTH, height: GAME_HEIGHT });
+    this.particleView?.render();
     this.objectsView.render(s.objects, s.ticks);
     this.enemiesView.render(s.enemies, s.ticks);
     const steady = reduceFlashes();
