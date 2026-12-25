@@ -28,6 +28,9 @@ import { zoneArt } from '../art/tiles/zones';
 import { renderDeco } from '../ui/decoRenderer';
 import { ParallaxBackground } from '../ui/parallax';
 import { renderTerrain } from '../ui/terrainRenderer';
+import { renderOcclusion } from '../ui/occlusionRenderer';
+import { ShadowRenderer } from '../ui/shadowRenderer';
+import { Layer } from '../physics/collision/types';
 import { WaterRenderer } from '../ui/waterRenderer';
 import { SantiView } from '../ui/santiView';
 import { TallyPanel } from '../ui/tallyPanel';
@@ -175,6 +178,7 @@ export class GameScene extends Phaser.Scene {
   private tally!: TallyPanel;
   private bossView!: BossRenderer;
   private bossBar!: BossHealthBar;
+  private shadows: ShadowRenderer | null = null;
   private rivalView!: RivalView;
   private dialog!: DialogBox;
   private tips!: TipBanner;
@@ -242,10 +246,13 @@ export class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.options.destroy());
 
     useWorldCamera(this).setBackgroundColor(BACKGROUND_COLOR);
+    this.shadows = null;
     if (level.art) {
       const art = zoneArt(level.art.zone);
       this.parallax = new ParallaxBackground(this, level.start.y - GAME_HEIGHT * 0.6, level.art.zone, level.art.act, level.map.width);
       renderTerrain(this, level.map, `terrain-${this.levelId}`, art.ground, -2);
+      renderOcclusion(this, level.map, `occlusion-${this.levelId}`);
+      this.shadows = new ShadowRenderer(this, (x, y) => level.map.isSolid(x, y, Layer.A, 'down'));
       renderDeco(this, level.art, art.tileset());
       if (level.water.length > 0) this.water = new WaterRenderer(this, level.water);
     } else {
@@ -565,6 +572,8 @@ export class GameScene extends Phaser.Scene {
     this.titleCard.render(s.ticks);
     this.helpText.setVisible(debug.visible && !s.cutscene && !this.zoneOutro);
 
+    const companion = s.companion.mode === 'respawn' ? null : s.companion.body;
+    this.shadows?.render([s.gameOverTimer === null ? p : null, companion, s.rival?.body ?? null], s.enemies.enemies, { x: camX, y: camY, width: GAME_WIDTH, height: GAME_HEIGHT });
     this.objectsView.render(s.objects, s.ticks);
     this.enemiesView.render(s.enemies, s.ticks);
     const steady = reduceFlashes();
