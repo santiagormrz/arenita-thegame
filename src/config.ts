@@ -23,4 +23,10 @@ export const MAX_STEPS_PER_FRAME = 5;
 export const TILE_SIZE = 16;
 
 /** Color de fondo por defecto (fuera de los niveles). */
+/**
+ * Etapa de pruebas: todos los actos se pueden elegir desde el menú sin haber terminado el anterior.
+ * El guardado sigue anotando lo terminado; poner en false cuando esté todo probado.
+ */
+export const UNLOCK_ALL_ACTS = true;
+
 export const BACKGROUND_COLOR = '#101020';

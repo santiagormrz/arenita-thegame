@@ -4,7 +4,7 @@ import { ALASKA_LAYOUT, alaskaSheet } from '../art/sprites/alaska';
 import { ARENITA_LAYOUT, arenitaSheet } from '../art/sprites/arenita';
 import type { SheetSpec } from '../art/spritesheet';
 import { gameAudio, type GameAudio } from '../audio/audio';
-import { BACKGROUND_COLOR, GAME_HEIGHT, GAME_WIDTH, MAX_STEPS_PER_FRAME, SIM_HZ } from '../config';
+import { BACKGROUND_COLOR, GAME_HEIGHT, GAME_WIDTH, MAX_STEPS_PER_FRAME, SIM_HZ, UNLOCK_ALL_ACTS } from '../config';
 import { FixedStepLoop } from '../core/FixedStepLoop';
 import { useWorldCamera } from '../core/scaling';
 import { services } from '../core/services';
@@ -167,7 +167,7 @@ export class TitleScene extends Phaser.Scene {
     else if (id === SANDBOX_LEVEL || id === TUTORIAL_LEVEL || ACT_ORDER.includes(id)) this.startLevel(id);
   }
 
-  /** Cada acto de cada zona: bloqueado hasta terminar el anterior; con su mejor tiempo si ya se jugó. */
+  /** Cada acto de cada zona: bloqueado hasta terminar el anterior (salvo `UNLOCK_ALL_ACTS`); con su mejor tiempo si ya se jugó. */
   private zoneItems(): MenuItem[] {
     const save = services().profile.data;
     const items: MenuItem[] = [];
@@ -179,7 +179,7 @@ export class TitleScene extends Phaser.Scene {
         continue;
       }
       for (const act of zone.acts) {
-        const open = isUnlocked(save, ACT_ORDER, act);
+        const open = UNLOCK_ALL_ACTS || isUnlocked(save, ACT_ORDER, act);
         const record = save.records[act];
         const detail = !open ? 'Bloqueado' : record ? formatClock(record.bestTime) : 'Nuevo';
         items.push({ kind: 'action', id: act, label: levelEntry(act).title, disabled: !open, detail });

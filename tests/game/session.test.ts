@@ -184,7 +184,7 @@ describe('comer del tazón', () => {
 });
 
 describe('Alaska en la sesión', () => {
-  it('no junta croquetas ni activa tazones aunque pase por encima', () => {
+  it('junta croquetas (suman a las de Arenita) pero no activa tazones', () => {
     const s = new PlaySession(testLevel([
       { type: 'croqueta', x: 70, y: FLOOR - 20 },
       { type: 'bowl', x: 60, y: FLOOR },
@@ -194,7 +194,8 @@ describe('Alaska en la sesión', () => {
     s.companion.body.gsp = 3;
     run(s, 40);
     expect(s.companion.body.x).toBeGreaterThan(70);
-    expect(s.objects.croquetas[0]?.collected).toBe(false);
+    expect(s.objects.croquetas[0]?.collected).toBe(true);
+    expect(s.stats.croquetas).toBe(1);
     expect(s.objects.bowls[0]?.active).toBe(false);
   });
 });

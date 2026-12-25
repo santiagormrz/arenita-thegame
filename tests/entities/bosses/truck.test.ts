@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { TRUCK } from '../../../src/entities/bosses/bossConstants';
+import { BOSS, TRUCK } from '../../../src/entities/bosses/bossConstants';
 import { Truck, type ChaseArena } from '../../../src/entities/bosses/Truck';
 import { BossFight } from '../../../src/game/bossFight';
 import { PHYS } from '../../../src/physics/constants';
@@ -66,9 +66,9 @@ describe('camión robot (jefe del Túnel)', () => {
     runUntil(t, () => t.mode === 'cruise');
   });
 
-  it('un golpe mientras se asoma le saca vida y la mete adentro; con 8 golpes explota y la ruta frena', () => {
+  it('un golpe mientras se asoma le saca vida y la mete adentro; con 5 golpes explota y la ruta frena', () => {
     const t = fighting();
-    for (let k = 0; k < 8; k++) {
+    for (let k = 0; k < BOSS.hp; k++) {
       runUntil(t, () => t.mode === 'lean' && t.invulnerable === 0, 4000);
       expect(t.hit(t.pilotX - 20)).toBe(true);
     }

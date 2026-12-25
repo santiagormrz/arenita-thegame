@@ -1,7 +1,7 @@
 /** Constantes de los jefes (px y frames). */
 export const BOSS = {
-  /** Golpes para vencer a un jefe. */
-  hp: 8,
+  /** Golpes para vencer a un jefe (el final tiene los suyos: `FINAL.hp`). */
+  hp: 5,
   /** Frames sin poder recibir otro golpe (titila). */
   invulnerableFrames: 60,
   /** Puntos por vencerlo. */
@@ -52,7 +52,7 @@ export const HARPOON_BOAT = {
   /** Altura del arpón sobre el piso de los muelles: le pega a quien está parada, se salta. */
   harpoonHeight: 12,
   /** Con la mitad de la vida o menos tira dos arpones seguidos; separación entre ellos. */
-  doubleShotHp: 4,
+  doubleShotHp: 3,
   secondShotDelay: 26,
   /** Pausa después de un golpe antes de seguir. */
   recoilFrames: 30,
@@ -92,7 +92,7 @@ export const MOWER = {
   climbSpeed: 0.9,
   climbSpeedMax: 1.5,
   /** Con esta vida o menos, al subir escupe terrones cada tanto. */
-  clumpHp: 5,
+  clumpHp: 3,
   clumpEvery: 50,
   /** Terrón: medio tamaño, velocidad hacia arriba, gravedad, frames de vuelo y tope horizontal. */
   clumpHalfSize: 5,
@@ -110,8 +110,10 @@ export const TRUCK = {
   /** Dónde va el camión normalmente: a esto del borde derecho de la arena (su centro). */
   homeFromRight: 72,
   /** Velocidad de la ruta (lo que arrastra a quien pisa el piso), al principio y con la vida al mínimo. */
-  scroll: 2.2,
-  scrollMax: 3,
+  scroll: 1.2,
+  scrollMax: 1.6,
+  /** Mientras La Aspiradora se asoma, el camión afloja: la ruta casi no arrastra (la ventana para pegarle). */
+  leanScroll: 0.3,
   /** Cómo acelera la ruta al empezar y frena al final (px/frame por frame). */
   scrollRamp: 0.03,
   /** Entrada: viene desde atrás de la pantalla. */
@@ -125,14 +127,17 @@ export const TRUCK = {
   /** Abre la puerta (aviso) y tira cubiertas. */
   doorFrames: 34,
   /** Después de tirar, La Aspiradora se asoma por la puerta: la ventana para pegarle. */
-  leanFrames: 90,
-  leanFramesMin: 62,
+  leanFrames: 140,
+  leanFramesMin: 105,
   /** Mientras se asoma, el camión se arrima hacia atrás esto (px). */
-  leanBack: 70,
+  leanBack: 95,
   /** La Aspiradora asomada: alto sobre el piso y medio tamaño. */
   pilotHeight: 32,
   pilotHalfWidth: 10,
   pilotHalfHeight: 11,
+  /** Zona donde se le pega a La Aspiradora asomada (más grande que el dibujo: es difícil apuntar con la ruta corriendo). */
+  weakHalfWidth: 18,
+  weakHalfHeight: 18,
   /** Cubierta: medio tamaño, velocidad hacia atrás sobre la ruta, salto inicial, gravedad y rebote. */
   tireHalfSize: 7,
   tireRoll: 1.6,
@@ -140,7 +145,7 @@ export const TRUCK = {
   tireGravity: 0.25,
   tireBounce: 0.55,
   /** Con esta vida o menos tira dos cubiertas, separadas por esto. */
-  doubleTireHp: 5,
+  doubleTireHp: 3,
   secondTireDelay: 22,
   /** Frenada (cada tantos ataques): luces de freno (aviso), marcha atrás y vuelta. */
   brakeEvery: 3,
@@ -215,7 +220,7 @@ export const GANG = {
   dizzyFrames: 110,
   dizzyFramesMin: 80,
   /** Con esta vida o menos, al caer salen tejas para los dos lados. */
-  tileHp: 4,
+  tileHp: 3,
   tileSpeed: 3.5,
   tileHalfSize: 5,
   /** Después de un golpe se recupera rápido y vuelve al tanque. */
@@ -280,8 +285,10 @@ export const FINAL = {
   bodyHalfWidth: 46,
   bodyHeight: 28,
   introSpeed: 2,
+  /** Golpes para vencerlo: dos por fase. */
+  hp: 6,
   /** Vida a la que empieza cada fase: 1 = succión y pelusa, 2 = embestidas, 3 = todo (y la banda ayuda). */
-  stage2At: 5,
+  stage2At: 4,
   stage3At: 2,
   /** Cambio de fase: ruge sin poder recibir golpes. */
   roarFrames: 70,

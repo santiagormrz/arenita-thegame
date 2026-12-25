@@ -51,9 +51,9 @@ describe('La Aspiradora gigante', () => {
     expect(b.weakBox()).toBeNull();
   });
 
-  it('a los 3 golpes ruge y pasa a embestir; contra la pared queda mareada', () => {
+  it('a los 2 golpes ruge y pasa a embestir; contra la pared queda mareada', () => {
     const b = ready();
-    for (let i = 0; i < 3; i++) hitOnce(b);
+    for (let i = 0; i < FINAL.hp - FINAL.stage2At; i++) hitOnce(b);
     expect(b.stage).toBe(2);
     expect(b.mode).toBe('roar');
     expect(b.weakBox()).toBeNull();
@@ -72,7 +72,7 @@ describe('La Aspiradora gigante', () => {
 
   it('fase 3: El Jefe le traba una rueda y queda abierta; después aspira y embiste', () => {
     const b = ready();
-    for (let i = 0; i < 6; i++) hitOnce(b);
+    for (let i = 0; i < FINAL.hp - FINAL.stage3At; i++) hitOnce(b);
     expect(b.stage).toBe(3);
     run(b, () => b.mode === 'call');
     expect(b.helper.state).toBe('run');
@@ -85,9 +85,9 @@ describe('La Aspiradora gigante', () => {
     run(b, () => b.mode === 'charge');
   });
 
-  it('con 8 golpes cae, explota y se va; la banda también', () => {
+  it('con 6 golpes cae, explota y se va; la banda también', () => {
     const b = ready();
-    for (let i = 0; i < BOSS.hp; i++) hitOnce(b);
+    for (let i = 0; i < FINAL.hp; i++) hitOnce(b);
     expect(b.phase).toBe('defeated');
     expect(b.engaged).toBe(false);
     let escaped = false;

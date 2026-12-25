@@ -55,7 +55,7 @@ export interface BossContext {
 /** Lo común de los jefes: vida, invulnerabilidad tras un golpe, etapas, explosión y huida. */
 export abstract class BossBase {
   phase: BossPhase = 'waiting';
-  hp: number = BOSS.hp;
+  hp: number = this.maxHp;
   /** Frames que le quedan sin poder recibir golpes (titila). */
   invulnerable = 0;
   /** Frames en la etapa actual. */
@@ -68,9 +68,14 @@ export abstract class BossBase {
 
   constructor(readonly kind: BossKind) {}
 
+  /** Golpes para vencerlo (para la barra de vida). */
+  get maxHp(): number {
+    return BOSS.hp;
+  }
+
   /** 0 con la vida llena, 1 con un golpe de vida: los patrones se aceleran con esto. */
   get rage(): number {
-    return Math.min(1, Math.max(0, (BOSS.hp - this.hp) / (BOSS.hp - 1)));
+    return Math.min(1, Math.max(0, (this.maxHp - this.hp) / (this.maxHp - 1)));
   }
 
   /** Choca con los personajes (pega o recibe golpes). */
@@ -197,7 +202,7 @@ export abstract class BossBase {
   protected resetBase(): void {
     this.phase = 'waiting';
     this.phaseTime = 0;
-    this.hp = BOSS.hp;
+    this.hp = this.maxHp;
     this.invulnerable = 0;
     this.t = 0;
   }
